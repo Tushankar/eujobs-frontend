@@ -13,6 +13,11 @@ const homepageContentSchema = new Schema(
   {
     scope: { type: String, required: true, unique: true, default: 'main' },
     fields: { type: Map, of: String, default: () => new Map() },
+    // 2026-11-30: the EU flag band under the public nav, linking to the EU institutions' jobs site (its words are CMS fields).
+    euBanner: {
+      enabled: { type: Boolean, default: true },
+      url: { type: String, default: null },
+    },
     updatedBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
   },
   { timestamps: true },

@@ -1,7 +1,7 @@
 import { actorFor, recordAudit } from '../../lib/audit.js'
 import { generate, hashOf } from '../../lib/ai.js'
 import { fieldError } from '../../lib/errors.js'
-import { CMS_FIELD_KEYS, CMS_SECTIONS, defaultHash, defaultMasterFields, defaultTranslation, unflattenCms } from './cms.defaults.js'
+import { CMS_FIELD_KEYS, CMS_SECTIONS, defaultHash, defaultMasterFields, defaultTranslation, EU_CAREERS_URL, unflattenCms } from './cms.defaults.js'
 import { HomepageContent, HomepageTranslation } from './cms.model.js'
 
 /*
@@ -190,6 +190,12 @@ export async function resolveHomepage(language, extraEntries = [], options = {})
   return { cms: unflattenCms(cmsFlat), values, stats }
 }
 
+/** 2026-11-30: the EU banner's switch and link (on, to EU Careers, until an admin changes them). */
+export async function euBannerSettings(scope = DEFAULT_SCOPE) {
+  const doc = await HomepageContent.findOne({ scope }, 'euBanner').lean()
+  return { enabled: doc?.euBanner?.enabled ?? true, url: doc?.euBanner?.url || EU_CAREERS_URL }
+}
+
 /* ---------- Admin › Website › Homepage ---------- */
 
 const MAX_CMS_VALUE = 2000
@@ -235,6 +241,7 @@ export async function adminGetCms({ scope = DEFAULT_SCOPE, language = 'en' } = {
   return {
     scope,
     language,
+    euBanner: await euBannerSettings(scope),
     sections: CMS_SECTIONS,
     master,
     values: valuesObj,
@@ -266,6 +273,19 @@ export async function adminUpdateMaster(admin, fields, scope = DEFAULT_SCOPE) {
     params: { count: Object.keys(cleaned).length },
   })
   return adminGetCms({ scope, language: 'en' })
+}
+
+/** Turns the EU banner on or off and sets its link (2026-11-30). */
+export async function adminUpdateEuBanner(admin, { enabled, url }, scope = DEFAULT_SCOPE) {
+  await HomepageContent.updateOne({ scope }, { $set: { euBanner: { enabled, url }, updatedBy: admin._id } }, { upsert: true })
+  await recordAudit({
+    type: 'content.homepage_updated',
+    category: 'content',
+    actor: actorFor(admin),
+    target: { type: 'homepage_cms', id: admin._id },
+    params: { count: 1 },
+  })
+  return euBannerSettings(scope)
 }
 
 /** Saves manual admin edits for `language`, marking changed keys `manual: true` so AI never overwrites them. */

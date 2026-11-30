@@ -132,7 +132,9 @@
     "none": "Aucun pays ne correspond"
   },
   "language": {
-    "label": "Langue"
+    "label": "Langue",
+    "search": "Rechercher une langue",
+    "none": "Aucune langue ne correspond"
   },
   "openNavigation": "Ouvrir la navigation",
   "breadcrumb": "Fil d’Ariane",

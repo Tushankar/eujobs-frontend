@@ -16,6 +16,7 @@ import sparkles from '@/assets/landing/hero-sparkles.svg'
 import hexagons from '@/assets/landing/pattern-hexagons.svg?raw'
 import BrandLogo from '@/components/layout/BrandLogo.jsx'
 import ThemeToggle from '@/components/layout/ThemeToggle.jsx'
+import EuBanner from '../EuBanner.jsx'
 import PublicLanguagePicker from '../PublicLanguagePicker.jsx'
 import InlineSvg from './InlineSvg.jsx'
 import JobSearchForm from './JobSearchForm.jsx'
@@ -59,6 +60,7 @@ export function SiteHeader({ className = '' }) {
   const { pathname } = useLocation()
   const current = pathname === '/' ? '/' : navItemOf(pathname)
   return (
+    <>
     <header className={`${styles.header} ${className}`} data-hero-header>
       <Link to="/" className={styles.brandLink} aria-label={t('landing:nav.home_aria', { brand: BRAND.name })}>
         <BrandLogo height={52} motion="intro" />
@@ -78,6 +80,9 @@ export function SiteHeader({ className = '' }) {
         <ArrowPill to="/sign-in">{t('landing:nav.signIn')}</ArrowPill>
       </span>
     </header>
+    {/* 2026-11-30: the EU flag band under the nav, linking to EU Careers. */}
+    <EuBanner />
+    </>
   )
 }
 

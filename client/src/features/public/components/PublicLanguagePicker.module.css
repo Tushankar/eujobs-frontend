@@ -1,15 +1,15 @@
 .trigger {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  max-width: 148px;
+  gap: 5px;
+  max-width: 128px;
   height: 40px;
-  padding: 0 12px;
+  padding: 0 10px;
   border: 1px solid light-dark(#e3e7ef, var(--border));
   border-radius: 999px;
   background: light-dark(rgba(255, 255, 255, 0.9), var(--card));
   font: inherit;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
   line-height: 18px;
   color: light-dark(#2e333a, var(--foreground));

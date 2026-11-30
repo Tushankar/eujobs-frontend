@@ -1,0 +1,168 @@
+/*
+ * The EU flag band under the public nav (owner 2026-11-30): EU blue with the 12 gold stars on the left. A soft light
+ * ripple drifts across it like cloth in the wind; the stars and words stay still. Same blue in both themes.
+ */
+.band {
+  --eu-blue: #039;
+  --eu-gold: #fc0;
+
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 32px 4px;
+  padding: 8px 8px 8px 16px;
+  overflow: hidden;
+  border: 1px solid light-dark(transparent, rgb(255 255 255 / 10%));
+  border-radius: 14px;
+  background: var(--eu-blue);
+  box-shadow: 0 6px 18px rgb(0 32 120 / 18%);
+  color: #fff;
+  font-family: var(--font-body);
+}
+
+/* The folds: soft light and shade bands that drift sideways, like a flag moving. */
+.band::before {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(
+      100deg,
+      rgb(255 255 255 / 0%) 0,
+      rgb(255 255 255 / 11%) 70px,
+      rgb(255 255 255 / 0%) 140px,
+      rgb(0 0 40 / 16%) 210px,
+      rgb(255 255 255 / 0%) 280px
+    );
+  background-size: 280px 100%;
+  content: '';
+  pointer-events: none;
+  animation: eu-ripple 7s linear infinite;
+}
+
+@keyframes eu-ripple {
+  to {
+    background-position: 280px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .band::before {
+    animation: none;
+  }
+}
+
+.stars {
+  position: relative;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  fill: var(--eu-gold);
+}
+
+.link {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  min-width: 0;
+  color: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  text-decoration: none;
+}
+
+/* The whole band opens the link; the close button sits above it. */
+.link::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.text,
+.cta {
+  position: relative;
+}
+
+.text {
+  font-weight: 500;
+}
+
+.cta {
+  font-weight: 600;
+  color: var(--eu-gold);
+  white-space: nowrap;
+}
+
+.link:hover .cta {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.link:focus-visible {
+  outline: none;
+}
+
+.band:has(.link:focus-visible) {
+  outline: 2px solid var(--eu-gold);
+  outline-offset: 2px;
+}
+
+.close {
+  position: relative;
+  z-index: 1;
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgb(255 255 255 / 78%);
+  cursor: pointer;
+  transition: background var(--duration-base) var(--ease-out);
+}
+
+.close:hover {
+  background: rgb(255 255 255 / 14%);
+  color: #fff;
+}
+
+.close:focus-visible {
+  outline: 2px solid var(--eu-gold);
+  outline-offset: 1px;
+}
+
+/* Same side inset as the nav row above it (Landing.module.css .header). */
+@media (max-width: 1199px) {
+  .band {
+    margin-inline: 24px;
+  }
+}
+
+@media (max-width: 599px) {
+  .band {
+    gap: 10px;
+    margin-inline: 16px;
+    padding-left: 12px;
+  }
+
+  .stars {
+    width: 28px;
+    height: 28px;
+  }
+
+  .link {
+    font-size: 13px;
+    line-height: 18px;
+  }
+}
+
+@media print {
+  .band {
+    display: none;
+  }
+}

@@ -137,9 +137,9 @@
   z-index: 2;
   display: flex;
   align-items: center;
-  gap: 30px;
+  gap: 16px;
   height: 80px;
-  padding: 0 44px;
+  padding: 0 32px;
 }
 
 .brandLink {
@@ -165,18 +165,20 @@
   display: flex;
   flex: 1;
   justify-content: center;
+  min-width: 0;
 }
 
 .nav {
   display: flex;
-  padding: 6px;
+  max-width: 100%;
+  padding: 5px;
   border-radius: 999px;
   background: light-dark(#fff, var(--card));
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
 .navItem {
-  padding: 9px 15px;
+  padding: 8px 11px;
   border-radius: 999px;
   font-size: 13px;
   line-height: 18px;
@@ -1646,12 +1648,13 @@
 
 @media (max-width: 1199px) {
   .header {
-    gap: 16px;
-    padding: 0 28px;
+    gap: 12px;
+    padding: 0 24px;
   }
 
   .navItem {
-    padding: 9px 11px;
+    padding: 8px 8px;
+    font-size: 12.5px;
   }
 
   .art {

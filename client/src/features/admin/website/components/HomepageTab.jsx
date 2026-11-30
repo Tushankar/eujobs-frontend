@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Check, ChevronDown, Globe, Save, Sparkles } from 'lucide-react'
 import { useGetLanguageCodesQuery } from '@/app/api.js'
@@ -38,20 +38,16 @@ export default function HomepageTab({ manage, onNotice }) {
   const [updateTranslation, { isLoading: savingTranslation }] = useUpdateAdminHomepageTranslationMutation()
   const [translateWithAi, { isLoading: translating }] = useTranslateAdminHomepageMutation()
 
-  const [draft, setDraft] = useState({})
+  const [edits, setEdits] = useState({})
   const [errors, setErrors] = useState({})
   const [openSections, setOpenSections] = useState(() => new Set(['hero', 'nav']))
 
-  useEffect(() => {
-    if (data?.values) {
-      setDraft(data.values)
-      setErrors({})
-    }
-  }, [data?.language, data?.values])
+  const savedValues = data?.values
+  const storedLanguages = data?.languages
 
   const languageOptions = useMemo(() => {
-    const codes = allCodes?.length ? allCodes : data?.languages ?? ['en', 'es', 'fr']
-    const stored = new Set(data?.languages ?? ['en', 'es', 'fr'])
+    const codes = allCodes?.length ? allCodes : storedLanguages ?? ['en', 'es', 'fr']
+    const stored = new Set(storedLanguages ?? ['en', 'es', 'fr'])
     return codes
       .map((code) => ({
         ...languageLabels(code, i18n.language),
@@ -63,12 +59,12 @@ export default function HomepageTab({ manage, onNotice }) {
         if (a.stored !== b.stored) return a.stored ? -1 : 1
         return a.uiName.localeCompare(b.uiName, i18n.language)
       })
-  }, [allCodes, data?.languages, i18n.language])
+  }, [allCodes, storedLanguages, i18n.language])
 
   const changedKeys = useMemo(() => {
-    if (!data?.values) return []
-    return Object.keys(data.values).filter((key) => (draft[key] ?? '') !== (data.values[key] ?? ''))
-  }, [data?.values, draft])
+    if (!savedValues) return []
+    return Object.keys(edits).filter((key) => edits[key] !== (savedValues[key] ?? ''))
+  }, [savedValues, edits])
 
   const summary = useMemo(() => {
     const meta = Object.values(data?.meta ?? {})
@@ -93,12 +89,18 @@ export default function HomepageTab({ manage, onNotice }) {
     })
   }
 
+  function switchLanguage(next) {
+    setLanguage(next)
+    setEdits({})
+    setErrors({})
+  }
+
   async function save(event) {
     event.preventDefault()
     const payload = {}
     const clientErrors = {}
     for (const key of changedKeys) {
-      const trimmed = String(draft[key] ?? '').trim()
+      const trimmed = String(edits[key] ?? '').trim()
       if (!trimmed) clientErrors[key] = 'required'
       else payload[key] = trimmed
     }
@@ -108,9 +110,11 @@ export default function HomepageTab({ manage, onNotice }) {
     try {
       if (isMaster) {
         await updateMaster(payload).unwrap()
+        setEdits({})
         onNotice(t('website:admin.homepage.notice.savedMaster', { count: Object.keys(payload).length }))
       } else {
         await updateTranslation({ language, fields: payload }).unwrap()
+        setEdits({})
         onNotice(t('website:admin.homepage.notice.savedTranslation', { language: languageLabels(language, i18n.language).uiName, count: Object.keys(payload).length }))
       }
     } catch (error) {
@@ -122,6 +126,7 @@ export default function HomepageTab({ manage, onNotice }) {
   async function runAiTranslate() {
     try {
       const result = await translateWithAi({ language }).unwrap()
+      setEdits({})
       const stats = result?.stats ?? { translated: 0, cached: 0 }
       onNotice(
         stats.translated > 0
@@ -156,7 +161,7 @@ export default function HomepageTab({ manage, onNotice }) {
             <select
               className={styles.langSelect}
               value={language}
-              onChange={(event) => setLanguage(event.target.value)}
+              onChange={(event) => switchLanguage(event.target.value)}
               aria-label={t('website:admin.homepage.language')}
             >
               {languageOptions.map((option) => (
@@ -240,7 +245,7 @@ export default function HomepageTab({ manage, onNotice }) {
                 <div className={styles.fields}>
                   {section.fields.map((field) => {
                     const status = data?.meta?.[field.key]?.status ?? 'default'
-                    const value = draft[field.key] ?? ''
+                    const value = edits[field.key] ?? savedValues?.[field.key] ?? ''
                     const masterValue = data?.master?.[field.key] ?? ''
                     const FieldComponent = field.multiline ? TextareaField : TextField
                     const hintParts = [!isMaster && masterValue ? `${t('website:admin.homepage.englishSource')}: “${masterValue}”` : null, field.hint].filter(Boolean)
@@ -260,7 +265,7 @@ export default function HomepageTab({ manage, onNotice }) {
                           error={errorText.field(field.key, errors[field.key])}
                           onChange={(event) => {
                             const nextVal = event.target.value
-                            setDraft((prev) => ({ ...prev, [field.key]: nextVal }))
+                            setEdits((prev) => ({ ...prev, [field.key]: nextVal }))
                             if (errors[field.key]) setErrors((prev) => ({ ...prev, [field.key]: undefined }))
                           }}
                         />

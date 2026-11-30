@@ -132,7 +132,9 @@
     "none": "No country matches"
   },
   "language": {
-    "label": "Language"
+    "label": "Language",
+    "search": "Search languages",
+    "none": "No language matches"
   },
   "openNavigation": "Open navigation",
   "breadcrumb": "Breadcrumb",

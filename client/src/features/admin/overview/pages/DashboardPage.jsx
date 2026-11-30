@@ -65,23 +65,23 @@ export default function DashboardPage() {
         title={t('title')}
         description={data ? t('descriptionRange', { range: fmt.range }) : t('description')}
         actions={
-          <div className={styles.actions}>
-            <div className={styles.periods} role="group" aria-label={t('period.label')}>
-              {PERIODS.map((value) => (
-                <button key={value} type="button" className={cx(styles.period, value === period && styles.periodActive)} aria-pressed={value === period} onClick={() => setFilter('period', value === DEFAULT_PERIOD ? '' : value)} data-period={value}>
-                  {t(`period.${value}`)}
-                </button>
-              ))}
-            </div>
-            <CountryFilter value={country} onChange={(value) => setFilter('country', value)} />
-            {can(me, 'reports.export') && (
-              <Button variant="outline" leftIcon={<Icon as={Download} size={14} />} onClick={exportReport} loading={exporting}>
-                {t('export')}
-              </Button>
-            )}
-          </div>
+          can(me, 'reports.export') && (
+            <Button variant="outline" leftIcon={<Icon as={Download} size={14} />} onClick={exportReport} loading={exporting}>
+              {t('export')}
+            </Button>
+          )
         }
       />
+      <div className={styles.toolbar}>
+        <div className={styles.periods} role="group" aria-label={t('period.label')}>
+          {PERIODS.map((value) => (
+            <button key={value} type="button" className={cx(styles.period, value === period && styles.periodActive)} aria-pressed={value === period} onClick={() => setFilter('period', value === DEFAULT_PERIOD ? '' : value)} data-period={value}>
+              {t(`period.${value}`)}
+            </button>
+          ))}
+        </div>
+        <CountryFilter value={country} onChange={(value) => setFilter('country', value)} />
+      </div>
       {exportError && (
         <p className={styles.error} role="alert">
           {exportError}

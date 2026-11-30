@@ -1,5 +1,7 @@
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { hashOf } from '../../lib/ai.js'
+
+const hashOf = (value) => createHash('sha256').update(String(value)).digest('hex')
 
 const LOCALES = new URL('../../../client/src/i18n/locales/', import.meta.url)
 const BUNDLED = ['en', 'es', 'fr']
@@ -79,6 +81,14 @@ export const CMS_SECTIONS = [
       { key: 'landing:nav.faq', label: 'FAQ link', multiline: false },
       { key: 'landing:nav.contact', label: 'Contact link', multiline: false },
       { key: 'landing:nav.signIn', label: 'Login button', multiline: false },
+    ],
+  },
+  {
+    id: 'euBanner',
+    fields: [
+      { key: 'landing:euBanner.text', label: 'EU banner text', multiline: false },
+      { key: 'landing:euBanner.link', label: 'EU banner link label', multiline: false },
+      { key: 'landing:euBanner.note', label: 'EU banner external-site note', multiline: false, hint: 'Keep {{brand}} intact.' },
     ],
   },
   {
@@ -223,6 +233,9 @@ export const CMS_SECTIONS = [
 ]
 
 export const CMS_FIELD_KEYS = new Set(Object.keys(DEFAULTS.en))
+
+/** 2026-11-30: where the EU banner points until an admin sets another link (EPSO's EU Careers, English home). */
+export const EU_CAREERS_URL = 'https://eu-careers.europa.eu/en'
 
 export const defaultMasterFields = () => ({ ...DEFAULTS.en })
 export const defaultTranslation = (language, key) => DEFAULTS[language]?.[key] ?? null

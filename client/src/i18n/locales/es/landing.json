@@ -13,6 +13,13 @@
     "blog": "Blog",
     "pricing": "Planes y precios"
   },
+  "euBanner": {
+    "label": "Empleos en las instituciones de la UE",
+    "text": "¿Buscas trabajo en las instituciones de la UE?",
+    "link": "Ver EU Careers",
+    "note": "Abre el sitio oficial EU Careers en una pestaña nueva. No lo gestiona {{brand}}.",
+    "close": "Ocultar el aviso de la UE"
+  },
   "hero": {
     "titleLead": "Encuentra el empleo de tus sueños",
     "titleWith": "Con <brand>{{brand}}</brand>",

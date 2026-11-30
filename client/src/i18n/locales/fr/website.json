@@ -54,6 +54,7 @@
     "description": "Le blog, la newsletter, les abonnés et les secteurs d’emploi du site public.",
     "tabs": {
       "blog": "Blog",
+      "homepage": "Accueil",
       "subscribers": "Abonnés",
       "newsletter": "Newsletter",
       "sectors": "Secteurs",
@@ -270,6 +271,65 @@
         "saved": "Site enregistré : {{host}}",
         "off": "{{host}} est désactivé. Il affiche maintenant le site principal.",
         "on": "{{host}} est de nouveau actif."
+      }
+    },
+    "homepage": {
+      "language": "Langue",
+      "masterTag": "Principal",
+      "masterIntro": "Modifiez les textes anglais de la page d’accueil. Les champs inchangés conservent leurs traductions stockées sans consommer de jetons IA.",
+      "translationIntro": "Les traductions sont stockées en base avec l’empreinte de chaque champ. Seuls les champs ajoutés ou modifiés sont traduits par l’IA ; les modifications manuelles sont conservées.",
+      "translateAi": "Traduire les manquants avec l’IA",
+      "saveMaster": "Enregistrer l’accueil",
+      "saveTranslation": "Enregistrer les traductions",
+      "englishSource": "Anglais",
+      "syncedBadge": "Tout est synchronisé",
+      "customCount_one": "{{count}} champ personnalisé",
+      "customCount_many": "{{count}} champs personnalisés",
+      "customCount_other": "{{count}} champs personnalisés",
+      "needsSyncCount_one": "{{count}} champ à synchroniser",
+      "needsSyncCount_many": "{{count}} champs à synchroniser",
+      "needsSyncCount_other": "{{count}} champs à synchroniser",
+      "manualCount_one": "{{count}} édition manuelle",
+      "manualCount_many": "{{count}} éditions manuelles",
+      "manualCount_other": "{{count}} éditions manuelles",
+      "fieldCount_one": "{{count}} champ",
+      "fieldCount_many": "{{count}} champs",
+      "fieldCount_other": "{{count}} champs",
+      "statuses": {
+        "default": "Par défaut",
+        "custom": "Personnalisé",
+        "ai": "IA en cache",
+        "manual": "Manuel",
+        "stale": "À synchroniser",
+        "missing": "Non traduit"
+      },
+      "sections": {
+        "hero": "En-tête et recherche",
+        "nav": "Barre de navigation",
+        "trusted": "Entreprises de confiance",
+        "categories": "Catégories d’emploi",
+        "sectors": "Explorer par secteur",
+        "steps": "Comment ça marche",
+        "vacancies": "Dernières offres",
+        "agency": "Section agences",
+        "career": "Bannière carrière",
+        "reviews": "Témoignages",
+        "pricing": "Tarifs",
+        "faq": "FAQ",
+        "blog": "Section blog",
+        "cta": "Appel à l’action",
+        "newsletter": "Newsletter",
+        "footer": "Pied de page"
+      },
+      "notice": {
+        "savedMaster_one": "{{count}} champ d’accueil enregistré.",
+        "savedMaster_many": "{{count}} champs d’accueil enregistrés.",
+        "savedMaster_other": "{{count}} champs d’accueil enregistrés.",
+        "savedTranslation_one": "{{count}} traduction en {{language}} enregistrée.",
+        "savedTranslation_many": "{{count}} traductions en {{language}} enregistrées.",
+        "savedTranslation_other": "{{count}} traductions en {{language}} enregistrées.",
+        "translated": "{{translated}} champs traduits en {{language}} ({{cached}} réutilisés depuis le cache).",
+        "upToDate": "{{language}} est déjà à jour — 0 jeton IA utilisé."
       }
     }
   },

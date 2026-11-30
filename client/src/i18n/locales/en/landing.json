@@ -13,6 +13,13 @@
     "blog": "Blog",
     "pricing": "Pricing Plan"
   },
+  "euBanner": {
+    "label": "EU institution jobs",
+    "text": "Looking for a job with the EU institutions?",
+    "link": "Browse EU Careers",
+    "note": "Opens the official EU Careers site in a new tab. It is not run by {{brand}}.",
+    "close": "Hide the EU banner"
+  },
   "hero": {
     "titleLead": "Find a Dream Job",
     "titleWith": "With <brand>{{brand}}</brand>",

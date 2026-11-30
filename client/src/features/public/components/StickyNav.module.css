@@ -83,9 +83,10 @@
   border-radius: var(--radius-full);
 }
 
-@media (max-width: 1099px) {
+@media (max-width: 1199px) {
   .item {
-    padding: 7px 9px;
+    padding: 7px 8px;
+    font-size: 12px;
   }
 }
 

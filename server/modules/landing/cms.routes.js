@@ -21,6 +21,13 @@ adminRouter.patch('/', manage, validate({ body: z.object({ fields: fieldsMap }) 
   res.json(await cms.adminUpdateMaster(req.user, req.body.fields))
 })
 
+// 2026-11-30: the EU banner's switch and link; only https links to an outside site.
+const httpsUrl = z.string().trim().max(500).url().refine((value) => value.startsWith('https://'), 'https_only')
+
+adminRouter.patch('/eu-banner', manage, validate({ body: z.object({ enabled: z.boolean(), url: httpsUrl }) }), async (req, res) => {
+  res.json(await cms.adminUpdateEuBanner(req.user, req.body))
+})
+
 adminRouter.patch(
   '/translations/:language',
   manage,
