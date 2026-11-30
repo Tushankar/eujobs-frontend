@@ -80,6 +80,7 @@ export const CMS_SECTIONS = [
       { key: 'landing:nav.pricing', label: 'Pricing link', multiline: false },
       { key: 'landing:nav.faq', label: 'FAQ link', multiline: false },
       { key: 'landing:nav.contact', label: 'Contact link', multiline: false },
+      { key: 'landing:nav.more', label: '"More" menu (links that do not fit)', multiline: false },
       { key: 'landing:nav.signIn', label: 'Login button', multiline: false },
     ],
   },

@@ -11,7 +11,8 @@
     "signIn": "Connexion",
     "home_aria": "Accueil {{brand}}",
     "blog": "Blog",
-    "pricing": "Tarifs"
+    "pricing": "Tarifs",
+    "more": "Plus"
   },
   "euBanner": {
     "label": "Emplois dans les institutions de l’UE",

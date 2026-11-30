@@ -11,6 +11,7 @@ import BrandLogo from '@/components/layout/BrandLogo.jsx'
 import ThemeToggle from '@/components/layout/ThemeToggle.jsx'
 import PublicLanguagePicker from './PublicLanguagePicker.jsx'
 import { ArrowPill } from './landing/LandingHero.jsx'
+import { NavMore, usePriorityNav } from './landing/PriorityNav.jsx'
 import { NAV, navItemOf } from './landing/siteNav.js'
 import styles from './StickyNav.module.css'
 
@@ -38,6 +39,16 @@ export default function StickyNav() {
   const [reveals, setReveals] = useState(0)
   // The home page's blog section belongs to the Blog item, which opens the /blog page.
   const current = home ? (section ? (section === 'blog' ? '/blog' : `/#${section}`) : '/') : navItemOf(pathname)
+  // 2026-11-30: the bar is as wide as its content, up to the screen less 32 px; the items get what the logo and buttons
+  // leave, and the rest go under "More".
+  const brand = useRef(null)
+  const login = useRef(null)
+  const shown = usePriorityNav(track, NAV.length, () => {
+    const style = bar.current && getComputedStyle(bar.current)
+    if (!style) return 0
+    const chrome = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + 2 * (parseFloat(style.columnGap) || 0) + 2
+    return window.innerWidth - 32 - chrome - (brand.current?.offsetWidth ?? 0) - (login.current?.offsetWidth ?? 0)
+  })
 
   // Show and hide with the scroll position.
   useGSAP(
@@ -92,19 +103,20 @@ export default function StickyNav() {
     const props = { x: item.offsetLeft, width: item.offsetWidth, autoAlpha: 1 }
     if (window.matchMedia(REDUCE).matches) gsap.set(marker.current, props)
     else gsap.to(marker.current, { ...props, duration: 0.35, ease: 'power2.out' })
-  }, [current, t])
+  }, [current, t, shown])
 
   return (
     <div ref={bar} className={styles.bar} role="navigation" aria-label={t('landing:nav.sticky')}>
-      <Link to="/" className={styles.brand} aria-label={t('landing:nav.home_aria', { brand: BRAND.name })} onClick={toHero}>
+      <Link ref={brand} to="/" className={styles.brand} aria-label={t('landing:nav.home_aria', { brand: BRAND.name })} onClick={toHero}>
         <BrandLogo key={reveals} height={30} motion="intro" />
       </Link>
       <div ref={track} className={styles.track}>
         <span ref={marker} className={styles.marker} aria-hidden="true" />
-        {NAV.map(([to, key]) => (
+        {NAV.slice(0, shown).map(([to, key]) => (
           <Link
             key={key}
             to={to}
+            data-nav-item
             className={to === current ? `${styles.item} ${styles.itemActive}` : styles.item}
             aria-current={to === current ? 'page' : undefined}
             onClick={to === '/' ? toHero : undefined}
@@ -112,8 +124,16 @@ export default function StickyNav() {
             {t(`landing:nav.${key}`)}
           </Link>
         ))}
+        <NavMore
+          items={NAV.slice(shown)}
+          current={current}
+          hidden={shown === NAV.length}
+          className={styles.item}
+          activeClassName={styles.moreActive}
+          onPick={(event, to) => to === '/' && toHero(event)}
+        />
       </div>
-      <span className={styles.login}>
+      <span ref={login} className={styles.login}>
         <PublicLanguagePicker compact />
         <ThemeToggle className={styles.themeToggle} />
         <ArrowPill to="/sign-in" phoneIcon={UserRound}>

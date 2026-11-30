@@ -114,3 +114,9 @@
     display: none;
   }
 }
+
+/* 2026-11-30: "More" when the current item is inside it (the gliding highlight only marks items in the bar). */
+.moreActive {
+  color: var(--primary);
+  font-weight: 600;
+}

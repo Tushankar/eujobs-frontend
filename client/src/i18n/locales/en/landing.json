@@ -11,7 +11,8 @@
     "signIn": "Login",
     "home_aria": "{{brand}} home",
     "blog": "Blog",
-    "pricing": "Pricing Plan"
+    "pricing": "Pricing Plan",
+    "more": "More"
   },
   "euBanner": {
     "label": "EU institution jobs",
