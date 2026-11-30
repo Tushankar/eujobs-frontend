@@ -14,7 +14,7 @@ const view = requirePermission('content.view')
 const manage = requirePermission('content.manage')
 const fieldsMap = z.record(z.string(), z.string())
 
-adminRouter.get('/', view, validate({ query: z.object({ language: siteLanguage.default('en') }) }), async (req, res) => {
+adminRouter.get('/', view, validate({ query: z.object({ language: siteLanguage.catch('en') }) }), async (req, res) => {
   res.json(await cms.adminGetCms({ language: req.query.language }))
 })
 

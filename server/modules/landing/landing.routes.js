@@ -18,7 +18,7 @@ const PUBLIC_MINUTE = 'public, max-age=60'
 // `site`: the sector site's host (2026-11-24); its own jobs and counts only.
 const siteHost = z.string().trim().max(200).optional()
 
-router.get('/', validate({ query: z.object({ language: siteLanguage.default('en'), site: siteHost }) }), async (req, res) => {
+router.get('/', validate({ query: z.object({ language: siteLanguage.catch('en'), site: siteHost }) }), async (req, res) => {
   const body = await landing(req.query.language, req.query.site)
   res.set('Cache-Control', PUBLIC_MINUTE).json(body)
 })
@@ -30,7 +30,7 @@ router.get(
   '/jobs',
   validate({
     query: z.object({
-      language: siteLanguage.default('en'),
+      language: siteLanguage.catch('en'),
       q: keywords,
       location: keywords,
       workPreference: z.enum(ENUMS.workPreference).optional(),
@@ -54,7 +54,7 @@ router.get(
     query: z.object({
       latitude: z.coerce.number().min(-90).max(90),
       longitude: z.coerce.number().min(-180).max(180),
-      language: siteLanguage.default('en'),
+      language: siteLanguage.catch('en'),
     }),
   }),
   async (req, res) => {
