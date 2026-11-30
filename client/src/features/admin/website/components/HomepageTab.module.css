@@ -601,7 +601,7 @@
   width: 24px;
   height: 24px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   background: var(--card);
   color: var(--muted-foreground);
   cursor: pointer;
@@ -610,6 +610,16 @@
 .resetBtn:hover {
   border-color: var(--primary);
   color: var(--primary);
+}
+
+.cmsField > div {
+  padding-inline: 18px;
+  border-radius: var(--radius-full);
+}
+
+.cmsField > div:has(> textarea) {
+  padding: 12px 18px;
+  border-radius: 24px;
 }
 
 .sourceQuote {

@@ -498,6 +498,7 @@ export default function HomepageTab({ manage, onNotice }) {
                       <FieldComponent
                         id={`cms-${field.key}`}
                         name={`cms-${field.key}`}
+                        className={styles.cmsField}
                         dir={isRtlLanguage(language) ? 'rtl' : 'ltr'}
                         value={value}
                         rows={field.multiline ? 3 : undefined}
