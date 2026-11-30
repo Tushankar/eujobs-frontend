@@ -8,6 +8,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { BRAND } from '@/app/brand.js'
 import BrandLogo from '@/components/layout/BrandLogo.jsx'
 import ThemeToggle from '@/components/layout/ThemeToggle.jsx'
+import PublicLanguagePicker from './PublicLanguagePicker.jsx'
 import { ArrowPill } from './landing/LandingHero.jsx'
 import { NAV, navItemOf } from './landing/siteNav.js'
 import styles from './StickyNav.module.css'
@@ -112,6 +113,7 @@ export default function StickyNav() {
         ))}
       </div>
       <span className={styles.login}>
+        <PublicLanguagePicker compact />
         <ThemeToggle className={styles.themeToggle} />
         <ArrowPill to="/sign-in">{t('landing:nav.signIn')}</ArrowPill>
       </span>

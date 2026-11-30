@@ -395,7 +395,8 @@ export function TrustSection({ trust, recent, website, fmt }) {
   const { t } = useTranslation(['adminDashboard', 'enums'])
   const oldest = (date) => {
     const days = daysWaiting(date)
-    return days === null ? t('trust.nothingWaiting') : t('trust.oldest', { count: days })
+    if (days === null) return t('trust.nothingWaiting')
+    return days === 0 ? t('trust.oldestToday') : t('trust.oldest', { count: days })
   }
   return (
     <Section

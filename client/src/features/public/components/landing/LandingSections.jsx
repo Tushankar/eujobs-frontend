@@ -133,13 +133,13 @@ const MOBILE_SECTORS = 6
  * 2026-11-24: "Browse by sector": the sectors that have open jobs right now, most jobs first, each opening /jobs on that
  * sector. Hidden while no job has a sector.
  */
-export function Sectors({ counts }) {
+export function Sectors({ counts, sectorNames }) {
   const { t } = useTranslation()
   const sectors = useSectors()
   const listRef = useRef(null)
   const [expanded, setExpanded] = useState(false)
   const rows = Object.entries(counts ?? {})
-    .map(([key, count]) => ({ key, count, name: sectors.name(key), Icon: sectorIcon(key) }))
+    .map(([key, count]) => ({ key, count, name: sectorNames?.[key] ?? sectors.name(key), Icon: sectorIcon(key) }))
     .filter((row) => row.name && row.count > 0)
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
   if (!rows.length) return null

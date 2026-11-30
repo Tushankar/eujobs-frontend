@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSelector } from 'react-redux'
 import { useGetMeQuery, useUpdateMeMutation } from '@/app/api.js'
+import { LANGUAGES } from '@/i18n/index.js'
 import {
   countryName,
   currencyName,
@@ -56,7 +57,7 @@ export function usePreferences() {
   const view = me?.role === 'candidate' && me.jobsWorldwide ? 'WORLDWIDE' : country
 
   async function setLanguage(next) {
-    if (me) await updateMe({ language: next, languageExplicit: true }).unwrap()
+    if (me && LANGUAGES.includes(next)) await updateMe({ language: next, languageExplicit: true }).unwrap()
     else writeAnonymousPreference('language', next)
     await i18n.changeLanguage(next)
   }

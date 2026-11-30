@@ -36,10 +36,10 @@ export default function LandingPage() {
     <div ref={root} className={styles.page}>
       <StickyNav />
       <main className={styles.column}>
-        <LandingHero />
+        <LandingHero siteCopy={data?.siteCopy} />
         <TrustedStrip />
         <Categories counts={data?.counts} />
-        <Sectors counts={data?.counts.sector} />
+        <Sectors counts={data?.counts.sector} sectorNames={data?.sectorNames} />
         <Steps />
         {isError ? <p className={`${styles.card} ${styles.empty}`}>{t('landing:loadError')}</p> : <Vacancies jobs={data?.jobs ?? null} />}
         {/* Phase 7 (2026-11-23): agency jobs (only when there are some), then the "For agencies" band. */}

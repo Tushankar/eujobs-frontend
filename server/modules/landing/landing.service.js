@@ -14,7 +14,7 @@ import { jobFieldsDto } from '../jobs/jobs.service.js'
 import { listFaqs } from '../meta/meta.service.js'
 import { sectorNames } from '../meta/sectors.service.js'
 import { landingReviews } from '../reviews/reviews.service.js'
-import { User } from '../users/users.model.js'
+import { User } from '../users/users.model.js'
 import { activeSites, homeHost, jobOnSite, siteByHost } from '../meta/sites.service.js'
 import { resolveHomepage } from './cms.service.js'
 
@@ -32,16 +32,21 @@ const AGENCY_JOBS = 4
  * headlines in the reviews and writes from other processes (seed scripts) show within the 60 s.
  */
 const CACHE_MS = 60_000
-const landingCache = versionedCache({ models: ['User', 'Job', 'Company', 'File', 'AgencyClient', 'Faq', 'Review', 'BlogPost', 'Site'], ttlMs: CACHE_MS })
+const landingCache = versionedCache({
+  models: ['User', 'Job', 'Company', 'File', 'AgencyClient', 'Faq', 'Review', 'BlogPost', 'Site', 'Sector', 'HomepageContent', 'HomepageTranslation'],
+  ttlMs: CACHE_MS,
+})
 const publicJobsCache = versionedCache({ models: ['User', 'Job', 'Company', 'File', 'AgencyClient', 'Sector', 'Site'], ttlMs: CACHE_MS })
 
 async function logoUrls(companies) {
   const files = await File.find({ _id: { $in: companies.map((company) => company.logoFileId).filter(Boolean) } })
   const byId = new Map(files.map((file) => [String(file._id), file]))
-  return new Map(companies.map((company) => {
-    const file = company.logoFileId && byId.get(String(company.logoFileId))
-    return [String(company._id), file ? signedUrl(file, file.ownerId) : null]
-  }))
+  return new Map(
+    companies.map((company) => {
+      const file = company.logoFileId && byId.get(String(company.logoFileId))
+      return [String(company._id), file ? signedUrl(file, file.ownerId) : null]
+    }),
+  )
 }
 
 function countBy(jobs, field) {
@@ -62,7 +67,10 @@ export async function landing(language, host) {
 }
 
 async function landingData(language, site) {
-  const visible = await Job.find(await visibleFilter(), 'title companyId employmentType sector workPreference experienceYears country location salary publishedAt visaSponsorship agency').sort({ publishedAt: -1 })
+  const visible = await Job.find(
+    await visibleFilter(),
+    'title companyId employmentType sector workPreference experienceYears country location salary publishedAt visaSponsorship agency',
+  ).sort({ publishedAt: -1 })
   // A sector site counts and lists only its own jobs.
   const jobs = site ? visible.filter((job) => jobOnSite(site, job)) : visible
   const latest = jobs.slice(0, LATEST_JOBS)
@@ -70,7 +78,51 @@ async function landingData(language, site) {
   const agencyJobs = jobs.filter((job) => job.agency).slice(0, AGENCY_JOBS)
   const shown = [...latest, ...agencyJobs]
   const companies = await Company.find({ _id: { $in: shown.map((job) => job.companyId) } }, 'displayName logoFileId')
-  const [logos, clients, faqs, reviews, posts] = await Promise.all([logoUrls(companies), agencyClients(shown), listFaqs('candidate', language), landingReviews(), latestPosts(language)])
+  const [logos, clients, rawFaqs, reviews, posts, sectors] = await Promise.all([
+    logoUrls(companies),
+    agencyClients(shown),
+    listFaqs('candidate', language),
+    landingReviews(),
+    latestPosts(language),
+    sectorNames(),
+  ])
+  const counts = { workPreference: countBy(jobs, 'workPreference'), employmentType: countBy(jobs, 'employmentType'), sector: sectorCounts(jobs) }
+
+  // Translate dynamic homepage items (FAQs, sector names, sector site hero) only when the DB doesn't already hold `language`.
+  const extraEntries = []
+  if (!['en', 'es', 'fr'].includes(language)) {
+    for (const faq of rawFaqs) {
+      if (faq.question) extraEntries.push({ key: `faq:${faq.id}:q`, text: faq.question })
+      if (faq.answer) extraEntries.push({ key: `faq:${faq.id}:a`, text: faq.answer })
+    }
+    for (const key of Object.keys(counts.sector)) {
+      const name = sectors.get(key)?.[language] ?? sectors.get(key)?.en
+      if (name) extraEntries.push({ key: `sector:${key}`, text: name })
+    }
+    if (site) {
+      if (site.title?.en) extraEntries.push({ key: `site:${site.host}:title`, text: site.title.en })
+      if (site.text?.en) extraEntries.push({ key: `site:${site.host}:text`, text: site.text.en })
+    }
+  }
+
+  const { cms, values } = await resolveHomepage(language, extraEntries)
+  const faqs = rawFaqs.map((faq) => ({
+    ...faq,
+    question: values.get(`faq:${faq.id}:q`) ?? faq.question,
+    answer: values.get(`faq:${faq.id}:a`) ?? faq.answer,
+  }))
+  const translatedSectorNames = Object.fromEntries(
+    Object.keys(counts.sector)
+      .map((key) => [key, values.get(`sector:${key}`) ?? sectors.get(key)?.[language] ?? sectors.get(key)?.en])
+      .filter(([, name]) => Boolean(name)),
+  )
+  const siteCopy = site
+    ? {
+        title: values.get(`site:${site.host}:title`) ?? site.title?.[language] ?? site.title?.en,
+        text: values.get(`site:${site.host}:text`) ?? site.text?.[language] ?? site.text?.en,
+      }
+    : null
+
   const companyById = new Map(companies.map((company) => [String(company._id), company]))
   const row = (job) => {
     const company = companyById.get(String(job.companyId))
@@ -93,7 +145,7 @@ async function landingData(language, site) {
 
   return {
     total: jobs.length,
-    counts: { workPreference: countBy(jobs, 'workPreference'), employmentType: countBy(jobs, 'employmentType'), sector: sectorCounts(jobs) },
+    counts,
     // 2026-11-20: the /agencies page's live figures (open agency jobs, approved agencies).
     agencies: { jobs: jobs.filter((job) => job.agency).length, accounts: await User.countDocuments({ role: 'agency', status: 'active' }) },
     jobs: latest.map(row),
@@ -102,6 +154,9 @@ async function landingData(language, site) {
     reviews,
     posts,
     contact: config.contact,
+    cms,
+    sectorNames: translatedSectorNames,
+    siteCopy,
   }
 }
 

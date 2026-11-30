@@ -16,6 +16,7 @@ import sparkles from '@/assets/landing/hero-sparkles.svg'
 import hexagons from '@/assets/landing/pattern-hexagons.svg?raw'
 import BrandLogo from '@/components/layout/BrandLogo.jsx'
 import ThemeToggle from '@/components/layout/ThemeToggle.jsx'
+import PublicLanguagePicker from '../PublicLanguagePicker.jsx'
 import InlineSvg from './InlineSvg.jsx'
 import JobSearchForm from './JobSearchForm.jsx'
 import styles from './Landing.module.css'
@@ -72,6 +73,7 @@ export function SiteHeader({ className = '' }) {
         </div>
       </nav>
       <span className={styles.headerActions}>
+        <PublicLanguagePicker />
         <ThemeToggle className={styles.themeToggle} />
         <ArrowPill to="/sign-in">{t('landing:nav.signIn')}</ArrowPill>
       </span>
@@ -129,12 +131,12 @@ function HeroArt() {
 }
 
 /** Header, search and photo cards (Figma 396:549). The search opens the public job list (/jobs, owner 2026-11-16). */
-export default function LandingHero() {
+export default function LandingHero({ siteCopy }) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   // 2026-11-24: a sector site has its own first line and intro (admin › Website › Sites).
   const { site } = useSite()
-  const siteText = (field) => site && (site[field][i18n.language] ?? site[field].en)
+  const siteText = (field) => siteCopy?.[field] || (site && (site[field][i18n.language] ?? site[field].en))
 
   function search({ q, location }) {
     const query = new URLSearchParams(Object.entries({ q, location }).filter(([, value]) => value)).toString()

@@ -4,10 +4,10 @@
  */
 const DEFAULT_REGION = { en: 'IE', es: 'ES', fr: 'FR' }
 
-/** M-133, M-132, OQ-6b: `<language>-<country>`; Remote and admins (no country) use the language's default region. */
+/** M-133, M-132, OQ-6b: `<language>-<country>`; Remote and admins (no country) use the language's default region when set. */
 export function formatLocale(language, country) {
-  const region = country && country !== 'REMOTE' ? country : DEFAULT_REGION[language] ?? DEFAULT_REGION.en
-  return `${language}-${region}`
+  const region = country && country !== 'REMOTE' ? country : DEFAULT_REGION[language]
+  return region ? `${language}-${region}` : language
 }
 
 export function formatNumber(value, locale, options) {

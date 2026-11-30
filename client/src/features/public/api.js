@@ -1,6 +1,8 @@
+import { useLayoutEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, writesMe } from '@/app/api.js'
 import { useSite } from '@/app/site.js'
+import { applyCmsResources } from '@/i18n/index.js'
 
 /*
  * Legal texts (M-191, OD12) and their acceptance (U22); the public landing page's live data; the public blog, pricing
@@ -30,7 +32,12 @@ export const publicApi = api.injectEndpoints({
 export function useLanding() {
   const { i18n } = useTranslation()
   const { host } = useSite()
-  return publicApi.useGetLandingQuery({ language: i18n.language, site: host })
+  const language = i18n.language
+  const result = publicApi.useGetLandingQuery({ language, site: host })
+  useLayoutEffect(() => {
+    if (result.data?.cms) applyCmsResources(language, result.data.cms)
+  }, [language, result.data?.cms])
+  return result
 }
 
 export const {
