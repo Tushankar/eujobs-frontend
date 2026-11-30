@@ -984,7 +984,7 @@
   border-radius: 20px;
   background: transparent;
   font: inherit;
-  text-align: left;
+  text-align: start;
   color: light-dark(#687184, var(--muted-foreground));
   cursor: pointer;
 }
