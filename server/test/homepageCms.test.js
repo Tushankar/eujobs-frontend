@@ -53,6 +53,10 @@ describe('Homepage CMS & stored multi-language AI translations', () => {
     }
     assert.equal(first.body.translating, false)
     assert.ok(first.body.cms.landing.hero.titleLead.startsWith('[Japanese] '))
+    // The top of the page goes first, in its own small call.
+    const firstCall = JSON.parse(aiStub.calls[0].input).map((item) => item.key)
+    assert.ok(firstCall.includes('landing:hero.titleLead'), firstCall.join(', '))
+    assert.ok(firstCall.length <= 12)
     assert.equal(first.body.faqs[0].question, '[Japanese] Can I apply globally?')
     const callsAfterFirst = aiStub.calls.length
     assert.ok(callsAfterFirst >= 1)

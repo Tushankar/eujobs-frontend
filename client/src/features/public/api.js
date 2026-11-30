@@ -34,9 +34,10 @@ export function useLanding() {
   const { host } = useSite()
   const language = i18n.language
   // 2026-11-30: a language opened for the first time comes back in English while the server translates it; ask again
-  // every 3 s until the translation is in (the answer stops saying `translating`).
+  // every 1.5 s until the translation is in (the answer stops saying `translating`). The server translates the top of the
+  // page first and saves each part as it lands, so the page fills in from the top.
   const [translating, setTranslating] = useState(false)
-  const result = publicApi.useGetLandingQuery({ language, site: host }, { pollingInterval: translating ? 3000 : 0 })
+  const result = publicApi.useGetLandingQuery({ language, site: host }, { pollingInterval: translating ? 1500 : 0 })
   const stillTranslating = Boolean(result.currentData?.translating)
   useEffect(() => setTranslating(stillTranslating), [stillTranslating])
   // 2026-11-30: `currentData`, not `data`: while the new language loads, `data` is still the previous language's copy,

@@ -117,8 +117,9 @@ export default function PublicLanguagePicker({ compact = false, className }) {
         }}
       >
         <Icon as={busy ? LoaderCircle : Globe} size={15} className={cx(styles.globe, busy && styles.spinner)} />
-        <span className={styles.label} aria-live="polite">
-          {compact ? language.toUpperCase() : busy ? t('shell:language.translating') : current.nativeName}
+        <span className={styles.label}>{compact ? language.toUpperCase() : current.nativeName}</span>
+        <span className="sr-only" aria-live="polite">
+          {busy ? t('shell:language.translating') : ''}
         </span>
         <span className={styles.codeBadge}>{language.toUpperCase()}</span>
         <Icon as={ChevronDown} size={13} className={cx(styles.chevron, open && styles.chevronOpen)} />

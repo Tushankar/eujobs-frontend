@@ -11,8 +11,12 @@ import { HomepageContent, HomepageTranslation } from './cms.model.js'
  * unchanged field (and any manually edited translation) stays stored in MongoDB and costs 0 AI tokens.
  */
 const DEFAULT_SCOPE = 'main'
-// 2026-11-30: small chunks, all sent at once: each call answers in ~2 s instead of ~4 s (same tokens, plus the short prompt per call).
+// 2026-11-30: small chunks, all sent at once, each saved as soon as it answers. The first chunk is smaller and holds the
+// top of the page (sector-site hero, hero, nav, EU banner), so a visitor sees the top translated first (~2 s).
+const FIRST_CHUNK_SIZE = 12
 const TRANSLATE_BATCH_SIZE = 20
+const PAGE_ORDER = new Map(CMS_SECTIONS.flatMap((section) => section.fields.map((field) => field.key)).map((key, index) => [key, index + 1]))
+const pageRank = (key) => (key.startsWith('site:') ? 0 : (PAGE_ORDER.get(key) ?? PAGE_ORDER.size + 1))
 const toDbKey = (key) => key.replaceAll('.', '·')
 const TRANSLATION_PROMPT = {
   kind: 'homepage_translation',
@@ -61,36 +65,40 @@ export async function getMasterFields(scope = DEFAULT_SCOPE) {
   return merged
 }
 
-/** 2026-11-30: the chunks run at the same time (a whole page was 6 calls in a row, ~24 s; now ~4 s). */
-async function translateBatch(language, entries, user) {
+/** One AI call: the chunk's keys whose translation came back with every placeholder intact. */
+async function translateChunk(language, chunk, user) {
   const out = new Map()
-  const chunks = []
-  for (let i = 0; i < entries.length; i += TRANSLATE_BATCH_SIZE) chunks.push(entries.slice(i, i + TRANSLATE_BATCH_SIZE))
-  await Promise.all(chunks.map(async (chunk) => {
-    try {
-      const response = await generate({
-        kind: TRANSLATION_PROMPT.kind,
-        user,
-        language,
-        cacheKey: null,
-        model: 'fast',
-        instructions: TRANSLATION_PROMPT.instructions,
-        input: chunk.map(({ key, text }) => ({ key, text })),
-        schema: TRANSLATION_PROMPT.schema,
-        charge: false,
-      })
-      const sourceTokens = new Map(chunk.map(({ key, text }) => [key, tokensOf(text)]))
-      for (const item of response?.items ?? []) {
-        const text = String(item.text ?? '').trim()
-        if (!text || !sourceTokens.has(item.key)) continue
-        if (tokensOf(text) !== sourceTokens.get(item.key)) continue
-        out.set(item.key, text)
-      }
-    } catch {
-      // AI unavailable or paused: return whatever succeeded and fall back gracefully.
+  try {
+    const response = await generate({
+      kind: TRANSLATION_PROMPT.kind,
+      user,
+      language,
+      cacheKey: null,
+      model: 'fast',
+      instructions: TRANSLATION_PROMPT.instructions,
+      input: chunk.map(({ key, text }) => ({ key, text })),
+      schema: TRANSLATION_PROMPT.schema,
+      charge: false,
+    })
+    const sourceTokens = new Map(chunk.map(({ key, text }) => [key, tokensOf(text)]))
+    for (const item of response?.items ?? []) {
+      const text = String(item.text ?? '').trim()
+      if (!text || !sourceTokens.has(item.key)) continue
+      if (tokensOf(text) !== sourceTokens.get(item.key)) continue
+      out.set(item.key, text)
     }
-  }))
+  } catch {
+    // AI unavailable or paused: the other chunks still count, the page falls back to English for these keys.
+  }
   return out
+}
+
+/** `misses` in page order, split into the small first chunk and then TRANSLATE_BATCH_SIZE chunks. */
+function chunksOf(misses) {
+  const ordered = [...misses].sort((a, b) => pageRank(a.key) - pageRank(b.key))
+  const chunks = [ordered.slice(0, FIRST_CHUNK_SIZE)]
+  for (let i = FIRST_CHUNK_SIZE; i < ordered.length; i += TRANSLATE_BATCH_SIZE) chunks.push(ordered.slice(i, i + TRANSLATE_BATCH_SIZE))
+  return chunks
 }
 
 /*
@@ -106,15 +114,22 @@ function translateMisses({ scope, language, misses, user }) {
   const existing = inFlight.get(runKey)
   if (existing) return existing
   const promise = (async () => {
-    const fresh = await translateBatch(language, misses, user)
-    const sets = {}
-    for (const miss of misses) {
-      const text = fresh.get(miss.key)
-      if (text) sets[`fields.${toDbKey(miss.key)}`] = { text, sourceHash: miss.sourceHash, manual: false }
-    }
-    if (Object.keys(sets).length) {
-      await HomepageTranslation.updateOne({ scope, language }, { $set: { ...sets, updatedBy: user?._id ?? null } }, { upsert: true })
-    }
+    const fresh = new Map()
+    // The language's document exists before the chunks save into it at the same time (two upserts would collide).
+    await HomepageTranslation.updateOne({ scope, language }, { $set: { updatedBy: user?._id ?? null } }, { upsert: true })
+    await Promise.all(
+      chunksOf(misses).map(async (chunk) => {
+        const done = await translateChunk(language, chunk, user)
+        const sets = {}
+        for (const miss of chunk) {
+          const text = done.get(miss.key)
+          if (!text) continue
+          fresh.set(miss.key, text)
+          sets[`fields.${toDbKey(miss.key)}`] = { text, sourceHash: miss.sourceHash, manual: false }
+        }
+        if (Object.keys(sets).length) await HomepageTranslation.updateOne({ scope, language }, { $set: sets })
+      }),
+    )
     if (fresh.size < misses.length) lastShortfall.set(`${scope}|${language}`, Date.now())
     else lastShortfall.delete(`${scope}|${language}`)
     return fresh

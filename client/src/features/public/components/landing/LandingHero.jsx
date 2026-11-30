@@ -115,19 +115,25 @@ function HeroArt() {
       <div className={styles.flipY} style={at(277, 8, 190, 164)}>
         <img src={cardTop} alt="" style={{ position: 'absolute', top: 0, left: 0, width: '99.61%', height: '94.89%' }} />
       </div>
-      <p className={styles.artQuote} style={{ left: 297, top: 28, width: 150 }}>
-        {t('landing:hero.talentTitle')}
-      </p>
-      <p className={styles.artText} style={{ left: 297, top: 75, width: 160 }}>
-        {t('landing:hero.talentText')}
-      </p>
+      {/* 2026-11-30: title and text flow in one block (a longer language's 3-line title pushed into the text), each clamped to
+          the lines its card shape holds. */}
+      <div className={styles.artCopy} style={{ left: 297, top: 28, width: 160 }}>
+        <p className={styles.artQuote} style={{ width: 150, WebkitLineClamp: 3 }}>
+          {t('landing:hero.talentTitle')}
+        </p>
+        <p className={styles.artText} style={{ WebkitLineClamp: 3 }}>
+          {t('landing:hero.talentText')}
+        </p>
+      </div>
       <img src={cardBottom} alt="" style={at(0, 266.9, 261, 175)} />
-      <p className={`${styles.artQuote} ${styles.artQuoteLarge}`} style={{ left: 20, top: 334, width: 227 }}>
-        {t('landing:hero.remoteTitle')}
-      </p>
-      <p className={styles.artText} style={{ left: 20, top: 381, width: 227 }}>
-        {t('landing:hero.remoteText')}
-      </p>
+      <div className={styles.artCopy} style={{ left: 20, top: 334, width: 227 }}>
+        <p className={`${styles.artQuote} ${styles.artQuoteLarge}`} style={{ WebkitLineClamp: 2 }}>
+          {t('landing:hero.remoteTitle')}
+        </p>
+        <p className={styles.artText} style={{ WebkitLineClamp: 3 }}>
+          {t('landing:hero.remoteText')}
+        </p>
+      </div>
       <InlineSvg svg={orbit1} className={styles.inlineArt} style={at(-0.4, 186, 35.6, 32.7)} motion="orbit" />
       <InlineSvg svg={orbit2} className={styles.inlineArt} style={at(22.8, 138.6, 238.6, 85)} motion="orbit" />
       <img src={orbit3} alt="" style={at(3, 208.85, 19.8, 23.9)} data-sparkle />
