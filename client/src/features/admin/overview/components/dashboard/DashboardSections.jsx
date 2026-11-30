@@ -219,7 +219,7 @@ export function RevenueSection({ revenue, others, fmt }) {
   const sourcesTotal = revenue.sources.reduce((sum, source) => sum + source.amountMinor, 0)
   const months = revenue.months.map((month) => fmt.month(month.start))
   const values = revenue.months.map((month) => month.amountMinor / 100)
-  const tones = { recruiter: 'c2', candidate: 'c1', agency: 'c3', courses: 'c1' }
+  const tones = { recruiter: 'c2', candidate: 'c1', agency: 'c3', courses: 'neutral' }
   const { subscribers } = revenue
   return (
     <Section id="revenue" title={t('revenue.title')} description={t('revenue.description')} link="/admin/payments" linkLabel={t('revenue.link')}>

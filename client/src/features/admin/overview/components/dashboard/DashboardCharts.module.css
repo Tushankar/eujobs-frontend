@@ -24,6 +24,10 @@
   --series: var(--chart-3);
 }
 
+.neutral {
+  --series: var(--muted-foreground);
+}
+
 .previousTone {
   --series: var(--chart-previous);
 }
