@@ -455,7 +455,8 @@
       "never": "Vous ne pouvez pas prendre cette offre : elle se termine avant que vous soyez libre le {{date}}",
       "placement": "Votre placement comme {{job}} avec {{agency}} ({{dates}})",
       "otherPlacement": "L’un de vos placements",
-      "freeFrom": "Libre à partir du {{date}}"
+      "freeFrom": "Cette règle est levée le {{date}}",
+      "badge": "Bloqué par votre placement"
     },
     "join": {
       "action": "Rejoindre le vivier de {{agency}}",

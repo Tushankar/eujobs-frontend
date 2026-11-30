@@ -76,10 +76,10 @@ export default function JobCard({ job, onToggleSave }) {
             {job.agency && <PillBadge tone="neutral">{t('agency:candidate.agencyTag')}</PillBadge>}
             <MatchBadge job={job} />
             {job.accepting === false && <StatusBadge tone="warning">{t('findJobs:card.notAccepting')}</StatusBadge>}
-            {/* 2026-11-20: the candidate's placements block this job until then. */}
+            {/* 2026-11-20: the candidate's placements block this job; the Apply button says from when (2026-11-30 wording). */}
             {job.lock && (
-              <StatusBadge tone="warning" data-lock>
-                {t('agency:candidate.lock.freeFrom', { date: format.date(job.lock.freeFrom) })}
+              <StatusBadge tone="warning" data-lock title={t('agency:candidate.lock.title', { date: format.date(job.lock.freeFrom) })}>
+                {t('agency:candidate.lock.badge')}
               </StatusBadge>
             )}
           </div>

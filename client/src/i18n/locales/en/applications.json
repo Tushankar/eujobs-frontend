@@ -8,7 +8,7 @@
     "sent": "Application sent. Track it in Applications.",
     "track": "Track your applications",
     "consentNote": "Your information, shared with consent.",
-    "locked": "Free from {{date}}"
+    "locked": "Apply from {{date}}"
   },
   "gate": {
     "title": "Before you can apply",

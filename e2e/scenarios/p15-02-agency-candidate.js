@@ -9,7 +9,7 @@ import { api, date, db, mailTo } from '../lib/testApi.js'
  * P15-02 (agencies, phase 5): the candidate side. A visitor's /jobs Agency tab; Find jobs' Job type filter and agency
  * cards (client or "confidential client", dates, pay rate); applying with "Also ask to join the books"; the agency
  * accepts, the candidate reads the agreement page (PDF, rules) and agrees; hired, the placement shows on Agencies and
- * blocks another agency's overlapping job ("Free from", the banner with the clause); notice frees it; a re-hire offer
+ * blocks another agency's overlapping job ("Blocked by your placement", "Apply from", the banner with the clause); notice frees it; a re-hire offer
  * is accepted. The bell and the emails along the way. Desktop and phone, Agencies in dark.
  */
 const RATE = '£14.50 per hour'
@@ -145,7 +145,7 @@ export default {
     await ctx.screenshot(page, '6-placement')
     await page.keyboard.press('Escape')
 
-    // 7. Agency B's overlapping job is blocked: the card's "Free from" and the banner with the rule.
+    // 7. Agency B's overlapping job is blocked: the card's "Blocked by your placement" badge, "Apply from" and the banner with the rule.
     const freeFrom = dayFromToday(34)
     await page.goto(`${ctx.webUrl}/candidate/jobs/${forklift.id}`, { waitUntil: 'networkidle0' })
     await page.waitForSelector('[data-lock-banner]')

@@ -8,7 +8,7 @@
     "sent": "Candidature envoyée. Suivez-la dans Candidatures.",
     "track": "Suivre vos candidatures",
     "consentNote": "Vos informations, partagées avec votre consentement.",
-    "locked": "Libre à partir du {{date}}"
+    "locked": "Postuler à partir du {{date}}"
   },
   "gate": {
     "title": "Avant de postuler",
