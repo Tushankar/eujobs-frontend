@@ -40,6 +40,8 @@ export default {
     await admin.page.waitForSelector('input[name="eu-banner-url"]')
     ctx.check((await admin.page.$eval('input[name="eu-banner-url"]', (input) => input.value)) === DEFAULT_URL, 'the link field shows EU Careers')
     await admin.checkOverflow()
+    await admin.page.$eval('input[name="eu-banner-url"]', (input) => input.scrollIntoView({ block: 'center' }))
+    await new Promise((resolve) => setTimeout(resolve, 800))
     await ctx.screenshot(admin.page, '2-admin-eu-banner')
 
     await fill(admin.page, 'input[name="eu-banner-url"]', 'http://example.com')
