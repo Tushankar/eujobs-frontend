@@ -86,7 +86,8 @@ export const WORKSPACES = {
     profilePath: 'settings',
     // `permission` opens the page (§3.13); without it the item is hidden and a direct URL shows the 403 page (M-155).
     nav: [
-      { key: 'overview', to: '', vuesax: 'element-3', end: true, permission: 'dashboard.view' },
+      // 2026-11-30: the Dashboard (it replaced the Overview)
+      { key: 'dashboard', to: '', vuesax: 'element-3', end: true, permission: 'dashboard.view' },
       { key: 'candidates', to: 'candidates', vuesax: 'profile-2user', permission: 'users.view' },
       { key: 'recruiters', to: 'recruiters', vuesax: 'user-square', permission: 'users.view' },
       // 2026-11-20

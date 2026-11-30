@@ -2,6 +2,7 @@
   "brandHome": "Accueil EU Jobs",
   "nav": {
     "overview": "Vue d’ensemble",
+    "dashboard": "Tableau de bord",
     "findJobs": "Trouver un emploi",
     "applications": "Candidatures",
     "jobAlerts": "Alertes emploi",
