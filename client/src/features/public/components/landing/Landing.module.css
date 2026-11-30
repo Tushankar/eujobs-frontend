@@ -294,7 +294,7 @@
 }
 
 .searchField + .searchField {
-  border-left: 1px solid light-dark(#e9ebef, var(--border));
+  border-inline-start: 1px solid light-dark(#e9ebef, var(--border));
 }
 
 .searchField input {

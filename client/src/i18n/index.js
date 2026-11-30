@@ -14,7 +14,11 @@ const fileParts = (path) => path.match(/locales\/(\w+)\/(\w+)\.json$/).slice(1)
 export const LANGUAGES = [...new Set(Object.keys({ ...bundled, ...onDemand }).map((path) => fileParts(path)[0]))].sort()
 export const NAMESPACES = Object.keys(bundled).map((path) => fileParts(path)[1])
 const DEFAULT_LANGUAGE = 'en'
+const RTL_LANGUAGES = new Set(['ar', 'dv', 'fa', 'he', 'ps', 'sd', 'ug', 'ur', 'yi'])
 const appliedSignatures = new Map()
+
+/** Whether `language` is written right-to-left (Urdu, Arabic, Persian, Hebrew, etc.). */
+export const isRtlLanguage = (language) => RTL_LANGUAGES.has(String(language ?? '').slice(0, 2).toLowerCase())
 
 const backend = {
   type: 'backend',
@@ -79,11 +83,15 @@ export function applyCmsResources(language, cms) {
   }
 }
 
+function applyDocumentLanguage(lng) {
+  document.documentElement.lang = lng
+  document.documentElement.dir = isRtlLanguage(lng) ? 'rtl' : 'ltr'
+}
+
 export function initI18n(language) {
-  i18n.on('languageChanged', (lng) => {
-    document.documentElement.lang = lng
-  })
+  i18n.on('languageChanged', applyDocumentLanguage)
   const initial = /^[a-z]{2}$/.test(language) ? language : DEFAULT_LANGUAGE
+  applyDocumentLanguage(initial)
   return i18n
     .use(backend)
     .use(initReactI18next)
