@@ -11,7 +11,8 @@ import { HomepageContent, HomepageTranslation } from './cms.model.js'
  * unchanged field (and any manually edited translation) stays stored in MongoDB and costs 0 AI tokens.
  */
 const DEFAULT_SCOPE = 'main'
-const TRANSLATE_BATCH_SIZE = 45
+// 2026-11-30: small chunks, all sent at once: each call answers in ~2 s instead of ~4 s (same tokens, plus the short prompt per call).
+const TRANSLATE_BATCH_SIZE = 20
 const toDbKey = (key) => key.replaceAll('.', '·')
 const TRANSLATION_PROMPT = {
   kind: 'homepage_translation',
@@ -60,10 +61,12 @@ export async function getMasterFields(scope = DEFAULT_SCOPE) {
   return merged
 }
 
+/** 2026-11-30: the chunks run at the same time (a whole page was 6 calls in a row, ~24 s; now ~4 s). */
 async function translateBatch(language, entries, user) {
   const out = new Map()
-  for (let i = 0; i < entries.length; i += TRANSLATE_BATCH_SIZE) {
-    const chunk = entries.slice(i, i + TRANSLATE_BATCH_SIZE)
+  const chunks = []
+  for (let i = 0; i < entries.length; i += TRANSLATE_BATCH_SIZE) chunks.push(entries.slice(i, i + TRANSLATE_BATCH_SIZE))
+  await Promise.all(chunks.map(async (chunk) => {
     try {
       const response = await generate({
         kind: TRANSLATION_PROMPT.kind,
@@ -84,27 +87,49 @@ async function translateBatch(language, entries, user) {
         out.set(item.key, text)
       }
     } catch {
-      // AI unavailable or paused: return whatever succeeded so far and fall back gracefully.
+      // AI unavailable or paused: return whatever succeeded and fall back gracefully.
     }
-  }
+  }))
   return out
 }
 
-function deduplicatedTranslate(cacheKey, run) {
-  const existing = inFlight.get(cacheKey)
+/*
+ * Translates `misses` once and stores them. Identical miss sets share one run (many visitors opening a new language
+ * together); a run that leaves fields untranslated keeps visitor requests from retrying for RETRY_AFTER_MS, so a
+ * field the AI keeps getting wrong does not spend tokens on every visit.
+ */
+const RETRY_AFTER_MS = 10 * 60_000
+const lastShortfall = new Map()
+
+function translateMisses({ scope, language, misses, user }) {
+  const runKey = `${scope}|${language}|${hashOf(misses.map((miss) => `${miss.key}:${miss.sourceHash}`).join('|'))}`
+  const existing = inFlight.get(runKey)
   if (existing) return existing
-  const promise = run().finally(() => {
-    if (inFlight.get(cacheKey) === promise) inFlight.delete(cacheKey)
-  })
-  inFlight.set(cacheKey, promise)
+  const promise = (async () => {
+    const fresh = await translateBatch(language, misses, user)
+    const sets = {}
+    for (const miss of misses) {
+      const text = fresh.get(miss.key)
+      if (text) sets[`fields.${toDbKey(miss.key)}`] = { text, sourceHash: miss.sourceHash, manual: false }
+    }
+    if (Object.keys(sets).length) {
+      await HomepageTranslation.updateOne({ scope, language }, { $set: { ...sets, updatedBy: user?._id ?? null } }, { upsert: true })
+    }
+    if (fresh.size < misses.length) lastShortfall.set(`${scope}|${language}`, Date.now())
+    else lastShortfall.delete(`${scope}|${language}`)
+    return fresh
+  })().finally(() => inFlight.delete(runKey))
+  inFlight.set(runKey, promise)
   return promise
 }
 
 /**
  * Resolves `entries` (`[{ key, text }]`) in `language` from the stored MongoDB cache, translating ONLY keys that are
  * missing or whose `sourceHash` changed since last stored. Returns `{ values: Map<key, text>, stats, statuses }`.
+ * `background` (visitors, 2026-11-30): answers at once with English for the missing keys and translates them after;
+ * `stats.pending` says a translation is running, so the page asks again.
  */
-export async function resolveEntries(language, entries, { scope = DEFAULT_SCOPE, autoTranslate = true, overwriteManual = false, user = null } = {}) {
+export async function resolveEntries(language, entries, { scope = DEFAULT_SCOPE, autoTranslate = true, overwriteManual = false, user = null, background = false } = {}) {
   const values = new Map()
   const statuses = new Map()
   if (language === 'en') {
@@ -144,23 +169,12 @@ export async function resolveEntries(language, entries, { scope = DEFAULT_SCOPE,
   }
 
   let translatedCount = 0
-  if (misses.length && autoTranslate) {
-    const dedupeKey = `${scope}|${language}|${overwriteManual ? 'force' : 'inc'}`
-    const translated = await deduplicatedTranslate(dedupeKey, async () => {
-      const fresh = await translateBatch(language, misses, user)
-      if (fresh.size > 0) {
-        const sets = {}
-        for (const miss of misses) {
-          const text = fresh.get(miss.key)
-          if (!text) continue
-          sets[`fields.${toDbKey(miss.key)}`] = { text, sourceHash: miss.sourceHash, manual: false }
-        }
-        if (Object.keys(sets).length) {
-          await HomepageTranslation.updateOne({ scope, language }, { $set: { ...sets, updatedBy: user?._id ?? null } }, { upsert: true })
-        }
-      }
-      return fresh
-    })
+  let pending = false
+  if (misses.length && autoTranslate && background) {
+    pending = Date.now() - (lastShortfall.get(`${scope}|${language}`) ?? 0) > RETRY_AFTER_MS
+    if (pending) translateMisses({ scope, language, misses, user }).catch(() => {})
+  } else if (misses.length && autoTranslate) {
+    const translated = await translateMisses({ scope, language, misses, user })
     for (const miss of misses) {
       const text = translated.get(miss.key)
       if (text) {
@@ -171,7 +185,7 @@ export async function resolveEntries(language, entries, { scope = DEFAULT_SCOPE,
     }
   }
 
-  return { values, statuses, stats: { total: entries.length, cached: cachedCount, translated: translatedCount } }
+  return { values, statuses, stats: { total: entries.length, cached: cachedCount, translated: translatedCount, pending } }
 }
 
 /**

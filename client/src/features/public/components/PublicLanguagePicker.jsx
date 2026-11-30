@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, ChevronDown, Globe } from 'lucide-react'
+import { Check, ChevronDown, Globe, LoaderCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useGetLanguageCodesQuery } from '@/app/api.js'
 import { Icon } from '@/components/ui'
 import { LANGUAGES, languageLabels } from '@/i18n/index.js'
 import { usePreferences } from '@/lib/preferences.js'
 import { cx } from '@/utils/cx.js'
+import { useLanding } from '../api.js'
 import styles from './PublicLanguagePicker.module.css'
 
 const POPULAR_CODES = ['en', 'es', 'fr', 'de', 'pt', 'it', 'nl', 'pl', 'ar', 'hi', 'zh', 'ja', 'ko', 'tr', 'uk', 'vi', 'id', 'th', 'bn', 'ur', 'sw']
@@ -21,6 +22,8 @@ export default function PublicLanguagePicker({ compact = false, className }) {
   const { language, setLanguage } = usePreferences()
   const { data: allCodes } = useGetLanguageCodesQuery()
   const codes = allCodes?.length ? allCodes : LANGUAGES
+  const landing = useLanding()
+  const [switching, setSwitching] = useState(false)
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [rect, setRect] = useState(null)
@@ -88,8 +91,13 @@ export default function PublicLanguagePicker({ compact = false, className }) {
   function pick(code) {
     setOpen(false)
     setQuery('')
-    if (code !== language) setLanguage(code)
+    if (code === language) return
+    setSwitching(true)
+    Promise.resolve(setLanguage(code)).finally(() => setSwitching(false))
   }
+
+  // 2026-11-30: the globe spins while the new language's words load or the server is still translating them.
+  const busy = switching || !landing.currentData || Boolean(landing.currentData.translating)
 
   return (
     <>
@@ -100,14 +108,18 @@ export default function PublicLanguagePicker({ compact = false, className }) {
         aria-label={t('shell:language.label')}
         aria-expanded={open}
         aria-haspopup="listbox"
+        aria-busy={busy}
+        title={busy ? t('shell:language.translating') : undefined}
         data-public-language-picker
         onClick={() => {
           setQuery('')
           setOpen((prev) => !prev)
         }}
       >
-        <Icon as={Globe} size={15} className={styles.globe} />
-        <span className={styles.label}>{compact ? language.toUpperCase() : current.nativeName}</span>
+        <Icon as={busy ? LoaderCircle : Globe} size={15} className={cx(styles.globe, busy && styles.spinner)} />
+        <span className={styles.label} aria-live="polite">
+          {compact ? language.toUpperCase() : busy ? t('shell:language.translating') : current.nativeName}
+        </span>
         <span className={styles.codeBadge}>{language.toUpperCase()}</span>
         <Icon as={ChevronDown} size={13} className={cx(styles.chevron, open && styles.chevronOpen)} />
       </button>

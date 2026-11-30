@@ -41,8 +41,17 @@ describe('Homepage CMS & stored multi-language AI translations', () => {
       answer: { en: 'Yes.', es: 'Sí.', fr: 'Oui.' },
     })
 
-    const first = await api().get(`${v1}/landing?language=ja`)
-    assert.equal(first.status, 200, JSON.stringify(first.body))
+    // 2026-11-30: a visitor is answered at once in English while the language is translated in the background.
+    const opened = await api().get(`${v1}/landing?language=ja`)
+    assert.equal(opened.status, 200, JSON.stringify(opened.body))
+    assert.equal(opened.body.translating, true)
+    assert.equal(opened.body.cms.landing.hero.titleLead, 'Find a Dream Job')
+    let first = opened
+    for (let tries = 0; first.body.translating && tries < 50; tries += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      first = await api().get(`${v1}/landing?language=ja`)
+    }
+    assert.equal(first.body.translating, false)
     assert.ok(first.body.cms.landing.hero.titleLead.startsWith('[Japanese] '))
     assert.equal(first.body.faqs[0].question, '[Japanese] Can I apply globally?')
     const callsAfterFirst = aiStub.calls.length

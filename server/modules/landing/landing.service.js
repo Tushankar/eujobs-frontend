@@ -66,7 +66,33 @@ export async function landing(language, host) {
   return landingCache.get(`${language}|${site?.host ?? ''}`, () => landingData(language, site))
 }
 
-async function landingData(language, site) {
+/*
+ * 2026-11-30: the popular languages (the public language picker's top list) are translated ahead of visitors, once at
+ * start-up and again after an admin edits the English homepage copy, so a visitor rarely waits. Only missing or
+ * changed fields reach the AI; the rest come from the database. Runs one language at a time, never two runs at once.
+ */
+const WARM_LANGUAGES = ['es', 'fr', 'de', 'pt', 'it', 'nl', 'pl', 'ar', 'hi', 'zh', 'ja', 'ko', 'tr', 'uk', 'vi', 'id', 'th', 'bn', 'ur', 'sw']
+let warming = null
+let warmAgain = false
+
+export function warmLandingTranslations() {
+  if (config.isTest) return
+  if (warming) return void (warmAgain = true)
+  warming = (async () => {
+    do {
+      warmAgain = false
+      for (const language of WARM_LANGUAGES) {
+        try {
+          await landingData(language, null, { background: false })
+        } catch (error) {
+          console.error(`landing translation warm-up (${language}) failed: ${error.message}`)
+        }
+      }
+    } while (warmAgain)
+  })().finally(() => (warming = null))
+}
+
+async function landingData(language, site, { background = true } = {}) {
   const visible = await Job.find(
     await visibleFilter(),
     'title companyId employmentType sector workPreference experienceYears country location salary publishedAt visaSponsorship agency',
@@ -105,7 +131,7 @@ async function landingData(language, site) {
     }
   }
 
-  const [{ cms, values }, euBanner] = await Promise.all([resolveHomepage(language, extraEntries), euBannerSettings()])
+  const [{ cms, values, stats }, euBanner] = await Promise.all([resolveHomepage(language, extraEntries, { background }), euBannerSettings()])
   const faqs = rawFaqs.map((faq) => ({
     ...faq,
     question: values.get(`faq:${faq.id}:q`) ?? faq.question,
@@ -155,6 +181,8 @@ async function landingData(language, site) {
     posts,
     contact: config.contact,
     cms,
+    // 2026-11-30: some copy is still English while its translation runs; the page asks again shortly.
+    translating: stats.pending,
     // 2026-11-30: the EU banner's switch and link (its words are in `cms`).
     euBanner,
     sectorNames: translatedSectorNames,

@@ -42,7 +42,7 @@ describe('EU banner', () => {
     assert.equal((await api().patch(`${v1}/admin/content/homepage/eu-banner`).set(auth(viewer)).send(body)).status, 403)
     for (const url of ['http://eu-careers.europa.eu/en', 'javascript:alert(1)', 'not a link']) {
       const bad = await api().patch(`${v1}/admin/content/homepage/eu-banner`).set(auth(editor)).send({ ...body, url })
-      assert.equal(bad.status, 400, url)
+      assert.equal(bad.status, 422, url)
     }
 
     const saved = await api().patch(`${v1}/admin/content/homepage/eu-banner`).set(auth(editor)).send(body)

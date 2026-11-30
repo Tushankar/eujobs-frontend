@@ -1,4 +1,4 @@
-import { useLayoutEffect } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, writesMe } from '@/app/api.js'
 import { useSite } from '@/app/site.js'
@@ -33,7 +33,12 @@ export function useLanding() {
   const { i18n } = useTranslation()
   const { host } = useSite()
   const language = i18n.language
-  const result = publicApi.useGetLandingQuery({ language, site: host })
+  // 2026-11-30: a language opened for the first time comes back in English while the server translates it; ask again
+  // every 3 s until the translation is in (the answer stops saying `translating`).
+  const [translating, setTranslating] = useState(false)
+  const result = publicApi.useGetLandingQuery({ language, site: host }, { pollingInterval: translating ? 3000 : 0 })
+  const stillTranslating = Boolean(result.currentData?.translating)
+  useEffect(() => setTranslating(stillTranslating), [stillTranslating])
   // 2026-11-30: `currentData`, not `data`: while the new language loads, `data` is still the previous language's copy,
   // which would overwrite the new language's bundle (French page showing English until /landing answered).
   const cms = result.currentData?.cms

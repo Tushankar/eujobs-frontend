@@ -4,6 +4,7 @@ import { isoLanguage, validate } from '../../lib/validate.js'
 import { requireAuth, requireRole } from '../../middleware/auth.js'
 import { requirePermission } from '../../middleware/permissions.js'
 import * as cms from './cms.service.js'
+import { warmLandingTranslations } from './landing.service.js'
 
 /* /admin/content/homepage: viewing needs `content.view`, editing and AI sync need `content.manage`. */
 export const adminRouter = Router()
@@ -19,6 +20,8 @@ adminRouter.get('/', view, validate({ query: z.object({ language: isoLanguage.de
 
 adminRouter.patch('/', manage, validate({ body: z.object({ fields: fieldsMap }) }), async (req, res) => {
   res.json(await cms.adminUpdateMaster(req.user, req.body.fields))
+  // 2026-11-30: the changed fields are translated into the popular languages now, not on a visitor's first open.
+  warmLandingTranslations()
 })
 
 // 2026-11-30: the EU banner's switch and link; only https links to an outside site.

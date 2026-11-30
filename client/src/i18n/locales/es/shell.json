@@ -134,7 +134,8 @@
   "language": {
     "label": "Idioma",
     "search": "Buscar idiomas",
-    "none": "Ningún idioma coincide"
+    "none": "Ningún idioma coincide",
+    "translating": "Traduciendo…"
   },
   "openNavigation": "Abrir la navegación",
   "breadcrumb": "Ruta de navegación",

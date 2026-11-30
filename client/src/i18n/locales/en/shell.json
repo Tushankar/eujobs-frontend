@@ -134,7 +134,8 @@
   "language": {
     "label": "Language",
     "search": "Search languages",
-    "none": "No language matches"
+    "none": "No language matches",
+    "translating": "Translating…"
   },
   "openNavigation": "Open navigation",
   "breadcrumb": "Breadcrumb",

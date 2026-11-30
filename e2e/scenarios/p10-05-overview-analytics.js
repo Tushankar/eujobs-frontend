@@ -175,7 +175,7 @@ export default {
     }
     await page.goto(`${ctx.webUrl}/admin/analytics?view=line&period=last_month`, { waitUntil: 'networkidle0' })
     await page.waitForSelector('[data-activity-chart="last_month"] svg')
-    ctx.check(JSON.stringify(await chartPairs(page)) === JSON.stringify(all.series.last_month), 'analytics last month, line view')
+    ctx.check(JSON.stringify(await chartPairs(page)) === JSON.stringify((await expected('')).series.last_month), 'analytics last month, line view')
     await ctx.screenshot(page, '4-analytics-line-month')
     ctx.assertClean(handle.issues, 'overview and analytics')
   },

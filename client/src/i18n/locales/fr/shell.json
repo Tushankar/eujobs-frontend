@@ -134,7 +134,8 @@
   "language": {
     "label": "Langue",
     "search": "Rechercher une langue",
-    "none": "Aucune langue ne correspond"
+    "none": "Aucune langue ne correspond",
+    "translating": "Traduction…"
   },
   "openNavigation": "Ouvrir la navigation",
   "breadcrumb": "Fil d’Ariane",
