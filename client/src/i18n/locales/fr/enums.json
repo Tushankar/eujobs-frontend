@@ -356,7 +356,8 @@
     "blog_draft": "Brouillon de blog",
     "account_review_summary": "Résumé de vérification de compte",
     "contract_rules": "Règles du contrat",
-    "talent_ranking": "Raisons du classement des talents"
+    "talent_ranking": "Raisons du classement des talents",
+    "homepage_translation": "Traduction CMS de la page d’accueil"
   },
   "emailType": {
     "interview_invitation": "Invitation à un entretien",

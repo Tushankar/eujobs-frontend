@@ -54,6 +54,7 @@
     "description": "El blog, el boletín, los suscriptores y los sectores de empleo del sitio público.",
     "tabs": {
       "blog": "Blog",
+      "homepage": "Inicio",
       "subscribers": "Suscriptores",
       "newsletter": "Boletín",
       "sectors": "Sectores",
@@ -270,6 +271,65 @@
         "saved": "Sitio guardado: {{host}}",
         "off": "{{host}} está desactivado. Ahora muestra el sitio principal.",
         "on": "{{host}} vuelve a estar activo."
+      }
+    },
+    "homepage": {
+      "language": "Idioma",
+      "masterTag": "Principal",
+      "masterIntro": "Edita los textos en inglés de la página de inicio. Los campos sin cambios conservan sus traducciones almacenadas sin gastar tokens de IA.",
+      "translationIntro": "Las traducciones se guardan en la base de datos por hash de campo. Solo los campos nuevos o modificados se traducen con IA; las ediciones manuales se conservan.",
+      "translateAi": "Traducir faltantes con IA",
+      "saveMaster": "Guardar inicio",
+      "saveTranslation": "Guardar traducciones",
+      "englishSource": "Inglés",
+      "syncedBadge": "Todo sincronizado",
+      "customCount_one": "{{count}} campo personalizado",
+      "customCount_many": "{{count}} campos personalizados",
+      "customCount_other": "{{count}} campos personalizados",
+      "needsSyncCount_one": "{{count}} campo pendiente",
+      "needsSyncCount_many": "{{count}} campos pendientes",
+      "needsSyncCount_other": "{{count}} campos pendientes",
+      "manualCount_one": "{{count}} edición manual",
+      "manualCount_many": "{{count}} ediciones manuales",
+      "manualCount_other": "{{count}} ediciones manuales",
+      "fieldCount_one": "{{count}} campo",
+      "fieldCount_many": "{{count}} campos",
+      "fieldCount_other": "{{count}} campos",
+      "statuses": {
+        "default": "Predeterminado",
+        "custom": "Personalizado",
+        "ai": "IA guardada",
+        "manual": "Manual",
+        "stale": "Pendiente",
+        "missing": "Sin traducir"
+      },
+      "sections": {
+        "hero": "Cabecera y búsqueda",
+        "nav": "Barra de navegación",
+        "trusted": "Empresas de confianza",
+        "categories": "Categorías de empleo",
+        "sectors": "Explorar por sector",
+        "steps": "Cómo funciona",
+        "vacancies": "Últimas ofertas",
+        "agency": "Sección de agencias",
+        "career": "Banner profesional",
+        "reviews": "Testimonios",
+        "pricing": "Precios",
+        "faq": "Preguntas frecuentes",
+        "blog": "Sección del blog",
+        "cta": "Llamada a la acción",
+        "newsletter": "Boletín",
+        "footer": "Pie de página"
+      },
+      "notice": {
+        "savedMaster_one": "Se guardó {{count}} campo de inicio.",
+        "savedMaster_many": "Se guardaron {{count}} campos de inicio.",
+        "savedMaster_other": "Se guardaron {{count}} campos de inicio.",
+        "savedTranslation_one": "Se guardó {{count}} traducción en {{language}}.",
+        "savedTranslation_many": "Se guardaron {{count}} traducciones en {{language}}.",
+        "savedTranslation_other": "Se guardaron {{count}} traducciones en {{language}}.",
+        "translated": "Se tradujeron {{translated}} campos a {{language}} ({{cached}} reutilizados de caché).",
+        "upToDate": "{{language}} ya está al día — 0 tokens de IA usados."
       }
     }
   },

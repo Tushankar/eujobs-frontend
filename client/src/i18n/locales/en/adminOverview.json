@@ -1,8 +1,4 @@
 {
-  "eyebrow": "Platform overview",
-  "title": "A healthier marketplace. By design.",
-  "description": "Clear signals, thoughtful oversight, and responsible AI at every step.",
-  "export": "Export report",
   "country": {
     "label": "Filter by country",
     "all": "All countries"
@@ -32,19 +28,6 @@
     "summary": "{{period}}: {{items}}",
     "point": "{{label}}: {{registrations}} registrations, {{applications}} applications",
     "empty": "No registrations or applications in this period."
-  },
-  "health": {
-    "title": "Marketplace health",
-    "description": "Human oversight at every step · All time",
-    "companies": "Companies registered",
-    "coursePurchases": "Course purchases",
-    "checksInReview": "Verification checks in review",
-    "shortlists": "Shortlist activity",
-    "outreach": "Outreach drafts reviewed",
-    "pendingReviews": "Pending user reviews",
-    "activeSubscribers": "Active subscribers",
-    "byRole": "Candidates {{candidates}} · Recruiters {{recruiters}} · Agencies {{agencies}}",
-    "moderation": "Review moderation queue"
   },
   "skills": {
     "title": "Most demanded skills",

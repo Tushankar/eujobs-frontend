@@ -121,6 +121,8 @@ const TAG_TYPES = [
     'Sectors',
     'AdminSectors',
     'AdminSites',
+    'AdminHomepage',
+    'Landing',
 ]
 
 /**

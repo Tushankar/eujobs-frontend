@@ -24,6 +24,19 @@ export const websiteApi = api.injectEndpoints({
     getAdminSites: build.query({ query: () => '/admin/content/sites', providesTags: ['AdminSites'] }),
     createSite: build.mutation({ query: (body) => ({ url: '/admin/content/sites', method: 'POST', body }), invalidatesTags: ['AdminSites'] }),
     updateSite: build.mutation({ query: ({ host, ...body }) => ({ url: `/admin/content/sites/${host}`, method: 'PATCH', body }), invalidatesTags: ['AdminSites'] }),
+    getAdminHomepage: build.query({ query: (language = 'en') => ({ url: '/admin/content/homepage', params: { language } }), providesTags: ['AdminHomepage'] }),
+    updateAdminHomepage: build.mutation({
+      query: (fields) => ({ url: '/admin/content/homepage', method: 'PATCH', body: { fields } }),
+      invalidatesTags: ['AdminHomepage', 'Landing'],
+    }),
+    updateAdminHomepageTranslation: build.mutation({
+      query: ({ language, fields }) => ({ url: `/admin/content/homepage/translations/${language}`, method: 'PATCH', body: { fields } }),
+      invalidatesTags: ['AdminHomepage', 'Landing'],
+    }),
+    translateAdminHomepage: build.mutation({
+      query: ({ language, overwriteManual = false }) => ({ url: `/admin/content/homepage/translations/${language}/translate`, method: 'POST', body: { overwriteManual } }),
+      invalidatesTags: ['AdminHomepage', 'Landing'],
+    }),
     getSubscribers: build.query({
       query: ({ status, page }) => ({ url: '/admin/content/subscribers', params: { status, page } }),
       providesTags: ['Subscribers'],
@@ -73,6 +86,10 @@ export const {
   useGetAdminSitesQuery,
   useCreateSiteMutation,
   useUpdateSiteMutation,
+  useGetAdminHomepageQuery,
+  useUpdateAdminHomepageMutation,
+  useUpdateAdminHomepageTranslationMutation,
+  useTranslateAdminHomepageMutation,
   useGetSubscribersQuery,
   useGetNewsletterIssuesQuery,
   useGetNewsletterIssueQuery,

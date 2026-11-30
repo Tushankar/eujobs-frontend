@@ -54,6 +54,7 @@
     "description": "The public website’s blog, newsletter, subscribers and job sectors.",
     "tabs": {
       "blog": "Blog",
+      "homepage": "Homepage",
       "subscribers": "Subscribers",
       "newsletter": "Newsletter",
       "sectors": "Sectors",
@@ -269,6 +270,59 @@
         "saved": "Site saved: {{host}}",
         "off": "{{host}} is off. It now shows the main site.",
         "on": "{{host}} is on again."
+      }
+    },
+    "homepage": {
+      "language": "Language",
+      "masterTag": "Master",
+      "masterIntro": "Edit the English copy shown on the public homepage. Unchanged fields keep their stored translations in other languages without costing extra AI tokens.",
+      "translationIntro": "Translations are stored in the database per field hash. Only missing or updated English fields are translated when you sync with AI; manual edits are preserved.",
+      "translateAi": "Translate missing with AI",
+      "saveMaster": "Save homepage",
+      "saveTranslation": "Save translations",
+      "englishSource": "English",
+      "syncedBadge": "All fields synced",
+      "customCount_one": "{{count}} customized field",
+      "customCount_other": "{{count}} customized fields",
+      "needsSyncCount_one": "{{count}} field needs sync",
+      "needsSyncCount_other": "{{count}} fields need sync",
+      "manualCount_one": "{{count}} manual edit",
+      "manualCount_other": "{{count}} manual edits",
+      "fieldCount_one": "{{count}} field",
+      "fieldCount_other": "{{count}} fields",
+      "statuses": {
+        "default": "Default",
+        "custom": "Customized",
+        "ai": "AI cached",
+        "manual": "Manual",
+        "stale": "Needs sync",
+        "missing": "Not translated"
+      },
+      "sections": {
+        "hero": "Hero & search",
+        "nav": "Navigation bar",
+        "trusted": "Trusted strip",
+        "categories": "Job categories",
+        "sectors": "Browse by sector",
+        "steps": "How it works",
+        "vacancies": "Latest vacancies",
+        "agency": "Agencies section & band",
+        "career": "Career banner",
+        "reviews": "Testimonials",
+        "pricing": "Pricing",
+        "faq": "FAQ",
+        "blog": "Blog section",
+        "cta": "Call to action",
+        "newsletter": "Newsletter",
+        "footer": "Footer"
+      },
+      "notice": {
+        "savedMaster_one": "Saved {{count}} homepage field.",
+        "savedMaster_other": "Saved {{count}} homepage fields.",
+        "savedTranslation_one": "Saved {{count}} {{language}} translation.",
+        "savedTranslation_other": "Saved {{count}} {{language}} translations.",
+        "translated": "Translated {{translated}} fields into {{language}} ({{cached}} reused from cache).",
+        "upToDate": "{{language}} is already up to date — 0 AI tokens used."
       }
     }
   },

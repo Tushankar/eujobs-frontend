@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
-import { Download, FileText, Globe, Layers, Mail, Newspaper, Plus, Send } from 'lucide-react'
+import { Download, FileText, Globe, Layers, LayoutTemplate, Mail, Newspaper, Plus, Send } from 'lucide-react'
 import { can } from '@/app/permissions.js'
 import ConfirmDialog from '@/components/common/ConfirmDialog.jsx'
 import DataTable from '@/components/common/DataTable.jsx'
@@ -17,6 +17,7 @@ import QueueTabs from '@/features/admin/moderation/components/QueueTabs.jsx'
 import { downloadFromApi } from '@/lib/download.js'
 import { useErrorText } from '@/lib/forms.js'
 import { useFormat, usePreferences } from '@/lib/preferences.js'
+import HomepageTab from '../components/HomepageTab.jsx'
 import NewsletterTab from '../components/NewsletterTab.jsx'
 import SectorsTab from '../components/SectorsTab.jsx'
 import SitesTab from '../components/SitesTab.jsx'
@@ -235,7 +236,7 @@ export default function WebsitePage() {
   const { t } = useTranslation()
   const { me } = usePreferences()
   const { pathname } = useLocation()
-  const tab = ['subscribers', 'newsletter', 'sectors', 'sites'].find((id) => pathname.endsWith(`/${id}`)) ?? 'blog'
+  const tab = ['homepage', 'subscribers', 'newsletter', 'sectors', 'sites'].find((id) => pathname.endsWith(`/${id}`)) ?? 'blog'
   const [notice, setNotice] = useState('')
   const posts = useGetAdminPostsQuery()
   const subscribers = useGetSubscribersQuery({ status: 'confirmed', page: 1 })
@@ -250,6 +251,7 @@ export default function WebsitePage() {
         value={tab}
         tabs={[
           { id: 'blog', label: t('website:admin.tabs.blog'), icon: Newspaper, count: posts.data?.total ?? 0, loading: posts.isLoading, to: '/admin/website' },
+          { id: 'homepage', label: t('website:admin.tabs.homepage'), icon: LayoutTemplate, to: '/admin/website/homepage' },
           {
             id: 'subscribers',
             label: t('website:admin.tabs.subscribers'),
@@ -273,6 +275,7 @@ export default function WebsitePage() {
       {notice && <NoticeBanner>{notice}</NoticeBanner>}
       <div className={styles.body}>
         {tab === 'blog' && <BlogTab manage={can(me, 'content.manage')} onNotice={setNotice} />}
+        {tab === 'homepage' && <HomepageTab manage={can(me, 'content.manage')} onNotice={setNotice} />}
         {tab === 'subscribers' && <SubscribersTab canExport={can(me, 'reports.export')} onNotice={setNotice} />}
         {tab === 'newsletter' && <NewsletterTab manage={can(me, 'content.manage')} onNotice={setNotice} />}
         {tab === 'sectors' && <SectorsTab manage={can(me, 'content.manage')} onNotice={setNotice} />}

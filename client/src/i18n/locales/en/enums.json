@@ -356,7 +356,8 @@
     "blog_draft": "Blog draft",
     "account_review_summary": "Account review summary",
     "contract_rules": "Contract rules",
-    "talent_ranking": "Talent ranking reasons"
+    "talent_ranking": "Talent ranking reasons",
+    "homepage_translation": "Homepage CMS translation"
   },
   "emailType": {
     "interview_invitation": "Interview invitation",

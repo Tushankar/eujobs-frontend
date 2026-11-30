@@ -1645,6 +1645,15 @@
 /* ---------- Narrower screens ---------- */
 
 @media (max-width: 1199px) {
+  .header {
+    gap: 16px;
+    padding: 0 28px;
+  }
+
+  .navItem {
+    padding: 9px 11px;
+  }
+
   .art {
     display: none;
   }

@@ -356,7 +356,8 @@
     "blog_draft": "Borrador del blog",
     "account_review_summary": "Resumen de revisión de cuenta",
     "contract_rules": "Reglas del contrato",
-    "talent_ranking": "Motivos del ranking de talento"
+    "talent_ranking": "Motivos del ranking de talento",
+    "homepage_translation": "Traducción CMS de la página de inicio"
   },
   "emailType": {
     "interview_invitation": "Invitación a entrevista",

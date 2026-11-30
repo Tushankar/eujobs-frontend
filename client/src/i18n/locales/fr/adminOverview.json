@@ -1,8 +1,4 @@
 {
-  "eyebrow": "Vue d’ensemble de la plateforme",
-  "title": "Un marché plus sain. Par conception.",
-  "description": "Des signaux clairs, une supervision attentive et une IA responsable à chaque étape.",
-  "export": "Exporter le rapport",
   "country": {
     "label": "Filtrer par pays",
     "all": "Tous les pays"
@@ -33,19 +29,6 @@
     "summary": "{{period}} : {{items}}",
     "point": "{{label}} : {{registrations}} inscriptions, {{applications}} candidatures",
     "empty": "Aucune inscription ni candidature sur cette période."
-  },
-  "health": {
-    "title": "Santé du marché",
-    "description": "Supervision humaine à chaque étape · Depuis le début",
-    "companies": "Entreprises inscrites",
-    "coursePurchases": "Achats de formations",
-    "checksInReview": "Vérifications en cours d’examen",
-    "shortlists": "Activité de short-list",
-    "outreach": "Brouillons de prise de contact relus",
-    "pendingReviews": "Examens d’utilisateurs en attente",
-    "activeSubscribers": "Abonnés actifs",
-    "byRole": "Candidats {{candidates}} · Recruteurs {{recruiters}} · Agences {{agencies}}",
-    "moderation": "Examiner la file de modération"
   },
   "skills": {
     "title": "Compétences les plus demandées",

@@ -12,7 +12,7 @@ export const publicApi = api.injectEndpoints({
   endpoints: (build) => ({
     getLegal: build.query({ query: ({ doc, language }) => `/legal/${doc}?language=${language}`, providesTags: ['Legal'] }),
     // `site`: the sector site's host (2026-11-24), whose own jobs and counts it returns.
-    getLanding: build.query({ query: ({ language, site }) => ({ url: '/landing', params: { language, ...(site && { site }) } }) }),
+    getLanding: build.query({ query: ({ language, site }) => ({ url: '/landing', params: { language, ...(site && { site }) } }), providesTags: ['Landing'] }),
     getPublicJobs: build.query({ query: (params) => ({ url: '/landing/jobs', params }) }),
     getCityNear: build.query({ query: (params) => ({ url: '/landing/near', params }) }),
     acceptLegal: build.mutation({ query: () => ({ url: '/me/legal/accept', method: 'POST' }), ...writesMe }),
