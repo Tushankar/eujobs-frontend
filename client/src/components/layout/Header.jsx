@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { matchPath, useLocation, useMatches } from 'react-router-dom'
-import { Check, ChevronRight, Earth, Menu, MapPin, Search } from 'lucide-react'
+import { Check, ChevronRight, Earth, Menu, MapPin, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react'
 import { Dropdown, Icon, IconButton } from '@/components/ui'
 import { workspacePath } from '@/app/workspaces.js'
 import { LANGUAGES, languageName } from '@/i18n/index.js'
@@ -145,7 +145,7 @@ function LanguageDropdown() {
   )
 }
 
-export default function Header({ workspace, onOpenMenu }) {
+export default function Header({ workspace, onOpenMenu, sidebarCollapsed = false, onToggleSidebar }) {
   const { t } = useTranslation()
   const title = usePageTitle(workspace)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -165,6 +165,16 @@ export default function Header({ workspace, onOpenMenu }) {
   return (
     <header className={styles.header} data-workspace={workspace.id}>
       <IconButton icon={Menu} label={t('shell:openNavigation')} className={styles.menuButton} onClick={onOpenMenu} aria-controls="workspace-sidebar" />
+      {onToggleSidebar && (
+        <IconButton
+          icon={sidebarCollapsed ? PanelLeftOpen : PanelLeftClose}
+          label={t(sidebarCollapsed ? 'shell:expandNavigation' : 'shell:collapseNavigation')}
+          className={styles.collapseButton}
+          onClick={onToggleSidebar}
+          aria-controls="workspace-sidebar"
+          aria-expanded={!sidebarCollapsed}
+        />
+      )}
       <nav className={styles.breadcrumb} aria-label={t('shell:breadcrumb')}>
         <span className={styles.crumbRoot}>{t(`shell:workspaces.${workspace.id}.name`)}</span>
         <Icon as={ChevronRight} size={12} />

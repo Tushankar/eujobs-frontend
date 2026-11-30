@@ -47,13 +47,16 @@ function SectionBadge({ section }) {
   ) : null
 }
 
-function NavItem({ workspace, item, me }) {
+function NavItem({ workspace, item, me, collapsed }) {
   const { t } = useTranslation()
   const locked = item.entitlement && lacksEntitlement(me, item.entitlement, [workspace.id])
+  const label = t(`shell:nav.${item.key}`)
   return (
     <NavLink
       to={workspacePath(workspace, item.to)}
       end={item.end}
+      title={collapsed ? label : undefined}
+      aria-label={label}
       className={({ isActive }) => cx(styles.link, isActive && styles.active)}
     >
       {({ isActive }) => (
@@ -63,7 +66,7 @@ function NavItem({ workspace, item, me }) {
           ) : (
             <img src={isActive && item.iconSrc === aiNavIcon ? aiNavIconActive : item.iconSrc} alt="" className={styles.customIcon} />
           )}
-          <span className={styles.linkLabel}>{t(`shell:nav.${item.key}`)}</span>
+          <span className={styles.linkLabel}>{label}</span>
           {locked && <PlanChip />}
           {!locked && item.badge?.useText && <LiveBadge useText={item.badge.useText} className={styles.badge} name={item.key} />}
           {!locked && item.badge?.textKey && <span className={cx(styles.badge, item.badge.tone === 'ai' && styles.badgeAi)}>{t(`shell:${item.badge.textKey}`)}</span>}
@@ -132,7 +135,7 @@ function PromoCard({ workspace, promo }) {
 }
 
 /** The active-item highlight glides to the new item on navigation (GSAP); placed instantly the first time. */
-function useNavIndicator(navRef, indicatorRef, pathname, itemCount) {
+function useNavIndicator(navRef, indicatorRef, pathname, itemCount, collapsed) {
   const placed = useRef(false)
   useGSAP(
     () => {
@@ -148,11 +151,11 @@ function useNavIndicator(navRef, indicatorRef, pathname, itemCount) {
       else gsap.to(indicator, { ...to, duration: 0.45, ease: 'power3.out', overwrite: true })
       placed.current = true
     },
-    { dependencies: [pathname, itemCount] },
+    { dependencies: [pathname, itemCount, collapsed] },
   )
 }
 
-export default function Sidebar({ workspace, open, onClose }) {
+export default function Sidebar({ workspace, open, collapsed = false, onClose }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -161,7 +164,7 @@ export default function Sidebar({ workspace, open, onClose }) {
   const navItems = workspace.nav.filter((item) => can(me, item.permission))
   const navRef = useRef(null)
   const indicatorRef = useRef(null)
-  useNavIndicator(navRef, indicatorRef, pathname, navItems.length)
+  useNavIndicator(navRef, indicatorRef, pathname, navItems.length, collapsed)
   const [confirmingSignOut, setConfirmingSignOut] = useState(false)
 
   function handleSignOut() {
@@ -175,12 +178,16 @@ export default function Sidebar({ workspace, open, onClose }) {
       <div className={cx(styles.scrim, open && styles.scrimOpen)} onClick={onClose} aria-hidden="true" />
       <aside
         id="workspace-sidebar"
-        className={cx(styles.sidebar, open && styles.open)}
+        className={cx(styles.sidebar, open && styles.open, collapsed && styles.collapsed)}
         data-workspace={workspace.id}
+        data-collapsed={collapsed || undefined}
         aria-label={t(`shell:workspaces.${workspace.id}.navigation`)}
       >
-        <Link to={workspace.basePath} className={styles.brand} aria-label={t('shell:brandHome')}>
-          <BrandLogo height={45} motion="shine" />
+        <Link to={workspace.basePath} className={styles.brand} aria-label={t('shell:brandHome')} title={collapsed ? t('shell:brandHome') : undefined}>
+          <span className={styles.brandFull}>
+            <BrandLogo height={45} motion="shine" />
+          </span>
+          <img src={logoMark} alt="" className={styles.brandCompact} />
         </Link>
 
         <div className={styles.navArea}>
@@ -188,7 +195,7 @@ export default function Sidebar({ workspace, open, onClose }) {
           <nav ref={navRef} className={cx(styles.nav, 'stagger')} aria-label={t('shell:sidebar.section')}>
             <span ref={indicatorRef} className={styles.indicator} aria-hidden="true" />
             {navItems.map((item) => (
-              <NavItem key={item.to} workspace={workspace} item={item} me={me} />
+              <NavItem key={item.to} workspace={workspace} item={item} me={me} collapsed={collapsed} />
             ))}
           </nav>
         </div>
@@ -198,22 +205,28 @@ export default function Sidebar({ workspace, open, onClose }) {
 
           <NavLink
             to={workspacePath(workspace, 'settings')}
+            title={collapsed ? t('shell:sidebar.settings') : undefined}
+            aria-label={t('shell:sidebar.settings')}
             className={({ isActive }) => cx(styles.utility, promo && styles.utilityAfterPromo, isActive && styles.utilityActive)}
           >
             <NavIcon name="setting-2" />
-            {t('shell:sidebar.settings')}
+            <span className={styles.utilityLabel}>{t('shell:sidebar.settings')}</span>
           </NavLink>
           <NavLink
             to={workspacePath(workspace, 'help')}
+            title={collapsed ? t('shell:sidebar.help') : undefined}
+            aria-label={t('shell:sidebar.help')}
             className={({ isActive }) => cx(styles.utility, isActive && styles.utilityActive)}
           >
             <NavIcon name="message-question" />
             <span className={styles.utilityLabel}>{t('shell:sidebar.help')}</span>
-            <Icon as={ArrowUpRight} size={13} />
+            <span className={styles.utilityArrow}>
+              <Icon as={ArrowUpRight} size={13} />
+            </span>
           </NavLink>
 
           {me && (
-            <div className={styles.user}>
+            <div className={styles.user} title={collapsed ? me.fullName : undefined}>
               <Avatar name={me.fullName} src={(me.photoUrl ?? me.company?.logoUrl) ?? undefined} size={32} className={styles.avatar} />
               <div className={styles.userText}>
                 <p className={styles.userName}>{me.fullName}</p>

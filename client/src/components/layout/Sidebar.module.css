@@ -23,6 +23,16 @@
   padding: 26px 20px;
 }
 
+.brandFull {
+  display: block;
+}
+
+.brandCompact {
+  display: none;
+  width: 32px;
+  height: 32px;
+}
+
 .navArea {
   padding: 0 20px;
 }
@@ -328,6 +338,11 @@
   flex: 1;
 }
 
+.utilityArrow {
+  display: inline-flex;
+  align-items: center;
+}
+
 .user {
   display: flex;
   align-items: center;
@@ -408,5 +423,95 @@
   .scrimOpen {
     opacity: 1;
     pointer-events: auto;
+  }
+}
+
+@media (min-width: 1024px) {
+  .sidebar {
+    transition: width var(--duration-base) var(--ease-out);
+  }
+
+  .collapsed {
+    width: 72px;
+  }
+
+  .collapsed .brand {
+    display: flex;
+    justify-content: center;
+    padding: 20px 12px;
+  }
+
+  .collapsed .brandFull {
+    display: none;
+  }
+
+  .collapsed .brandCompact {
+    display: block;
+  }
+
+  .collapsed .navArea {
+    padding: 0 12px;
+  }
+
+  .collapsed .sectionLabel {
+    display: none;
+  }
+
+  .collapsed .link {
+    justify-content: center;
+    gap: 0;
+    padding: 10px 0;
+  }
+
+  .collapsed .linkLabel,
+  .collapsed .linkLabel ~ :not(.badgeAlert) {
+    display: none;
+  }
+
+  .collapsed .badge.badgeAlert {
+    position: absolute;
+    top: 7px;
+    right: 9px;
+    width: 7px;
+    height: 7px;
+    margin-left: 0;
+    padding: 0;
+    font-size: 0;
+    line-height: 0;
+  }
+
+  .collapsed .footer {
+    padding: 20px 12px 0;
+  }
+
+  .collapsed .promo,
+  .collapsed .upsell {
+    display: none;
+  }
+
+  .collapsed .utility {
+    justify-content: center;
+    gap: 0;
+    padding: 10px 0;
+  }
+
+  .collapsed .utilityLabel,
+  .collapsed .utilityArrow {
+    display: none;
+  }
+
+  .collapsed .user {
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    padding: 16px 0;
+  }
+
+  .collapsed .userText {
+    display: none;
+  }
+
+  .collapsed .avatar {
+    margin: 0;
   }
 }

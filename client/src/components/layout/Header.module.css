@@ -30,6 +30,11 @@
   display: none;
 }
 
+.collapseButton {
+  display: inline-flex;
+  margin-left: -8px;
+}
+
 .breadcrumb {
   display: flex;
   flex: 0 1 auto;
@@ -339,6 +344,10 @@
 @media (max-width: 1023px) {
   .menuButton {
     display: inline-flex;
+  }
+
+  .collapseButton {
+    display: none;
   }
 
   .kbd {
