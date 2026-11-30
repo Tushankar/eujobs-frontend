@@ -121,9 +121,9 @@
   },
   "permissionHelp": {
     "users": {
-      "view": "Open the Candidates and Recruiters lists and their detail pages.",
+      "view": "Open the Candidates, Recruiters and Agencies lists and their detail pages.",
       "add": "Invite new admins by email.",
-      "deactivate": "Suspend recruiters, and reactivate suspended ones."
+      "deactivate": "Suspend recruiters and agencies, and reactivate suspended ones."
     },
     "roles": {
       "view": "Review roles, admin staff and their effective access.",
@@ -140,7 +140,7 @@
       "export": "Generate reports and download CSV exports."
     },
     "dashboard": { "view": "Open the Overview." },
-    "moderation": { "manage": "Review reports, recruiter accounts and verification evidence." },
+    "moderation": { "manage": "Review reports, recruiter and agency accounts and verification evidence." },
     "audit": { "view": "Open the audit log and the Overview’s recent activity." },
     "learning": {
       "manage": "Build, publish and unpublish courses; revoke certificates.",

@@ -125,9 +125,9 @@
   },
   "permissionHelp": {
     "users": {
-      "view": "Abrir las listas de candidatos y reclutadores y sus páginas de detalle.",
+      "view": "Abrir las listas de candidatos, reclutadores y agencias y sus páginas de detalle.",
       "add": "Invitar a nuevos administradores por correo.",
-      "deactivate": "Suspender reclutadores y reactivar los suspendidos."
+      "deactivate": "Suspender reclutadores y agencias y reactivar los suspendidos."
     },
     "roles": {
       "view": "Revisar los roles, los administradores y su acceso efectivo.",
@@ -144,7 +144,7 @@
       "export": "Generar informes y descargar exportaciones CSV."
     },
     "dashboard": { "view": "Abrir el Resumen." },
-    "moderation": { "manage": "Revisar denuncias, cuentas de reclutadores y pruebas de verificación." },
+    "moderation": { "manage": "Revisar denuncias, cuentas de reclutadores y de agencias y pruebas de verificación." },
     "audit": { "view": "Abrir el registro de auditoría y la actividad reciente del Resumen." },
     "learning": {
       "manage": "Crear, publicar y retirar cursos; revocar certificados.",

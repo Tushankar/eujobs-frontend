@@ -125,9 +125,9 @@
   },
   "permissionHelp": {
     "users": {
-      "view": "Ouvrir les listes des candidats et des recruteurs et leurs pages de détail.",
+      "view": "Ouvrir les listes des candidats, des recruteurs et des agences et leurs pages de détail.",
       "add": "Inviter de nouveaux administrateurs par e-mail.",
-      "deactivate": "Suspendre des recruteurs et réactiver ceux qui sont suspendus."
+      "deactivate": "Suspendre des recruteurs et des agences et réactiver ceux qui sont suspendus."
     },
     "roles": {
       "view": "Consulter les rôles, les administrateurs et leur accès effectif.",
@@ -144,7 +144,7 @@
       "export": "Générer des rapports et télécharger des exports CSV."
     },
     "dashboard": { "view": "Ouvrir la Vue d’ensemble." },
-    "moderation": { "manage": "Examiner les signalements, les comptes recruteurs et les justificatifs de vérification." },
+    "moderation": { "manage": "Examiner les signalements, les comptes recruteurs et agences et les justificatifs de vérification." },
     "audit": { "view": "Ouvrir le journal d’audit et l’activité récente de la Vue d’ensemble." },
     "learning": {
       "manage": "Créer, publier et dépublier des formations ; révoquer des certificats.",
