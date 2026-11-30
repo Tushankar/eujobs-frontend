@@ -163,7 +163,7 @@
   border-radius: var(--radius-lg);
   background: transparent;
   font: inherit;
-  text-align: left;
+  text-align: start;
   color: var(--foreground);
   cursor: pointer;
   transition: background-color var(--transition);

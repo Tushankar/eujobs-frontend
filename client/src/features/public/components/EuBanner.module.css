@@ -149,7 +149,7 @@
   .band {
     gap: 10px;
     margin-inline: 16px;
-    padding-left: 12px;
+    padding-inline-start: 12px;
   }
 
   .flag {

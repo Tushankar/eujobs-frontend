@@ -1026,7 +1026,8 @@
 
 .faqAnswer {
   margin: 0;
-  padding: 0 64px 22px 62px;
+  padding-block: 0 22px;
+  padding-inline: 62px 64px;
   font-size: 16px;
   line-height: 1.66;
   color: light-dark(#687184, var(--muted-foreground));
@@ -1872,7 +1873,7 @@
 
   .searchField + .searchField {
     border-top: 1px solid light-dark(#e9ebef, var(--border));
-    border-left: 0;
+    border-inline-start: 0;
   }
 
   .searchButton {

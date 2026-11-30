@@ -4,7 +4,7 @@ import { Check, Database, ExternalLink, Globe, Monitor, RotateCcw, Save, Smartph
 import { useGetLanguageCodesQuery } from '@/app/api.js'
 import PillBadge from '@/components/common/PillBadge.jsx'
 import { Button, Icon, Skeleton, SkeletonRegion, TextareaField, TextField } from '@/components/ui'
-import { languageLabels } from '@/i18n/index.js'
+import { isRtlLanguage, languageLabels } from '@/i18n/index.js'
 import { serverFieldErrors, useErrorText } from '@/lib/forms.js'
 import { cx } from '@/utils/cx.js'
 import {
@@ -345,6 +345,7 @@ export default function HomepageTab({ manage, onNotice }) {
                       <FieldComponent
                         name={`cms-${field.key}`}
                         aria-label={field.label}
+                        dir={isRtlLanguage(language) ? 'rtl' : 'ltr'}
                         value={value}
                         rows={field.multiline ? 3 : undefined}
                         disabled={!manage}
