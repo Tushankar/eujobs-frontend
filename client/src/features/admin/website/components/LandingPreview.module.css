@@ -1,10 +1,13 @@
 .viewport {
   display: flex;
   justify-content: center;
-  padding: 16px;
+  padding: 20px;
   overflow: visible;
   border-radius: 0 0 var(--radius-2xl) var(--radius-2xl);
-  background: light-dark(#e9ecf2, #0d1016);
+  background:
+    radial-gradient(circle at 1px 1px, light-dark(rgba(15, 23, 42, 0.06), rgba(255, 255, 255, 0.06)) 1px, transparent 0)
+    0 0 / 18px 18px,
+    light-dark(#f1f4f9, #0c0f15);
 }
 
 .stage {

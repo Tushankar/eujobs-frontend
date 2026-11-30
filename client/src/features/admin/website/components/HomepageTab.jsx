@@ -1,9 +1,22 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Check, Database, ExternalLink, Globe, Monitor, RotateCcw, Save, Smartphone, Sparkles } from 'lucide-react'
+import {
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Database,
+  ExternalLink,
+  Globe,
+  Monitor,
+  RotateCcw,
+  Save,
+  Smartphone,
+  Sparkles,
+} from 'lucide-react'
 import { useGetLanguageCodesQuery } from '@/app/api.js'
 import PillBadge from '@/components/common/PillBadge.jsx'
-import { Button, Icon, Skeleton, SkeletonRegion, TextareaField, TextField } from '@/components/ui'
+import { Button, Dropdown, Icon, Skeleton, SkeletonRegion, TextareaField, TextField } from '@/components/ui'
 import { isRtlLanguage, languageLabels } from '@/i18n/index.js'
 import { serverFieldErrors, useErrorText } from '@/lib/forms.js'
 import { cx } from '@/utils/cx.js'
@@ -17,7 +30,6 @@ import LandingPreview from './LandingPreview.jsx'
 import styles from './HomepageTab.module.css'
 
 const STATUS_TONES = {
-  default: 'neutral',
   custom: 'primary',
   ai: 'success',
   manual: 'primary',
@@ -25,12 +37,96 @@ const STATUS_TONES = {
   missing: 'warning',
 }
 
+const fold = (text) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
+
+function LanguageSelector({ language, options, onPick }) {
+  const { t, i18n } = useTranslation()
+  const [query, setQuery] = useState('')
+  const current = useMemo(() => languageLabels(language, i18n.language), [language, i18n.language])
+  const filtered = useMemo(() => {
+    const q = fold(query.trim())
+    if (!q) return options
+    return options.filter(
+      (item) => fold(item.uiName).includes(q) || fold(item.nativeName).includes(q) || item.code.includes(q),
+    )
+  }, [options, query])
+
+  return (
+    <Dropdown
+      align="start"
+      panelClassName={styles.langPanel}
+      trigger={(props) => (
+        <button type="button" className={styles.langTrigger} aria-label={t('website:admin.homepage.language')} {...props}>
+          <Icon as={Globe} size={15} className={styles.langGlobe} />
+          <span className={styles.langName}>{current.uiName}</span>
+          <span className={styles.langCode}>{language === 'en' ? t('website:admin.homepage.masterTag') : language.toUpperCase()}</span>
+          <Icon as={ChevronDown} size={14} className={styles.langChevron} />
+        </button>
+      )}
+    >
+      {({ close }) => (
+        <div className={styles.langMenu}>
+          <input
+            type="search"
+            className={styles.langSearch}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && filtered[0]) {
+                onPick(filtered[0].code)
+                setQuery('')
+                close()
+              }
+            }}
+            placeholder={t('shell:language.search')}
+            aria-label={t('shell:language.search')}
+            autoFocus
+          />
+          <ul className={styles.langList} role="listbox">
+            {filtered.map((item) => {
+              const selected = item.code === language
+              return (
+                <li key={item.code}>
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={selected}
+                    className={cx(styles.langOption, selected && styles.langOptionActive)}
+                    onClick={() => {
+                      onPick(item.code)
+                      setQuery('')
+                      close()
+                    }}
+                  >
+                    <span className={styles.langCheck}>{selected && <Icon as={Check} size={14} />}</span>
+                    <span className={styles.langOptionText}>
+                      <span className={styles.langOptionPrimary}>{item.uiName}</span>
+                      {fold(item.nativeName) !== fold(item.uiName) && (
+                        <span className={styles.langOptionNative} lang={item.code}>
+                          {item.nativeName}
+                        </span>
+                      )}
+                    </span>
+                    <span className={styles.langOptionRight}>
+                      {item.stored && <span className={styles.storedDot} aria-hidden="true" />}
+                      <span className={styles.langIso}>{item.code.toUpperCase()}</span>
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+            {filtered.length === 0 && <li className={styles.langEmpty}>{t('shell:language.none')}</li>}
+          </ul>
+        </div>
+      )}
+    </Dropdown>
+  )
+}
+
 /**
- * Admin › Website › Homepage (Visual CMS):
- *   - Left: Interactive live preview of the public Landing Page (Desktop or Mobile). Click any section to edit it.
- *   - Right: Clean section inspector showing ONLY human-editable copy for that section (backend-driven live data
- *     like jobs, sectors, reviews, plans, and FAQs stay automatic and clearly noted).
- *   - Language selector supports all 183 ISO 639-1 languages with hash-based AI caching (0 tokens on unchanged copy).
+ * Admin › Website › Homepage (Visual CMS Studio):
+ *   - Left: Interactive full-height live preview of the public Landing Page (Desktop or Mobile).
+ *   - Right: Refined section inspector exposing only human-editable copy with live preview sync.
  */
 export default function HomepageTab({ manage, onNotice }) {
   const { t, i18n } = useTranslation()
@@ -50,7 +146,6 @@ export default function HomepageTab({ manage, onNotice }) {
   const savedValues = data?.values
   const storedLanguages = data?.languages
   const sections = useMemo(() => data?.sections ?? [], [data?.sections])
-
   const draftValues = useMemo(() => ({ ...savedValues, ...edits }), [savedValues, edits])
 
   const languageOptions = useMemo(() => {
@@ -83,11 +178,8 @@ export default function HomepageTab({ manage, onNotice }) {
     }
   }, [data?.meta])
 
-  const activeSection = useMemo(
-    () => sections.find((section) => section.id === selectedSection) ?? sections[0] ?? null,
-    [sections, selectedSection],
-  )
-
+  const activeIndex = Math.max(0, sections.findIndex((section) => section.id === selectedSection))
+  const activeSection = sections[activeIndex] ?? null
   const isMaster = language === 'en'
   const saving = savingMaster || savingTranslation
   const dirty = changedKeys.length > 0
@@ -105,6 +197,17 @@ export default function HomepageTab({ manage, onNotice }) {
       return next
     })
     setErrors((prev) => ({ ...prev, [key]: undefined }))
+  }
+
+  function discardAll() {
+    setEdits({})
+    setErrors({})
+  }
+
+  function stepSection(delta) {
+    if (!sections.length) return
+    const next = sections[(activeIndex + delta + sections.length) % sections.length]
+    if (next) setSelectedSection(next.id)
   }
 
   async function save(event) {
@@ -159,36 +262,19 @@ export default function HomepageTab({ manage, onNotice }) {
     )
   }
 
+  const currentLangLabel = languageLabels(language, i18n.language)
+
   return (
     <form className={styles.studio} onSubmit={save} noValidate>
-      {/* Top Studio Bar */}
+      {/* Studio Command Bar */}
       <div className={styles.topBar}>
         <div className={styles.topLeft}>
-          <label className={styles.langLabel}>
-            <span className={styles.langCaption}>
-              <Icon as={Globe} size={14} />
-              {t('website:admin.homepage.language')}
-            </span>
-            <select
-              className={styles.langSelect}
-              value={language}
-              onChange={(event) => switchLanguage(event.target.value)}
-              aria-label={t('website:admin.homepage.language')}
-            >
-              {languageOptions.map((option) => (
-                <option key={option.code} value={option.code}>
-                  {option.code === 'en'
-                    ? `${option.uiName} (${t('website:admin.homepage.masterTag')})`
-                    : `${option.uiName} · ${option.nativeName} (${option.code.toUpperCase()})${option.stored ? ' ★' : ''}`}
-                </option>
-              ))}
-            </select>
-          </label>
+          <LanguageSelector language={language} options={languageOptions} onPick={switchLanguage} />
 
           {isMaster ? (
-            <PillBadge tone={summary.custom ? 'primary' : 'neutral'}>
-              {t('website:admin.homepage.customCount', { count: summary.custom })}
-            </PillBadge>
+            summary.custom > 0 && (
+              <PillBadge tone="primary">{t('website:admin.homepage.customCount', { count: summary.custom })}</PillBadge>
+            )
           ) : (
             <div className={styles.badges}>
               <PillBadge tone={summary.needsSync ? 'warning' : 'success'}>
@@ -211,6 +297,7 @@ export default function HomepageTab({ manage, onNotice }) {
               aria-label={t('website:admin.homepage.desktop')}
             >
               <Icon as={Monitor} size={14} />
+              <span>{t('website:admin.homepage.desktopShort')}</span>
             </button>
             <button
               type="button"
@@ -220,6 +307,7 @@ export default function HomepageTab({ manage, onNotice }) {
               aria-label={t('website:admin.homepage.mobile')}
             >
               <Icon as={Smartphone} size={14} />
+              <span>{t('website:admin.homepage.mobileShort')}</span>
             </button>
           </div>
 
@@ -252,7 +340,7 @@ export default function HomepageTab({ manage, onNotice }) {
         </div>
       </div>
 
-      {/* Main Split Workspace: Live Landing Page Canvas + Focused Section Inspector */}
+      {/* Split Visual Studio */}
       <div className={styles.workspace}>
         <section className={styles.canvasPane} aria-label={t('website:admin.homepage.previewTitle')}>
           <div className={styles.browserBar}>
@@ -261,9 +349,14 @@ export default function HomepageTab({ manage, onNotice }) {
               <i />
               <i />
             </span>
-            <span className={styles.urlPill}>
-              {t('website:admin.homepage.previewHint')}
+            <span className={styles.addressPill}>
+              <span className={styles.liveDot} aria-hidden="true" />
+              <span className={styles.addressHost}>eujobs.careers</span>
+              <span className={styles.addressMeta}>
+                {currentLangLabel.nativeName} · {viewport === 'mobile' ? '390px' : '1200px'}
+              </span>
             </span>
+            <span className={styles.browserHint}>{t('website:admin.homepage.previewHint')}</span>
           </div>
           <LandingPreview
             language={language}
@@ -275,42 +368,91 @@ export default function HomepageTab({ manage, onNotice }) {
         </section>
 
         <aside className={styles.inspectorPane} aria-label={t('website:admin.homepage.inspectorTitle')}>
-          <div className={styles.sectionStrip} role="tablist" aria-label={t('website:admin.homepage.sectionsLabel')}>
-            {sections.map((section) => {
-              const active = section.id === activeSection?.id
-              const hasChanges = section.fields.some((f) => edits[f.key] !== undefined && edits[f.key] !== (savedValues?.[f.key] ?? ''))
-              const needsSync = !isMaster && section.fields.some((f) => ['missing', 'stale'].includes(data?.meta?.[f.key]?.status))
-              return (
-                <button
-                  key={section.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  className={cx(styles.sectionChip, active && styles.sectionChipActive)}
-                  onClick={() => setSelectedSection(section.id)}
-                >
-                  {t(`website:admin.homepage.sections.${section.id}`)}
-                  {hasChanges && <span className={styles.dotEdited} aria-hidden="true" />}
-                  {!hasChanges && needsSync && <span className={styles.dotWarn} aria-hidden="true" />}
+          {/* Compact Section Switcher Header */}
+          <div className={styles.inspectorNav}>
+            <Dropdown
+              align="start"
+              className={styles.sectionPicker}
+              panelClassName={styles.sectionPanel}
+              trigger={(props) => (
+                <button type="button" className={styles.sectionTrigger} aria-label={t('website:admin.homepage.sectionsLabel')} {...props}>
+                  <span className={styles.sectionTriggerName}>
+                    {activeSection ? t(`website:admin.homepage.sections.${activeSection.id}`) : ''}
+                  </span>
+                  <span className={styles.sectionTriggerCount}>
+                    {activeIndex + 1}/{sections.length}
+                  </span>
+                  <Icon as={ChevronDown} size={14} className={styles.langChevron} />
                 </button>
-              )
-            })}
+              )}
+            >
+              {({ close }) => (
+                <ul className={styles.sectionMenu} role="listbox" aria-label={t('website:admin.homepage.sectionsLabel')}>
+                  {sections.map((section, idx) => {
+                    const active = section.id === activeSection?.id
+                    const hasChanges = section.fields.some((f) => edits[f.key] !== undefined && edits[f.key] !== (savedValues?.[f.key] ?? ''))
+                    const needsSync = !isMaster && section.fields.some((f) => ['missing', 'stale'].includes(data?.meta?.[f.key]?.status))
+                    return (
+                      <li key={section.id}>
+                        <button
+                          type="button"
+                          role="option"
+                          aria-selected={active}
+                          className={cx(styles.sectionOption, active && styles.sectionOptionActive)}
+                          onClick={() => {
+                            setSelectedSection(section.id)
+                            close()
+                          }}
+                        >
+                          <span className={styles.sectionIndex}>{String(idx + 1).padStart(2, '0')}</span>
+                          <span className={styles.sectionOptionLabel}>{t(`website:admin.homepage.sections.${section.id}`)}</span>
+                          <span className={styles.sectionOptionRight}>
+                            {hasChanges && <span className={styles.dotEdited} aria-hidden="true" />}
+                            {!hasChanges && needsSync && <span className={styles.dotWarn} aria-hidden="true" />}
+                            <span className={styles.sectionOptionCount}>{section.fields.length}</span>
+                          </span>
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </Dropdown>
+
+            <div className={styles.stepBtns}>
+              <button
+                type="button"
+                className={styles.stepBtn}
+                onClick={() => stepSection(-1)}
+                title={t('website:admin.homepage.prevSection')}
+                aria-label={t('website:admin.homepage.prevSection')}
+              >
+                <Icon as={ChevronLeft} size={15} />
+              </button>
+              <button
+                type="button"
+                className={styles.stepBtn}
+                onClick={() => stepSection(1)}
+                title={t('website:admin.homepage.nextSection')}
+                aria-label={t('website:admin.homepage.nextSection')}
+              >
+                <Icon as={ChevronRight} size={15} />
+              </button>
+            </div>
           </div>
 
           {activeSection && (
             <div className={styles.inspectorBody}>
               <div className={styles.inspectorHead}>
-                <div>
-                  <h2 className={styles.inspectorTitle}>{t(`website:admin.homepage.sections.${activeSection.id}`)}</h2>
-                  <p className={styles.inspectorSub}>
-                    {t(isMaster ? 'website:admin.homepage.masterIntro' : 'website:admin.homepage.translationIntro')}
-                  </p>
-                </div>
+                <h2 className={styles.inspectorTitle}>{t(`website:admin.homepage.sections.${activeSection.id}`)}</h2>
+                <p className={styles.inspectorSub}>
+                  {t(isMaster ? 'website:admin.homepage.masterIntro' : 'website:admin.homepage.translationIntro')}
+                </p>
               </div>
 
               {activeSection.backendNote && (
                 <div className={styles.backendNotice}>
-                  <Icon as={Database} size={14} className={styles.backendIcon} />
+                  <Icon as={Database} size={13} className={styles.backendIcon} />
                   <span>{t(`website:admin.homepage.backendNotes.${activeSection.backendNote}`)}</span>
                 </div>
               )}
@@ -322,29 +464,33 @@ export default function HomepageTab({ manage, onNotice }) {
                   const isFieldEdited = edits[field.key] !== undefined && edits[field.key] !== (savedValues?.[field.key] ?? '')
                   const masterValue = data?.master?.[field.key] ?? ''
                   const FieldComponent = field.multiline ? TextareaField : TextField
+                  const showBadge = status !== 'default' && (!isMaster || status === 'custom')
                   return (
-                    <div key={field.key} className={styles.fieldCard}>
+                    <div key={field.key} className={cx(styles.fieldBlock, isFieldEdited && styles.fieldBlockEdited)}>
                       <div className={styles.fieldTop}>
-                        <span className={styles.fieldLabel}>{field.label}</span>
+                        <label htmlFor={`cms-${field.key}`} className={styles.fieldLabel}>
+                          {field.label}
+                        </label>
                         <span className={styles.fieldBadges}>
                           {isFieldEdited && (
                             <button type="button" className={styles.resetBtn} onClick={() => resetField(field.key)} title={t('website:admin.homepage.undoField')}>
                               <Icon as={RotateCcw} size={12} />
                             </button>
                           )}
-                          <PillBadge tone={STATUS_TONES[status] ?? 'neutral'}>{t(`website:admin.homepage.statuses.${status}`)}</PillBadge>
+                          {showBadge && <PillBadge tone={STATUS_TONES[status] ?? 'neutral'}>{t(`website:admin.homepage.statuses.${status}`)}</PillBadge>}
                         </span>
                       </div>
 
                       {!isMaster && masterValue && (
                         <p className={styles.sourceQuote}>
-                          <strong>{t('website:admin.homepage.englishSource')}:</strong> {masterValue}
+                          <span className={styles.sourceTag}>{t('website:admin.homepage.englishSource')}</span>
+                          <span>{masterValue}</span>
                         </p>
                       )}
 
                       <FieldComponent
+                        id={`cms-${field.key}`}
                         name={`cms-${field.key}`}
-                        aria-label={field.label}
                         dir={isRtlLanguage(language) ? 'rtl' : 'ltr'}
                         value={value}
                         rows={field.multiline ? 3 : undefined}
@@ -360,6 +506,17 @@ export default function HomepageTab({ manage, onNotice }) {
                   )
                 })}
               </div>
+            </div>
+          )}
+
+          {manage && dirty && (
+            <div className={styles.inspectorFooter}>
+              <Button type="button" variant="ghost" size="sm" onClick={discardAll} disabled={saving}>
+                {t('website:admin.homepage.discard')}
+              </Button>
+              <Button type="submit" size="sm" leftIcon={<Icon as={Save} size={14} />} loading={saving} disabled={translating}>
+                {`${t(isMaster ? 'website:admin.homepage.saveMaster' : 'website:admin.homepage.saveTranslation')} (${changedKeys.length})`}
+              </Button>
             </div>
           )}
         </aside>
