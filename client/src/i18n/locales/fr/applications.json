@@ -101,7 +101,9 @@
   "withdraw": {
     "title": "Retirer cette candidature ?",
     "description": "Votre candidature pour {{title}} ne sera plus examinée. Vous pourrez postuler à nouveau tant que le poste reste ouvert.",
-    "confirm": "Retirer la candidature"
+    "confirm": "Retirer la candidature",
+    "placementStarted": "Ce placement a déjà commencé, il ne peut donc pas être retiré. Pour le quitter, donnez votre préavis depuis Agences › Placements.",
+    "openAgencies": "Ouvrir Agences"
   },
   "card": {
     "title": "Activité des candidatures",

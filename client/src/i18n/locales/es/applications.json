@@ -101,7 +101,9 @@
   "withdraw": {
     "title": "¿Retirar esta candidatura?",
     "description": "Dejarás de ser candidato para {{title}}. Puedes volver a postularte más adelante mientras el puesto siga abierto.",
-    "confirm": "Retirar candidatura"
+    "confirm": "Retirar candidatura",
+    "placementStarted": "Esta colocación ya ha empezado, así que no se puede retirar. Para dejarla, da el preaviso desde Agencias › Colocaciones.",
+    "openAgencies": "Abrir Agencias"
   },
   "card": {
     "title": "Actividad de candidaturas",

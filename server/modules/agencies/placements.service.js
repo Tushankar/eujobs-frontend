@@ -143,6 +143,8 @@ async function placementDtos(placements, viewerId, { candidate = false } = {}) {
       noticeGivenOn: placement.noticeGivenOn ?? null,
       endedEarlyOn: placement.endedEarlyOn ?? null,
       previousId: placement.previousId ? String(placement.previousId) : null,
+      // 2026-11-30: the application it came from, so the candidate's Applications page can show the placement.
+      applicationId: placement.applicationId ? String(placement.applicationId) : null,
       createdAt: placement.createdAt,
     }
   })

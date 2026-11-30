@@ -124,7 +124,16 @@ export default function ApplicationsPage() {
       <UpcomingInterviews />
       {withdrawFailure && (
         <p className={styles.failure} role="alert">
-          {errorText.code(withdrawFailure)}
+          {/* 2026-11-30: a started agency placement can't be withdrawn; the shared error points at the agency's
+              Placements screen, so candidates get their own text and a link to give notice instead. */}
+          {withdrawFailure?.data?.error?.params?.reason === 'placement_started' ? (
+            <>
+              {t('applications:withdraw.placementStarted')}{' '}
+              <Link to="/candidate/agencies">{t('applications:withdraw.openAgencies')}</Link>
+            </>
+          ) : (
+            errorText.code(withdrawFailure)
+          )}
         </p>
       )}
 

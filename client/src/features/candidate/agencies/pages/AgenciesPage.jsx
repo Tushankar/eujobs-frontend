@@ -142,58 +142,6 @@ function PlacementDetails({ placement, onClose, onAnswered }) {
   )
 }
 
-/** Notice from today: the placement ends after the notice period (never later than its end). */
-function NoticeDialog({ placement, onClose }) {
-  const { t } = useTranslation()
-  const format = useFormat()
-  const errorText = useErrorText()
-  const ruleText = useRuleText()
-  const [act, { isLoading }] = usePlacementActionMutation()
-  const [failure, setFailure] = useState(null)
-  const notice = placement.rules?.noticeDays
-  const fromNotice = addDays(todayText(), notice?.value ?? 0)
-  const lastDay = fromNotice < placement.effectiveEnd ? fromNotice : placement.effectiveEnd
-  async function confirm() {
-    try {
-      await act({ id: placement.id, action: 'notice' }).unwrap()
-      onClose()
-    } catch (error) {
-      setFailure(error)
-    }
-  }
-  return (
-    <Modal
-      open
-      title={t('agency:candidate.notice.title', { job: placement.job.title })}
-      description={t('agency:candidate.notice.text')}
-      onClose={onClose}
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            {t('common:cancel')}
-          </Button>
-          <Button variant="danger" loading={isLoading} onClick={confirm} data-confirm-notice>
-            {t('agency:candidate.notice.confirm')}
-          </Button>
-        </>
-      }
-    >
-      <div className={styles.dialogBody}>
-        <p className={styles.dialogText}>{t('agency:candidate.notice.period', { period: ruleText('noticeDays', notice?.value) })}</p>
-        {notice?.clause && <blockquote className={styles.clause}>“{notice.clause}”</blockquote>}
-        <p className={styles.dialogStrong} data-notice-last-day>
-          {t('agency:candidate.notice.endsOn', { date: format.date(lastDay) })}
-        </p>
-        {failure && (
-          <p className={styles.failure} role="alert">
-            {errorText.code(failure)}
-          </p>
-        )}
-      </div>
-    </Modal>
-  )
-}
-
 function Placements({ placements, onOpen, onNotice }) {
   const { t } = useTranslation()
   const format = useFormat()

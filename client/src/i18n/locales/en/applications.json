@@ -101,7 +101,9 @@
   "withdraw": {
     "title": "Withdraw this application?",
     "description": "You’ll no longer be considered for {{title}}. You can apply again later while the role is open.",
-    "confirm": "Withdraw application"
+    "confirm": "Withdraw application",
+    "placementStarted": "This placement has already started, so it can’t be withdrawn. To leave it, give notice from Agencies › Placements.",
+    "openAgencies": "Open Agencies"
   },
   "card": {
     "title": "Application activity",
