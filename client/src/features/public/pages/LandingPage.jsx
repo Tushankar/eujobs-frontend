@@ -1,7 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router-dom'
+import { Pencil } from 'lucide-react'
+import { Icon } from '@/components/ui'
 import { useDocumentTitle } from '@/components/layout/useDocumentTitle.js'
+import { applyCmsResources } from '@/i18n/index.js'
+import { cx } from '@/utils/cx.js'
 import { useLanding } from '../api.js'
 import LandingHero from '../components/landing/LandingHero.jsx'
 import { AgencyBand, AgencyJobs, CallToAction, CareerBanner, Categories, Faq, Footer, Sectors, Steps, TrustedStrip, Vacancies } from '../components/landing/LandingSections.jsx'
@@ -11,47 +15,202 @@ import styles from '../components/landing/Landing.module.css'
 import StickyNav from '../components/StickyNav.jsx'
 import { useHiddenScrollbar } from '../components/useHiddenScrollbar.js'
 import { scrollToSection, useLandingMotion } from '../components/landing/useLandingMotion.js'
+import previewStyles from './LandingPagePreview.module.css'
+
+function unflattenCms(flat) {
+  const out = {}
+  for (const [fullKey, value] of Object.entries(flat ?? {})) {
+    const colon = fullKey.indexOf(':')
+    if (colon < 0) continue
+    const ns = fullKey.slice(0, colon)
+    const parts = fullKey.slice(colon + 1).split('.')
+    let cursor = (out[ns] ??= {})
+    for (let i = 0; i < parts.length - 1; i += 1) {
+      const part = parts[i]
+      if (!cursor[part] || typeof cursor[part] !== 'object') cursor[part] = {}
+      cursor = cursor[part]
+    }
+    cursor[parts.at(-1)] = value
+  }
+  return out
+}
+
+function PreviewBlock({ enabled, id, label, selected, onSelect, children }) {
+  if (!enabled) return children
+  const active = selected === id
+  return (
+    <div
+      className={cx(previewStyles.block, active && previewStyles.blockActive)}
+      data-cms-block={id}
+      onClick={(event) => {
+        event.stopPropagation()
+        onSelect(id)
+      }}
+    >
+      <button
+        type="button"
+        data-cms-badge
+        className={cx(previewStyles.badge, active && previewStyles.badgeActive)}
+        onClick={(event) => {
+          event.stopPropagation()
+          onSelect(id)
+        }}
+      >
+        <Icon as={Pencil} size={11} />
+        {label}
+      </button>
+      {children}
+    </div>
+  )
+}
 
 /**
  * The public home page at / for signed-out visitors (Figma 396:546, owner decisions 2026-11-11 and 2026-11-13): live
  * jobs, counts, approved reviews, FAQs, the newest blog posts and the footer contact from GET /landing. A link such as
  * /#jobs from another public page scrolls to its section once the data is in.
+ * Also supports `?cmsPreview=1` inside the Admin › Website › Homepage iframe so Desktop and Mobile previews render
+ * genuine viewport media queries at full height with live draft text overlays.
  */
 export default function LandingPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { data, isError } = useLanding()
-  const { hash } = useLocation()
+  const { hash, search } = useLocation()
+  const cmsPreview = useMemo(() => new URLSearchParams(search).get('cmsPreview') === '1', [search])
+  const [selectedSection, setSelectedSection] = useState('hero')
+  const [previewDraft, setPreviewDraft] = useState(null)
+  const [previewLang, setPreviewLang] = useState(null)
+
   useDocumentTitle(null)
   useHiddenScrollbar()
   const root = useRef(null)
   const ready = Boolean(data) || isError
-  useLandingMotion(root, ready)
+  useLandingMotion(root, !cmsPreview && ready)
 
   useEffect(() => {
+    if (cmsPreview) return
     const target = ready && hash && document.querySelector(hash)
     if (target) scrollToSection(target)
-  }, [ready, hash])
+  }, [cmsPreview, ready, hash])
+
+  // Admin CMS preview bridge: receive live language + unsaved edits from parent, report full height & clicks.
+  useEffect(() => {
+    if (!cmsPreview) return undefined
+    const origin = window.location.origin
+    const onMessage = (event) => {
+      if (event.origin !== origin) return
+      if (event.data?.type !== 'cms-sync') return
+      if (event.data.selectedSection) setSelectedSection(event.data.selectedSection)
+      if (event.data.language) setPreviewLang(event.data.language)
+      if (event.data.draftValues) setPreviewDraft(event.data.draftValues)
+    }
+    window.addEventListener('message', onMessage)
+    window.parent?.postMessage({ type: 'cms-ready' }, origin)
+    return () => window.removeEventListener('message', onMessage)
+  }, [cmsPreview])
+
+  useLayoutEffect(() => {
+    if (!cmsPreview || !previewLang) return
+    const merged = { ...data?.cms }
+    if (previewDraft) {
+      const overlay = unflattenCms(previewDraft)
+      for (const [ns, obj] of Object.entries(overlay)) {
+        merged[ns] = { ...merged[ns], ...obj }
+      }
+    }
+    if (Object.keys(merged).length) applyCmsResources(previewLang, merged)
+    if (i18n.language !== previewLang) i18n.changeLanguage(previewLang)
+  }, [cmsPreview, previewLang, previewDraft, data?.cms, i18n])
+
+  useLayoutEffect(() => {
+    if (!cmsPreview || !root.current) return undefined
+    const origin = window.location.origin
+    const report = () => {
+      const height = root.current?.scrollHeight ?? document.documentElement.scrollHeight
+      window.parent?.postMessage({ type: 'cms-height', height }, origin)
+    }
+    report()
+    const observer = new ResizeObserver(report)
+    observer.observe(root.current)
+    window.addEventListener('resize', report)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', report)
+    }
+  }, [cmsPreview, data, previewLang, previewDraft])
+
+  function selectPreviewSection(id) {
+    setSelectedSection(id)
+    window.parent?.postMessage({ type: 'cms-select', section: id }, window.location.origin)
+  }
+
+  function interceptPreviewClick(event) {
+    if (!cmsPreview || event.target.closest('[data-cms-badge]')) return
+    const block = event.target.closest('[data-cms-block]')
+    if (!block) return
+    if (event.target.closest('a, button, input, select, textarea, label')) {
+      event.preventDefault()
+      event.stopPropagation()
+      selectPreviewSection(block.dataset.cmsBlock)
+    }
+  }
+
+  const labelOf = (id) => (cmsPreview ? t(`website:admin.homepage.sections.${id}`) : '')
 
   return (
-    <div ref={root} className={styles.page}>
-      <StickyNav />
+    <div
+      ref={root}
+      className={styles.page}
+      onClickCapture={cmsPreview ? interceptPreviewClick : undefined}
+      onSubmitCapture={cmsPreview ? (event) => event.preventDefault() : undefined}
+    >
+      {!cmsPreview && <StickyNav />}
       <main className={styles.column}>
-        <LandingHero siteCopy={data?.siteCopy} />
-        <TrustedStrip />
-        <Categories counts={data?.counts} />
-        <Sectors counts={data?.counts.sector} sectorNames={data?.sectorNames} />
-        <Steps />
-        {isError ? <p className={`${styles.card} ${styles.empty}`}>{t('landing:loadError')}</p> : <Vacancies jobs={data?.jobs ?? null} />}
+        <PreviewBlock enabled={cmsPreview} id="hero" label={labelOf('hero')} selected={selectedSection} onSelect={selectPreviewSection}>
+          <LandingHero siteCopy={data?.siteCopy} />
+        </PreviewBlock>
+        <PreviewBlock enabled={cmsPreview} id="trusted" label={labelOf('trusted')} selected={selectedSection} onSelect={selectPreviewSection}>
+          <TrustedStrip />
+        </PreviewBlock>
+        <PreviewBlock enabled={cmsPreview} id="categories" label={labelOf('categories')} selected={selectedSection} onSelect={selectPreviewSection}>
+          <Categories counts={data?.counts} />
+        </PreviewBlock>
+        <PreviewBlock enabled={cmsPreview} id="sectors" label={labelOf('sectors')} selected={selectedSection} onSelect={selectPreviewSection}>
+          <Sectors counts={data?.counts.sector} sectorNames={data?.sectorNames} />
+        </PreviewBlock>
+        <PreviewBlock enabled={cmsPreview} id="steps" label={labelOf('steps')} selected={selectedSection} onSelect={selectPreviewSection}>
+          <Steps />
+        </PreviewBlock>
+        <PreviewBlock enabled={cmsPreview} id="vacancies" label={labelOf('vacancies')} selected={selectedSection} onSelect={selectPreviewSection}>
+          {isError ? <p className={`${styles.card} ${styles.empty}`}>{t('landing:loadError')}</p> : <Vacancies jobs={data?.jobs ?? null} />}
+        </PreviewBlock>
         {/* Phase 7 (2026-11-23): agency jobs (only when there are some), then the "For agencies" band. */}
-        <AgencyJobs jobs={data?.agencyJobs} />
-        <AgencyBand />
-        <CareerBanner />
-        <Testimonials reviews={data?.reviews} />
-        <LandingPricing />
-        {data && <Faq faqs={data.faqs} />}
-        <Blogs posts={data?.posts} />
-        <CallToAction />
-        <Footer total={data?.total} contact={data?.contact} />
+        <PreviewBlock enabled={cmsPreview} id="agency" label={labelOf('agency')} selected={selectedSection} onSelect={selectPreviewSection}>
+          <AgencyJobs jobs={data?.agencyJobs} />
+        </PreviewBlock>
+        <PreviewBlock enabled={cmsPreview} id="agency" label={labelOf('agency')} selected={selectedSection} onSelect={selectPreviewSection}>
+          <AgencyBand />
+        </PreviewBlock>
+        <PreviewBlock enabled={cmsPreview} id="career" label={labelOf('career')} selected={selectedSection} onSelect={selectPreviewSection}>
+          <CareerBanner />
+        </PreviewBlock>
+        <PreviewBlock enabled={cmsPreview} id="reviews" label={labelOf('reviews')} selected={selectedSection} onSelect={selectPreviewSection}>
+          <Testimonials reviews={data?.reviews} />
+        </PreviewBlock>
+        <PreviewBlock enabled={cmsPreview} id="pricing" label={labelOf('pricing')} selected={selectedSection} onSelect={selectPreviewSection}>
+          <LandingPricing animate={!cmsPreview} />
+        </PreviewBlock>
+        <PreviewBlock enabled={cmsPreview} id="faq" label={labelOf('faq')} selected={selectedSection} onSelect={selectPreviewSection}>
+          {data && <Faq faqs={data.faqs} />}
+        </PreviewBlock>
+        <PreviewBlock enabled={cmsPreview} id="blog" label={labelOf('blog')} selected={selectedSection} onSelect={selectPreviewSection}>
+          <Blogs posts={data?.posts} />
+        </PreviewBlock>
+        <PreviewBlock enabled={cmsPreview} id="cta" label={labelOf('cta')} selected={selectedSection} onSelect={selectPreviewSection}>
+          <CallToAction />
+        </PreviewBlock>
+        <PreviewBlock enabled={cmsPreview} id="footer" label={labelOf('footer')} selected={selectedSection} onSelect={selectPreviewSection}>
+          <Footer total={data?.total} contact={data?.contact} />
+        </PreviewBlock>
       </main>
     </div>
   )

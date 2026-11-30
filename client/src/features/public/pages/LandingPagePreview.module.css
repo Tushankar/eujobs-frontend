@@ -1,0 +1,53 @@
+.block {
+  position: relative;
+  border-radius: 18px;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  cursor: pointer;
+  transition: outline-color 0.16s ease;
+}
+
+.block:hover {
+  outline-color: color-mix(in srgb, var(--primary) 55%, transparent);
+}
+
+.blockActive {
+  outline-color: var(--primary);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
+.badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border: 1px solid light-dark(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.15));
+  border-radius: 999px;
+  background: light-dark(rgba(15, 23, 42, 0.82), rgba(15, 23, 42, 0.9));
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  opacity: 0;
+  transform: translateY(-2px);
+  cursor: pointer;
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease,
+    background-color 0.15s ease;
+  backdrop-filter: blur(8px);
+}
+
+.block:hover .badge,
+.blockActive .badge {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.badgeActive {
+  background: var(--primary);
+}

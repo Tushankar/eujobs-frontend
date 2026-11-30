@@ -59,8 +59,9 @@ const routes = [
   {
     // Signed-out visitors get the public landing page (Figma 396:547); a session goes straight to its workspace.
     path: '/',
-    loader: async () => {
+    loader: async ({ request }) => {
       const me = await loadMe()
+      if (me && new URL(request.url).searchParams.get('cmsPreview') === '1' && me.role === 'admin') return null
       return me ? redirect(landingPath(me)) : null
     },
     // Bundled with the app (not lazy) so the landing page doesn't wait for a second download.
