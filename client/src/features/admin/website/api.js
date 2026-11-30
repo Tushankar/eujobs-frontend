@@ -37,6 +37,11 @@ export const websiteApi = api.injectEndpoints({
       query: ({ language, overwriteManual = false }) => ({ url: `/admin/content/homepage/translations/${language}/translate`, method: 'POST', body: { overwriteManual } }),
       invalidatesTags: ['AdminHomepage', 'Landing'],
     }),
+    // 2026-11-30: the EU banner's switch and link.
+    updateAdminEuBanner: build.mutation({
+      query: (body) => ({ url: '/admin/content/homepage/eu-banner', method: 'PATCH', body }),
+      invalidatesTags: ['AdminHomepage', 'Landing'],
+    }),
     getSubscribers: build.query({
       query: ({ status, page }) => ({ url: '/admin/content/subscribers', params: { status, page } }),
       providesTags: ['Subscribers'],
@@ -90,6 +95,7 @@ export const {
   useUpdateAdminHomepageMutation,
   useUpdateAdminHomepageTranslationMutation,
   useTranslateAdminHomepageMutation,
+  useUpdateAdminEuBannerMutation,
   useGetSubscribersQuery,
   useGetNewsletterIssuesQuery,
   useGetNewsletterIssueQuery,

@@ -46,22 +46,14 @@ const MATCH_BANDS = [0, 20, 40, 60, 80]
 export function dashboardRange(period, timeZone, now = DateTime.now()) {
   const today = now.setZone(timeZone).startOf('day')
   const tomorrow = today.plus({ days: 1 })
-  let start
-  let step
-  if (period === '12m') {
-    start = today.startOf('month').minus({ months: 11 })
-    step = { months: 1 }
-  } else if (period === '90d') {
-    start = tomorrow.minus({ days: 91 })
-    step = { days: 7 }
-  } else {
-    start = tomorrow.minus({ days: period === '7d' ? 7 : 30 })
-    step = { days: 1 }
-  }
+  // Calendar steps (never a fixed number of hours), so a daylight-saving change keeps every bucket a whole day.
+  const length = period === '12m' ? { months: 12 } : { days: { '7d': 7, '30d': 30, '90d': 91 }[period] }
+  const step = period === '12m' ? { months: 1 } : period === '90d' ? { days: 7 } : { days: 1 }
   const end = period === '12m' ? today.startOf('month').plus({ months: 1 }) : tomorrow
+  const start = end.minus(length)
   const buckets = []
   for (let cursor = start; cursor < end; cursor = cursor.plus(step)) buckets.push({ start: cursor, end: DateTime.min(cursor.plus(step), end) })
-  const previousStart = period === '12m' ? start.minus({ months: 12 }) : start.minus(end.diff(start))
+  const previousStart = start.minus(length)
   const previous = []
   for (let cursor = previousStart; cursor < start; cursor = cursor.plus(step)) previous.push({ start: cursor, end: DateTime.min(cursor.plus(step), start) })
   return { today, start, end, previousStart, buckets, previous, unit: period === '12m' ? 'month' : period === '90d' ? 'week' : 'day' }

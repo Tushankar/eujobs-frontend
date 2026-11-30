@@ -303,9 +303,17 @@
         "stale": "Pendiente",
         "missing": "Sin traducir"
       },
+      "euBanner": {
+        "enabled": "Mostrar el banner de la UE en las páginas públicas",
+        "url": "Enlace",
+        "urlHint": "Adónde lleva el banner, en una pestaña nueva: el sitio de empleo de las instituciones de la UE. Empieza por https://",
+        "save": "Guardar ajustes del banner",
+        "saved": "Ajustes del banner de la UE guardados."
+      },
       "sections": {
         "hero": "Cabecera y búsqueda",
         "nav": "Barra de navegación",
+        "euBanner": "Banner de la UE",
         "trusted": "Empresas de confianza",
         "categories": "Categorías de empleo",
         "sectors": "Explorar por sector",

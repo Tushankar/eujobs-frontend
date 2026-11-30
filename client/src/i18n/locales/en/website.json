@@ -298,9 +298,17 @@
         "stale": "Needs sync",
         "missing": "Not translated"
       },
+      "euBanner": {
+        "enabled": "Show the EU banner on public pages",
+        "url": "Link",
+        "urlHint": "Where the banner goes, in a new tab: the EU institutions' jobs site. Starts with https://",
+        "save": "Save banner settings",
+        "saved": "EU banner settings saved."
+      },
       "sections": {
         "hero": "Hero & search",
         "nav": "Navigation bar",
+        "euBanner": "EU banner",
         "trusted": "Trusted strip",
         "categories": "Job categories",
         "sectors": "Browse by sector",

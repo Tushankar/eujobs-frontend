@@ -107,7 +107,7 @@ export default function DashboardPage() {
               Array.from({ length: 6 }, (_, index) => <KpiSkeleton key={index} />)
             ) : (
               <>
-                <KpiCard id="activeUsers" label={t('kpi.activeUsers')} value={fmt.number(overview.activeUsers)} caption={t('kpi.activeUsersCaption')} to="/admin/candidates?status=active" />
+                <KpiCard id="activeUsers" label={t('kpi.activeUsers')} value={fmt.number(overview.activeUsers)} caption={t('kpi.activeUsersCaption')} />
                 <KpiCard id="registrations" label={t('kpi.registrations')} value={fmt.number(overview.registrations.now)} now={overview.registrations.now} previous={overview.registrations.previous} to="/admin/candidates" />
                 <KpiCard
                   id="publishedJobs"

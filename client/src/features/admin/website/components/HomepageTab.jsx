@@ -12,6 +12,7 @@ import {
   useUpdateAdminHomepageMutation,
   useUpdateAdminHomepageTranslationMutation,
 } from '../api.js'
+import EuBannerSettings from './EuBannerSettings.jsx'
 import styles from './HomepageTab.module.css'
 
 const STATUS_TONES = {
@@ -243,6 +244,7 @@ export default function HomepageTab({ manage, onNotice }) {
 
               {expanded && (
                 <div className={styles.fields}>
+                  {section.id === 'euBanner' && data?.euBanner && <EuBannerSettings settings={data.euBanner} manage={manage} onNotice={onNotice} />}
                   {section.fields.map((field) => {
                     const status = data?.meta?.[field.key]?.status ?? 'default'
                     const value = edits[field.key] ?? savedValues?.[field.key] ?? ''

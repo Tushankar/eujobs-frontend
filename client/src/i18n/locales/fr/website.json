@@ -303,9 +303,17 @@
         "stale": "À synchroniser",
         "missing": "Non traduit"
       },
+      "euBanner": {
+        "enabled": "Afficher le bandeau de l’UE sur les pages publiques",
+        "url": "Lien",
+        "urlHint": "Où mène le bandeau, dans un nouvel onglet : le site d’emploi des institutions de l’UE. Commence par https://",
+        "save": "Enregistrer le bandeau",
+        "saved": "Réglages du bandeau de l’UE enregistrés."
+      },
       "sections": {
         "hero": "En-tête et recherche",
         "nav": "Barre de navigation",
+        "euBanner": "Bandeau UE",
         "trusted": "Entreprises de confiance",
         "categories": "Catégories d’emploi",
         "sectors": "Explorer par secteur",
