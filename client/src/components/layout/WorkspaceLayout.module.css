@@ -1,5 +1,10 @@
 .platform {
   margin-left: var(--sidebar-width);
+  transition: margin-left var(--duration-base) var(--ease-out);
+}
+
+.platformCollapsed {
+  margin-left: 72px;
 }
 
 .main {
@@ -49,7 +54,8 @@
 }
 
 @media (max-width: 1023px) {
-  .platform {
+  .platform,
+  .platformCollapsed {
     margin-left: 0;
   }
 }

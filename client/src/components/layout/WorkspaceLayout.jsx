@@ -7,6 +7,7 @@ import ForbiddenPage from '@/app/ForbiddenPage.jsx'
 import { adminHome, adminNavItemFor, can } from '@/app/permissions.js'
 import { WORKSPACES } from '@/app/workspaces.js'
 import { usePreferences } from '@/lib/preferences.js'
+import { cx } from '@/utils/cx.js'
 import FormAlert from '@/features/auth/components/FormAlert.jsx'
 import UpgradeDialog from '@/features/candidate/billing/components/UpgradeDialog.jsx'
 import InterviewMovePrompts from '@/features/interviews/components/InterviewMovePrompts.jsx'
@@ -36,6 +37,24 @@ export default function WorkspaceLayout({ workspaceId }) {
   // The mobile drawer remembers the path it was opened on, so navigating anywhere closes it.
   const [drawerPath, setDrawerPath] = useState(null)
   const drawerOpen = drawerPath === pathname
+  const collapsible = workspaceId === 'admin'
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    if (!collapsible) return false
+    try {
+      return localStorage.getItem('admin.sidebarCollapsed') === '1'
+    } catch {
+      return false
+    }
+  })
+  const toggleSidebar = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev
+      try {
+        localStorage.setItem('admin.sidebarCollapsed', next ? '1' : '0')
+      } catch {}
+      return next
+    })
+  }
   const { me } = usePreferences()
   const page = workspaceId === 'admin' ? adminNavItemFor(pathname) : null
   const blocked = page && me && !can(me, page.permission) ? page : null
@@ -48,9 +67,14 @@ export default function WorkspaceLayout({ workspaceId }) {
   return (
     <>
       {navigation.state === 'loading' && <div className={styles.progress} aria-hidden="true" />}
-      <Sidebar workspace={workspace} open={drawerOpen} onClose={() => setDrawerPath(null)} />
-      <div className={styles.platform}>
-        <Header workspace={workspace} onOpenMenu={() => setDrawerPath(pathname)} />
+      <Sidebar workspace={workspace} open={drawerOpen} collapsed={sidebarCollapsed} onClose={() => setDrawerPath(null)} />
+      <div className={cx(styles.platform, sidebarCollapsed && styles.platformCollapsed)}>
+        <Header
+          workspace={workspace}
+          onOpenMenu={() => setDrawerPath(pathname)}
+          sidebarCollapsed={sidebarCollapsed}
+          onToggleSidebar={collapsible ? toggleSidebar : undefined}
+        />
         <main className={styles.main}>
           {/* Keyed by page so each page's sections rise in again on navigation (GSAP, useWorkspaceMotion). */}
           <div ref={content} className={styles.content} key={pageKey}>
