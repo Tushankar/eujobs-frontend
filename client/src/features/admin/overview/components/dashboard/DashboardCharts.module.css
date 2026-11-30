@@ -1,0 +1,237 @@
+/* Admin › Dashboard charts (2026-11-30). The SVG is absolute so its own size never feeds back into the box it measures. */
+.root {
+  position: relative;
+  width: 100%;
+}
+
+.svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  touch-action: pan-y;
+}
+
+.c1 {
+  --series: var(--chart-1);
+}
+
+.c2 {
+  --series: var(--chart-2);
+}
+
+.c3 {
+  --series: var(--chart-3);
+}
+
+.previousTone {
+  --series: var(--chart-previous);
+}
+
+.grid {
+  stroke: var(--border);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+
+.axis {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+
+.tick {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  fill: var(--muted-foreground);
+}
+
+.tickActive {
+  font-weight: 600;
+  fill: var(--foreground);
+}
+
+.bar {
+  fill: var(--series);
+}
+
+.hoverBand {
+  fill: var(--muted);
+}
+
+.crosshair {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.area {
+  fill: var(--series);
+  fill-opacity: 0.1;
+}
+
+.line {
+  fill: none;
+  stroke: var(--series);
+  stroke-width: 2.25;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.previous {
+  fill: none;
+  stroke: var(--chart-previous);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+  stroke-linejoin: round;
+}
+
+.dot {
+  fill: var(--series);
+  stroke: var(--card);
+  stroke-width: 2;
+}
+
+.empty {
+  position: absolute;
+  right: 0;
+  top: 40%;
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+.tooltip {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  min-width: 140px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  box-shadow: 0 4px 16px rgb(16 24 40 / 10%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.tooltipLabel {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.tooltipRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
+.tooltipRow strong {
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.key {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--series);
+  flex: none;
+}
+
+.keyDashed {
+  height: 0;
+  border-radius: 0;
+  background: none;
+  border-top: 2px dashed var(--series);
+}
+
+/* Sparkline bars */
+.mini {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 52px;
+  min-width: 0;
+}
+
+.miniBar {
+  flex: 1;
+  min-width: 2px;
+  border-radius: 3px 3px 0 0;
+  background: var(--series);
+}
+
+.miniZero {
+  opacity: 0.25;
+}
+
+/* Meters and the split bar */
+.meter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.meterHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--foreground);
+}
+
+.meterHead strong {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.meterTrack {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--muted);
+  overflow: hidden;
+}
+
+.meterFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--series);
+}
+
+.split {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--muted);
+}
+
+.splitPart {
+  display: block;
+  background: var(--series);
+}
+
+.splitEmpty {
+  flex: 1;
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--series);
+  flex: none;
+}
