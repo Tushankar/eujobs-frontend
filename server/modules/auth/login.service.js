@@ -62,6 +62,9 @@ const verificationDto = (user, method, raw) => ({
 
 /** After a correct password: { token, me } when no step is due, else { verification }. */
 export async function beginLogin(user, req, deviceToken) {
+  // Temporary switch (2026-11-30): no second step for anyone while LOGIN_VERIFICATION_OFF=true. 2FA settings stay
+  // stored; the "new sign-in" email still goes out for a browser the account has not used.
+  if (config.loginVerificationOff) return { token: await startSession(user, req, { alert: 'newDevice' }), me: await meDto(user) }
   const admin = user.role === 'admin'
   if (!admin) {
     const device = await trustedDevice(user, deviceToken)
