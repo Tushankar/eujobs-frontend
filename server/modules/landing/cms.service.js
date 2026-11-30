@@ -15,8 +15,10 @@ const DEFAULT_SCOPE = 'main'
 // top of the page (sector-site hero, hero, nav, EU banner), so a visitor sees the top translated first (~2 s).
 const FIRST_CHUNK_SIZE = 12
 const TRANSLATE_BATCH_SIZE = 20
-const PAGE_ORDER = new Map(CMS_SECTIONS.flatMap((section) => section.fields.map((field) => field.key)).map((key, index) => [key, index + 1]))
-const pageRank = (key) => (key.startsWith('site:') ? 0 : (PAGE_ORDER.get(key) ?? PAGE_ORDER.size + 1))
+// Ranked by page section (`landing:hero.*` before `landing:nav.*`, ...), so keys that are not editable fields still sort
+// with their section; other namespaces and FAQs come last.
+const SECTION_ORDER = new Map(CMS_SECTIONS.map((section, index) => [section.id, index + 1]))
+const pageRank = (key) => (key.startsWith('site:') ? 0 : (SECTION_ORDER.get(key.match(/^landing:([^.]+)\./)?.[1]) ?? SECTION_ORDER.size + 1))
 const toDbKey = (key) => key.replaceAll('.', '·')
 const TRANSLATION_PROMPT = {
   kind: 'homepage_translation',
@@ -152,7 +154,7 @@ export async function resolveEntries(language, entries, { scope = DEFAULT_SCOPE,
       values.set(key, text)
       statuses.set(key, 'master')
     }
-    return { values, statuses, stats: { total: entries.length, cached: entries.length, translated: 0 } }
+    return { values, statuses, stats: { total: entries.length, cached: entries.length, translated: 0, pending: false } }
   }
 
   const storedDoc = await HomepageTranslation.findOne({ scope, language }).lean()
