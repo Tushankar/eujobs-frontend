@@ -22,6 +22,7 @@ import messagesRoutes from '../modules/messages/messages.routes.js'
 import * as moderationRoutes from '../modules/moderation/moderation.routes.js'
 import notificationRoutes from '../modules/notifications/notifications.routes.js'
 import landingRoutes from '../modules/landing/landing.routes.js'
+import * as cmsRoutes from '../modules/landing/cms.routes.js'
 import metaRoutes from '../modules/meta/meta.routes.js'
 import * as sectorRoutes from '../modules/meta/sectors.routes.js'
 import * as siteRoutes from '../modules/meta/sites.routes.js'
@@ -50,6 +51,7 @@ export const ADMIN_MOUNTS = [
   ['/admin/moderation', moderationRoutes.adminRouter],
   ['/admin/payments', paymentRoutes.adminRouter],
   ['/admin/content/blog', blogRoutes.adminRouter],
+  ['/admin/content/homepage', cmsRoutes.adminRouter],
   ['/admin/content/sectors', sectorRoutes.adminRouter],
   ['/admin/content/sites', siteRoutes.adminRouter],
   ['/admin/content/subscribers', newsletterRoutes.adminRouter],

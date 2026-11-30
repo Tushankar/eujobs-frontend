@@ -16,6 +16,7 @@ import { sectorNames } from '../meta/sectors.service.js'
 import { landingReviews } from '../reviews/reviews.service.js'
 import { User } from '../users/users.model.js'
 import { activeSites, homeHost, jobOnSite, siteByHost } from '../meta/sites.service.js'
+import { resolveHomepage } from './cms.service.js'
 
 /*
  * The public landing page (no session): the newest visible jobs, live counts per work mode and employment type, the

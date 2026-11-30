@@ -8,6 +8,7 @@ import { versionedCache } from '../../lib/writeVersions.js'
 import { Plan } from '../payments/payments.model.js'
 import { chargeCurrency } from '../payments/currencies.js'
 import { savingPercent } from '../payments/plans.stripe.js'
+import { resolveEntries } from '../landing/cms.service.js'
 import { Country, Faq, LegalDocument } from './meta.model.js'
 
 /** An enabled country row, or VALIDATION_FAILED on `field` (M-135, M-139). */
@@ -66,7 +67,7 @@ function fillCompany(html, language) {
 /** FAQs for one audience in one language (M-200). */
 export async function listFaqs(audience, language) {
   const faqs = await Faq.find({ audiences: audience }).sort({ order: 1 })
-  return faqs.map((faq) => ({ id: String(faq._id), question: faq.question[language], answer: faq.answer[language] }))
+  return faqs.map((faq) => ({ id: String(faq._id), question: faq.question[language] ?? faq.question.en, answer: faq.answer[language] ?? faq.answer.en }))
 }
 
 /** M-020: every ISO 639-1 code; names come from Intl.DisplayNames on the client. */
@@ -90,21 +91,35 @@ export async function listPlans(currency, language, role) {
     const cap = plan.entitlements.includes('ai') && caps[plan.key]
     return cap ? [interpolate(t(language, 'labels.aiUses'), cap)] : []
   }
-  return plans
-    .sort((a, b) => ENUMS.planKey.indexOf(a.key) - ENUMS.planKey.indexOf(b.key))
-    .map((plan) => {
-      const price = ['free', 'recruiter_free', 'agency_free'].includes(plan.key) ? { currency, amountMinor: 0 } : plan.prices.find((entry) => entry.currency === currency)
-      // 2026-11-13: the yearly price while the admin offers it, and what it saves against 12 months.
-      const yearly = plan.yearlyEnabled && price && plan.yearlyPrices.find((entry) => entry.currency === currency)
-      return {
-        key: plan.key,
-        name: plan.name[language],
-        features: [...plan.features.map((feature) => feature[language]), ...aiUses(plan)],
-        aiDailyUses: plan.entitlements.includes('ai') ? (caps[plan.key] ?? null) : null,
-        interval: plan.interval,
-        price: price ? { amountMinor: price.amountMinor, currency } : null,
-        yearlyPrice: yearly ? { amountMinor: yearly.amountMinor, currency, savingPercent: savingPercent(price.amountMinor, yearly.amountMinor) } : null,
-        entitlements: plan.entitlements,
-      }
+  const ordered = plans.sort((a, b) => ENUMS.planKey.indexOf(a.key) - ENUMS.planKey.indexOf(b.key))
+  let translated = new Map()
+  if (!['en', 'es', 'fr'].includes(language)) {
+    const entries = ordered.flatMap((plan) => {
+      const items = [{ key: `plan:${plan.key}:name`, text: plan.name.en }]
+      plan.features.forEach((feature, index) => items.push({ key: `plan:${plan.key}:f:${index}`, text: feature.en }))
+      const uses = aiUses(plan)
+      if (uses.length) items.push({ key: `plan:${plan.key}:aiUses`, text: uses[0] })
+      return items
     })
+    translated = (await resolveEntries(language, entries)).values
+  }
+  return ordered.map((plan) => {
+    const price = ['free', 'recruiter_free', 'agency_free'].includes(plan.key) ? { currency, amountMinor: 0 } : plan.prices.find((entry) => entry.currency === currency)
+    // 2026-11-13: the yearly price while the admin offers it, and what it saves against 12 months.
+    const yearly = plan.yearlyEnabled && price && plan.yearlyPrices.find((entry) => entry.currency === currency)
+    const uses = aiUses(plan)
+    return {
+      key: plan.key,
+      name: translated.get(`plan:${plan.key}:name`) ?? plan.name[language] ?? plan.name.en,
+      features: [
+        ...plan.features.map((feature, index) => translated.get(`plan:${plan.key}:f:${index}`) ?? feature[language] ?? feature.en),
+        ...(uses.length ? [translated.get(`plan:${plan.key}:aiUses`) ?? uses[0]] : []),
+      ],
+      aiDailyUses: plan.entitlements.includes('ai') ? (caps[plan.key] ?? null) : null,
+      interval: plan.interval,
+      price: price ? { amountMinor: price.amountMinor, currency } : null,
+      yearlyPrice: yearly ? { amountMinor: yearly.amountMinor, currency, savingPercent: savingPercent(price.amountMinor, yearly.amountMinor) } : null,
+      entitlements: plan.entitlements,
+    }
+  })
 }

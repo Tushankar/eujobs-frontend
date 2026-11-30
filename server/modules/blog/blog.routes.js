@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { ENUMS } from '../../config/enums.js'
 import { LIMITS } from '../../config/limits.js'
-import { objectId, validate } from '../../lib/validate.js'
+import { objectId, isoLanguage, validate } from '../../lib/validate.js'
 import { requireAuth, requireRole } from '../../middleware/auth.js'
 import { requirePermission } from '../../middleware/permissions.js'
 import { upload } from '../../middleware/upload.js'
@@ -24,7 +24,7 @@ const idParams = validate({ params: z.object({ id: objectId }) })
 /* GET /blog and /blog/:slug: the public blog, no session. */
 export const publicRouter = Router()
 
-publicRouter.get('/', validate({ query: z.object({ language: language.default('en'), page: z.coerce.number().int().min(1).default(1) }) }), async (req, res) => {
+publicRouter.get('/', validate({ query: z.object({ language: isoLanguage.default('en'), page: z.coerce.number().int().min(1).default(1) }) }), async (req, res) => {
   res.json(await blog.publicList(req.query.language, req.query.page))
 })
 
