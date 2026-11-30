@@ -61,27 +61,27 @@ export function SiteHeader({ className = '' }) {
   const current = pathname === '/' ? '/' : navItemOf(pathname)
   return (
     <>
-    <header className={`${styles.header} ${className}`} data-hero-header>
-      <Link to="/" className={styles.brandLink} aria-label={t('landing:nav.home_aria', { brand: BRAND.name })}>
-        <BrandLogo height={52} motion="intro" />
-      </Link>
-      <nav className={styles.navWrap} aria-label={t('landing:nav.label')}>
-        <div className={styles.nav}>
-          {NAV.map(([to, key]) => (
-            <Link key={key} to={to} className={to === current ? `${styles.navItem} ${styles.navItemActive}` : styles.navItem} aria-current={to === current ? 'page' : undefined}>
-              {t(`landing:nav.${key}`)}
-            </Link>
-          ))}
-        </div>
-      </nav>
-      <span className={styles.headerActions}>
-        <PublicLanguagePicker />
-        <ThemeToggle className={styles.themeToggle} />
-        <ArrowPill to="/sign-in">{t('landing:nav.signIn')}</ArrowPill>
-      </span>
-    </header>
-    {/* 2026-11-30: the EU flag band under the nav, linking to EU Careers. */}
-    <EuBanner />
+      <header className={`${styles.header} ${className}`} data-hero-header>
+        <Link to="/" className={styles.brandLink} aria-label={t('landing:nav.home_aria', { brand: BRAND.name })}>
+          <BrandLogo height={52} motion="intro" />
+        </Link>
+        <nav className={styles.navWrap} aria-label={t('landing:nav.label')}>
+          <div className={styles.nav}>
+            {NAV.map(([to, key]) => (
+              <Link key={key} to={to} className={to === current ? `${styles.navItem} ${styles.navItemActive}` : styles.navItem} aria-current={to === current ? 'page' : undefined}>
+                {t(`landing:nav.${key}`)}
+              </Link>
+            ))}
+          </div>
+        </nav>
+        <span className={styles.headerActions}>
+          <PublicLanguagePicker />
+          <ThemeToggle className={styles.themeToggle} />
+          <ArrowPill to="/sign-in">{t('landing:nav.signIn')}</ArrowPill>
+        </span>
+      </header>
+      {/* 2026-11-30: the EU flag band under the nav, linking to EU Careers. */}
+      <EuBanner />
     </>
   )
 }

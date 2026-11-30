@@ -32,6 +32,34 @@ function buckets(period, now = DateTime.now().setZone(ZONE)) {
 
 const countIn = (dates, [from, to]) => dates.filter((date) => date >= from.toJSDate() && date < to.toJSDate()).length
 
+/** 2026-11-30: the Dashboard's window for '7d' or '30d' in ZONE: the days up to today, today included. */
+function dashboardWindow(period, now = DateTime.now().setZone(ZONE)) {
+  const end = now.startOf('day').plus({ days: 1 })
+  return [end.minus({ days: period === '7d' ? 7 : 30 }), end]
+}
+
+/** The Dashboard's period numbers from the test database (no app code): registrations, jobs published, applications, hires. */
+async function expectedDashboard(country, period) {
+  const [users, profiles, companies, jobs, applications] = await Promise.all(
+    ['users', 'candidateprofiles', 'companies', 'jobs', 'applications'].map((name) => db(name, 'find', { filter: {} })),
+  )
+  const profileCountry = new Map(profiles.map((profile) => [idOf(profile.userId), profile.location?.countryCode]))
+  const companyCountry = new Map(companies.map((company) => [idOf(company.ownerUserId), company.location?.countryCode]))
+  const countryOf = (user) => (user.role === 'candidate' ? profileCountry.get(oid(user)) : companyCountry.get(oid(user)))
+  const scopedJobs = jobs.filter((job) => !country || job.country === country)
+  const jobIds = new Set(scopedJobs.map(oid))
+  const scopedApplications = applications.filter((application) => !country || jobIds.has(idOf(application.jobId)))
+  const window = dashboardWindow(period)
+  const inWindow = (value) => value && countIn([when(value)], window) === 1
+  const lastHired = (application) => (application.history ?? []).filter((entry) => entry.category === 'hired').at(-1)?.at
+  return {
+    registrations: users.filter((user) => ['candidate', 'recruiter', 'agency'].includes(user.role) && (!country || countryOf(user) === country) && inWindow(user.createdAt)).length,
+    publishedJobs: scopedJobs.filter((job) => inWindow(job.publishedAt)).length,
+    applications: scopedApplications.filter((application) => inWindow(application.appliedAt)).length,
+    hires: scopedApplications.filter((application) => inWindow(lastHired(application))).length,
+  }
+}
+
 /** Independent numbers from the test database (no app code), for all countries or one. */
 async function expected(country) {
   const [users, profiles, companies, jobs, applications, enrollments, certificates, results, shortlist, conversations] = await Promise.all(
@@ -83,6 +111,9 @@ async function expected(country) {
   }
 }
 
+const dashboardKpi = (page, key) => page.$eval(`[data-kpi="${key}"] > p:nth-child(2)`, (element) => element.textContent.trim())
+const waitForDashboardKpi = (page, key, text) =>
+  page.waitForFunction((k, wanted) => document.querySelector(`[data-kpi="${k}"] > p:nth-child(2)`)?.textContent.trim() === wanted, { timeout: 15_000 }, key, text)
 const kpiText = (page, key) => page.$eval(`[data-kpi="${key}"] section > p span`, (element) => element.textContent.trim())
 const waitForKpi = (page, key, text) =>
   page.waitForFunction((k, wanted) => document.querySelector(`[data-kpi="${k}"] section > p span`)?.textContent.trim() === wanted, { timeout: 15_000 }, key, text)
@@ -94,12 +125,13 @@ async function chartPairs(page) {
 }
 
 /**
- * P10-05 (§3.15, OQ-5, M-170 … M-177, M-138): every Overview KPI equals an independent count from /_test/db; "Average role
- * match" says "Across {n} published roles"; the other KPIs say "All time"; the chart shows the real counts for this week,
- * last week and last month in the browser time zone; the country filter changes the numbers; Analytics likewise.
+ * P10-05 (§3.15, OQ-5, M-170 … M-177, M-138): the first admin page is the Dashboard (2026-11-30, it replaced the
+ * Overview): its period numbers (registrations, jobs published, applications, hires) equal independent counts from
+ * /_test/db over 30 and 7 days, for all countries and for GB; the owner sees every section. Analytics: every card and
+ * the chart for this week and last month equal independent counts, with the country filter.
  */
 export default {
-  name: 'P10-05 Overview and Analytics',
+  name: 'P10-05 Dashboard and Analytics',
   viewports: ['D', 'M'],
   async run(ctx) {
     // Recent platform activity names an invited admin's email: a long one (no break opportunity) must wrap inside the
@@ -117,48 +149,30 @@ export default {
     ctx.check(await page.$$eval('[data-recent-event]', (rows, email) => rows.some((row) => row.textContent.includes(email)), longEmail), 'Recent activity shows the long email')
     await handle.checkOverflow()
 
+    // 2026-11-30: the Dashboard replaced the Overview. Each period number equals an independent count, for all
+    // countries and for GB, over 30 and 7 days; the sections the owner may open are all there.
+    ctx.check((await page.$eval('h1', (element) => element.textContent)).includes('Dashboard'), 'the first admin page is the Dashboard')
+    const sections = await page.$$eval('[data-dashboard-section]', (elements) => elements.map((element) => element.id))
+    ctx.check(JSON.stringify(sections) === JSON.stringify(['people', 'hiring', 'agencies', 'revenue', 'learning', 'ai', 'trust']), `the owner sees every section (${sections.join(', ')})`)
     for (const country of ['', 'GB']) {
-      const want = await expected(country)
-      if (country) {
-        const loaded = responseTo(page, ['/api/v1/admin/overview?', `country=${country}`])
-        await page.select('select[name="country"]', country)
-        await loaded
-      }
-      for (const [key, value] of Object.entries(want.kpis)) {
-        const text = typeof value === 'number' ? new Intl.NumberFormat('en-IE').format(value) : value
-        await waitForKpi(page, key, text).catch(async () => ctx.check(false, `${country || 'all'} ${key}: ${await kpiText(page, key)} ≠ ${text}`))
-      }
-      const verified = await page.evaluate(async (query) => {
-        const response = await fetch(`/api/v1/admin/users?role=candidate&verification=verified${query}`, { headers: { Authorization: `Bearer ${localStorage.getItem('lwm-auth-token')}` } })
-        return (await response.json()).total
-      }, country ? `&country=${country}` : '')
-      await waitForKpi(page, 'verifiedProfiles', String(verified))
-      const captions = await page.$$eval('[data-kpi] section', (cards) => cards.map((card) => card.innerText))
-      ctx.check(captions.filter((text) => text.includes('All time')).length === 7, 'seven KPIs say "All time"')
-      ctx.check(captions.some((text) => text.includes(`Across ${want.roles} published role`)), `Average role match: "Across ${want.roles} published roles"`)
-
-      for (const period of PERIODS) {
-        if (period !== 'this_week') {
-          const loaded = responseTo(page, ['/api/v1/admin/activity?', `period=${period}`])
-          await page.select('select[name="period"]', period)
-          await loaded
+      for (const period of ['30d', '7d']) {
+        const loaded = responseTo(page, ['/api/v1/admin/dashboard?', `period=${period}`, ...(country ? [`country=${country}`] : [])])
+        await page.goto(`${ctx.webUrl}/admin?period=${period}${country ? `&country=${country}` : ''}`, { waitUntil: 'networkidle0' })
+        await loaded.catch(() => {})
+        const want = await expectedDashboard(country, period)
+        for (const [key, value] of Object.entries(want)) {
+          const text = new Intl.NumberFormat('en-IE').format(value)
+          await waitForDashboardKpi(page, key, text).catch(async () => ctx.check(false, `dashboard ${country || 'all'} ${period} ${key}: ${await dashboardKpi(page, key)} ≠ ${text}`))
         }
-        await page.waitForSelector(`[data-activity-chart="${period}"]`)
-        const shown = await chartPairs(page)
-        ctx.check(JSON.stringify(shown) === JSON.stringify(want.series[period]), `${country || 'all'} ${period}: chart ${JSON.stringify(shown)} = ${JSON.stringify(want.series[period])}`)
       }
-      await page.select('select[name="period"]', 'this_week')
       await handle.checkOverflow()
-      await ctx.screenshot(page, `1-overview-${country || 'all'}`)
+      await ctx.screenshot(page, `1-dashboard-${country || 'all'}`)
     }
-    const all = await expected('')
-    const gb = await expected('GB')
-    ctx.check(JSON.stringify(all.kpis) !== JSON.stringify(gb.kpis), 'the country filter changes the numbers')
 
-    // The line view shows the same counts (M-171).
-    await page.click('button[aria-label="Line view"]')
-    await page.waitForSelector('[data-activity-chart] svg')
-    await ctx.screenshot(page, '2-overview-line')
+    // The headline chart switches metric (Revenue needs finance.view, which the owner has).
+    await page.click('[data-metric="revenue"]')
+    await page.waitForSelector('[data-metric="revenue"][aria-pressed="true"]')
+    await ctx.screenshot(page, '2-dashboard-revenue')
 
     // Analytics: the four cards and the chart, then a country.
     for (const country of ['', 'DE']) {
