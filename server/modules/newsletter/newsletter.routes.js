@@ -4,7 +4,7 @@ import { ENUMS } from '../../config/enums.js'
 import { LIMITS } from '../../config/limits.js'
 import { auditedExport } from '../../lib/csv.js'
 import { t } from '../../lib/i18n.js'
-import { objectId, isoLanguage, validate } from '../../lib/validate.js'
+import { objectId, siteLanguage, validate } from '../../lib/validate.js'
 import { requireAuth, requireRole } from '../../middleware/auth.js'
 import { requirePermission } from '../../middleware/permissions.js'
 import { newsletterPerIp } from '../../middleware/rateLimit.js'
@@ -16,7 +16,7 @@ const tokenBody = validate({ body: z.object({ token: z.string().regex(/^[a-f0-9]
 /* POST /newsletter (10 an hour per IP), /newsletter/confirm and /newsletter/unsubscribe: no session. */
 export const publicRouter = Router()
 
-const subscribeBody = z.object({ email: z.email().trim().toLowerCase().max(LIMITS.email.max), language: isoLanguage.default('en') })
+const subscribeBody = z.object({ email: z.email().trim().toLowerCase().max(LIMITS.email.max), language: siteLanguage.default('en') })
 
 publicRouter.post('/', newsletterPerIp, validate({ body: subscribeBody }), async (req, res) => {
   const language = ENUMS.language.includes(req.body.language) ? req.body.language : 'en'

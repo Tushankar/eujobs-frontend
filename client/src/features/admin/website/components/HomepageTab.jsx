@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Check, ChevronDown, Globe, Save, Sparkles } from 'lucide-react'
-import { useGetLanguageCodesQuery } from '@/app/api.js'
+import { useGetConfigQuery } from '@/app/api.js'
 import PillBadge from '@/components/common/PillBadge.jsx'
 import { Button, Icon, Panel, Skeleton, SkeletonRegion, TextareaField, TextField } from '@/components/ui'
 import { languageLabels } from '@/i18n/index.js'
@@ -34,7 +34,9 @@ export default function HomepageTab({ manage, onNotice }) {
   const errorText = useErrorText()
   const [language, setLanguage] = useState('en')
   const { data, isLoading, isFetching } = useGetAdminHomepageQuery(language)
-  const { data: allCodes } = useGetLanguageCodesQuery()
+  // 2026-11-30: only the languages the site offers can be edited or translated.
+  const { data: config } = useGetConfigQuery()
+  const allCodes = config?.enums?.siteLanguage
   const [updateMaster, { isLoading: savingMaster }] = useUpdateAdminHomepageMutation()
   const [updateTranslation, { isLoading: savingTranslation }] = useUpdateAdminHomepageTranslationMutation()
   const [translateWithAi, { isLoading: translating }] = useTranslateAdminHomepageMutation()

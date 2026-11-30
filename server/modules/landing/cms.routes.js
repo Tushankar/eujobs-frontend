@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { isoLanguage, validate } from '../../lib/validate.js'
+import { siteLanguage, validate } from '../../lib/validate.js'
 import { requireAuth, requireRole } from '../../middleware/auth.js'
 import { requirePermission } from '../../middleware/permissions.js'
 import * as cms from './cms.service.js'
@@ -14,7 +14,7 @@ const view = requirePermission('content.view')
 const manage = requirePermission('content.manage')
 const fieldsMap = z.record(z.string(), z.string())
 
-adminRouter.get('/', view, validate({ query: z.object({ language: isoLanguage.default('en') }) }), async (req, res) => {
+adminRouter.get('/', view, validate({ query: z.object({ language: siteLanguage.default('en') }) }), async (req, res) => {
   res.json(await cms.adminGetCms({ language: req.query.language }))
 })
 
@@ -34,7 +34,7 @@ adminRouter.patch('/eu-banner', manage, validate({ body: z.object({ enabled: z.b
 adminRouter.patch(
   '/translations/:language',
   manage,
-  validate({ params: z.object({ language: isoLanguage }), body: z.object({ fields: fieldsMap }) }),
+  validate({ params: z.object({ language: siteLanguage }), body: z.object({ fields: fieldsMap }) }),
   async (req, res) => {
     res.json(await cms.adminUpdateTranslation(req.user, req.params.language, req.body.fields))
   },
@@ -43,7 +43,7 @@ adminRouter.patch(
 adminRouter.post(
   '/translations/:language/translate',
   manage,
-  validate({ params: z.object({ language: isoLanguage }), body: z.object({ overwriteManual: z.boolean().default(false) }).default({}) }),
+  validate({ params: z.object({ language: siteLanguage }), body: z.object({ overwriteManual: z.boolean().default(false) }).default({}) }),
   async (req, res) => {
     res.json(await cms.adminTranslateLanguage(req.user, req.params.language, req.body))
   },

@@ -67,11 +67,11 @@ export async function landing(language, host) {
 }
 
 /*
- * 2026-11-30: the popular languages (the public language picker's top list) are translated ahead of visitors, once at
- * start-up and again after an admin edits the English homepage copy, so a visitor rarely waits. Only missing or
- * changed fields reach the AI; the rest come from the database. Runs one language at a time, never two runs at once.
+ * 2026-11-30: every language the site offers (ENUMS.siteLanguage) is translated ahead of visitors, once at start-up and
+ * again after an admin edits the English homepage copy, so a visitor never waits. Only missing or changed fields reach
+ * the AI; the rest come from the database. Runs one language at a time, never two runs at once.
  */
-const WARM_LANGUAGES = ['es', 'fr', 'de', 'pt', 'it', 'nl', 'pl', 'ar', 'hi', 'zh', 'ja', 'ko', 'tr', 'uk', 'vi', 'id', 'th', 'bn', 'ur', 'sw']
+const WARM_LANGUAGES = ENUMS.siteLanguage.filter((language) => language !== 'en')
 let warming = null
 let warmAgain = false
 

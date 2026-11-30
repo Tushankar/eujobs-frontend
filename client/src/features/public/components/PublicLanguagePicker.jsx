@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, ChevronDown, Globe, LoaderCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useGetLanguageCodesQuery } from '@/app/api.js'
+import { useGetConfigQuery } from '@/app/api.js'
 import { Icon } from '@/components/ui'
 import { LANGUAGES, languageLabels } from '@/i18n/index.js'
 import { usePreferences } from '@/lib/preferences.js'
@@ -10,18 +10,19 @@ import { cx } from '@/utils/cx.js'
 import { useLanding } from '../api.js'
 import styles from './PublicLanguagePicker.module.css'
 
-const POPULAR_CODES = ['en', 'es', 'fr', 'de', 'pt', 'it', 'nl', 'pl', 'ar', 'hi', 'zh', 'ja', 'ko', 'tr', 'uk', 'vi', 'id', 'th', 'bn', 'ur', 'sw']
+// 2026-11-30: the main languages lead the list; the rest of the site's languages follow alphabetically by their own name.
+const POPULAR_CODES = ['en', 'es', 'fr', 'de', 'it', 'pt']
 const fold = (text) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
 
 /**
- * Top-right homepage & public navbar language button with a searchable dropdown of all ISO 639-1 languages
- * (worldwide, not just EU languages). Portaled to body so `.hero` and `PublicShell` `overflow: hidden` never clip it.
+ * Top-right homepage & public navbar language button with a searchable dropdown of the languages the site offers
+ * (ENUMS.siteLanguage: the EU's and the major world languages, 2026-11-30). Portaled to body so `.hero` and `PublicShell` `overflow: hidden` never clip it.
  */
 export default function PublicLanguagePicker({ compact = false, className }) {
   const { t } = useTranslation()
   const { language, setLanguage } = usePreferences()
-  const { data: allCodes } = useGetLanguageCodesQuery()
-  const codes = allCodes?.length ? allCodes : LANGUAGES
+  const { data: config } = useGetConfigQuery()
+  const codes = config?.enums?.siteLanguage ?? LANGUAGES
   const landing = useLanding()
   const [switching, setSwitching] = useState(false)
   const [open, setOpen] = useState(false)

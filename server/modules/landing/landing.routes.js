@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { ENUMS, JOB_TYPES } from '../../config/enums.js'
-import { isoLanguage, validate } from '../../lib/validate.js'
+import { siteLanguage, validate } from '../../lib/validate.js'
 import { sectorKey } from '../jobs/jobs.schemas.js'
 import { landingPerIp, placesNearPerIp } from '../../middleware/rateLimit.js'
 import { cityNear } from '../places/places.service.js'
@@ -18,7 +18,7 @@ const PUBLIC_MINUTE = 'public, max-age=60'
 // `site`: the sector site's host (2026-11-24); its own jobs and counts only.
 const siteHost = z.string().trim().max(200).optional()
 
-router.get('/', validate({ query: z.object({ language: isoLanguage.default('en'), site: siteHost }) }), async (req, res) => {
+router.get('/', validate({ query: z.object({ language: siteLanguage.default('en'), site: siteHost }) }), async (req, res) => {
   const body = await landing(req.query.language, req.query.site)
   res.set('Cache-Control', PUBLIC_MINUTE).json(body)
 })
@@ -30,7 +30,7 @@ router.get(
   '/jobs',
   validate({
     query: z.object({
-      language: isoLanguage.default('en'),
+      language: siteLanguage.default('en'),
       q: keywords,
       location: keywords,
       workPreference: z.enum(ENUMS.workPreference).optional(),
@@ -54,7 +54,7 @@ router.get(
     query: z.object({
       latitude: z.coerce.number().min(-90).max(90),
       longitude: z.coerce.number().min(-180).max(180),
-      language: isoLanguage.default('en'),
+      language: siteLanguage.default('en'),
     }),
   }),
   async (req, res) => {
