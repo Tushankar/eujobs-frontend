@@ -368,6 +368,7 @@ export default function HomepageTab({ manage, onNotice }) {
             language={language}
             draftValues={draftValues}
             selectedSection={activeSection?.id ?? 'hero'}
+            scrollTick={scrollTick}
             onSelectSection={setSelectedSection}
             viewport={viewport}
           />
@@ -406,7 +407,7 @@ export default function HomepageTab({ manage, onNotice }) {
                           aria-selected={active}
                           className={cx(styles.sectionOption, active && styles.sectionOptionActive)}
                           onClick={() => {
-                            setSelectedSection(section.id)
+                            selectFromInspector(section.id)
                             close()
                           }}
                         >
