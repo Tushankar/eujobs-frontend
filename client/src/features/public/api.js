@@ -34,9 +34,12 @@ export function useLanding() {
   const { host } = useSite()
   const language = i18n.language
   const result = publicApi.useGetLandingQuery({ language, site: host })
+  // 2026-11-30: `currentData`, not `data`: while the new language loads, `data` is still the previous language's copy,
+  // which would overwrite the new language's bundle (French page showing English until /landing answered).
+  const cms = result.currentData?.cms
   useLayoutEffect(() => {
-    if (result.data?.cms) applyCmsResources(language, result.data.cms)
-  }, [language, result.data?.cms])
+    if (cms) applyCmsResources(language, cms)
+  }, [language, cms])
   return result
 }
 

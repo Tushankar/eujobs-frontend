@@ -1,5 +1,5 @@
 /*
- * The EU flag band under the public nav (owner 2026-11-30): EU blue with the 12 gold stars on the left. A soft light
+ * The EU flag band under the public nav (owner 2026-11-30): EU blue with the EU flag on the left. A soft light
  * ripple drifts across it like cloth in the wind; the stars and words stay still. Same blue in both themes.
  */
 .band {
@@ -53,12 +53,14 @@
   }
 }
 
-.stars {
+/* The official flag (the owner's EU emblem file, 2026-11-30); a fine light edge keeps it apart from the same blue band. */
+.flag {
   position: relative;
   flex-shrink: 0;
-  width: 34px;
-  height: 34px;
-  fill: var(--eu-gold);
+  width: 48px;
+  height: 32px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 35%);
 }
 
 .link {
@@ -150,9 +152,9 @@
     padding-left: 12px;
   }
 
-  .stars {
-    width: 28px;
-    height: 28px;
+  .flag {
+    width: 39px;
+    height: 26px;
   }
 
   .link {

@@ -62,37 +62,22 @@ async function expectedDashboard(country, period) {
 
 /** Independent numbers from the test database (no app code), for all countries or one. */
 async function expected(country) {
-  const [users, profiles, companies, jobs, applications, enrollments, certificates, results, shortlist, conversations] = await Promise.all(
-    ['users', 'candidateprofiles', 'companies', 'jobs', 'applications', 'enrollments', 'certificates', 'matchresults', 'shortlistentries', 'conversations'].map((name) =>
+  const [users, profiles, companies, jobs, applications, shortlist, conversations] = await Promise.all(
+    ['users', 'candidateprofiles', 'companies', 'jobs', 'applications', 'shortlistentries', 'conversations'].map((name) =>
       db(name, 'find', { filter: {} }),
     ),
   )
   const profileCountry = new Map(profiles.map((profile) => [idOf(profile.userId), profile.location?.countryCode]))
   const companyCountry = new Map(companies.map((company) => [idOf(company.ownerUserId), company.location?.countryCode]))
   const countryOf = (user) => (user.role === 'candidate' ? profileCountry.get(oid(user)) : companyCountry.get(oid(user)))
-  const people = users.filter((user) => ['candidate', 'recruiter'].includes(user.role) && (!country || countryOf(user) === country))
+  // Agencies count in the activity chart like recruiters (2026-11-20).
+  const people = users.filter((user) => ['candidate', 'recruiter', 'agency'].includes(user.role) && (!country || countryOf(user) === country))
   const scopedJobs = jobs.filter((job) => !country || job.country === country)
   const jobIds = new Set(scopedJobs.map(oid))
-  const published = scopedJobs.filter((job) => job.status === 'published')
   const live = applications.filter((application) => application.status !== 'withdrawn' && jobIds.has(idOf(application.jobId)))
-  const means = published
-    .map((job) => results.filter((result) => idOf(result.jobId) === oid(job)).map((result) => result.score).sort((a, b) => b - a).slice(0, 5))
-    .filter((scores) => scores.length)
-    .map((scores) => scores.reduce((sum, score) => sum + score, 0) / scores.length)
-  const userIds = new Set(people.map(oid))
   const companyIds = new Set(companies.filter((company) => !country || company.location?.countryCode === country).map(oid))
   const listed = new Set(shortlist.map((entry) => `${idOf(entry.companyId)}:${idOf(entry.candidateId)}`))
   return {
-    kpis: {
-      candidateRegistrations: people.filter((user) => user.role === 'candidate').length,
-      activeUsers: people.filter((user) => user.status === 'active').length,
-      publishedJobs: published.length,
-      applications: live.length,
-      courseEnrollments: enrollments.filter((row) => !country || userIds.has(idOf(row.userId))).length,
-      courseBadges: certificates.filter((row) => row.status === 'valid' && (!country || userIds.has(idOf(row.userId)))).length,
-      averageRoleMatch: means.length ? `${Math.round(means.reduce((sum, mean) => sum + mean, 0) / means.length)}%` : '—',
-    },
-    roles: published.length,
     analytics: {
       shortlistConversion: live.length ? `${Math.round((live.filter((application) => listed.has(`${idOf(application.companyId)}:${idOf(application.candidateId)}`)).length / live.length) * 100)}%` : '—',
       recruiterAccounts: people.filter((user) => user.role === 'recruiter').length,
