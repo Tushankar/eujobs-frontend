@@ -36,12 +36,20 @@ export default {
     // 2. Admin › Website › Homepage › EU banner: off, then on with another link.
     const admin = await ctx.newPage()
     await openAsAdmin(ctx, admin, ctx.seedCredentials.email(), '/admin/website/homepage', ctx.seedCredentials.password)
+    // Scroll down with the wheel as a person would: a jump past the cards leaves them waiting for their scroll reveal
+    // (useWorkspaceMotion), and the screenshot would show an empty page.
+    for (let step = 0; step < 40; step++) {
+      const top = await admin.page.evaluate(() => [...document.querySelectorAll('button')].find((button) => button.innerText.includes('EU banner'))?.getBoundingClientRect().top ?? 0)
+      if (top < 400) break
+      await admin.page.mouse.move(800, 400)
+      await admin.page.mouse.wheel({ deltaY: 300 })
+      await new Promise((resolve) => setTimeout(resolve, 120))
+    }
     await clickText(admin.page, 'EU banner', 'button')
     await admin.page.waitForSelector('input[name="eu-banner-url"]')
     ctx.check((await admin.page.$eval('input[name="eu-banner-url"]', (input) => input.value)) === DEFAULT_URL, 'the link field shows EU Careers')
     await admin.checkOverflow()
-    await admin.page.$eval('input[name="eu-banner-url"]', (input) => input.scrollIntoView({ block: 'center' }))
-    await new Promise((resolve) => setTimeout(resolve, 800))
+    await new Promise((resolve) => setTimeout(resolve, 900))
     await ctx.screenshot(admin.page, '2-admin-eu-banner')
 
     await fill(admin.page, 'input[name="eu-banner-url"]', 'http://example.com')

@@ -2,6 +2,7 @@ import { useGSAP } from '@gsap/react'
 import gsap from 'gsap'
 import { ScrollToPlugin } from 'gsap/ScrollToPlugin'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { UserRound } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
@@ -115,7 +116,9 @@ export default function StickyNav() {
       <span className={styles.login}>
         <PublicLanguagePicker compact />
         <ThemeToggle className={styles.themeToggle} />
-        <ArrowPill to="/sign-in">{t('landing:nav.signIn')}</ArrowPill>
+        <ArrowPill to="/sign-in" phoneIcon={UserRound}>
+          {t('landing:nav.signIn')}
+        </ArrowPill>
       </span>
     </div>
   )

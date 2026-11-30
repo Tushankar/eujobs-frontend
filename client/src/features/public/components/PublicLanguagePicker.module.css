@@ -96,6 +96,18 @@
   }
 }
 
+/* 2026-11-30: small phones: no chevron, so logo, language, theme and Login keep one row. */
+@media (max-width: 359px) {
+  .chevron {
+    display: none;
+  }
+
+  .trigger,
+  .trigger:not(.compact) {
+    padding: 0 9px;
+  }
+}
+
 .panel {
   position: fixed;
   z-index: 120;

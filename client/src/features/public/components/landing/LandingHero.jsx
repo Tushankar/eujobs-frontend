@@ -1,3 +1,4 @@
+import { UserRound } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { BRAND } from '@/app/brand.js'
@@ -16,6 +17,8 @@ import sparkles from '@/assets/landing/hero-sparkles.svg'
 import hexagons from '@/assets/landing/pattern-hexagons.svg?raw'
 import BrandLogo from '@/components/layout/BrandLogo.jsx'
 import ThemeToggle from '@/components/layout/ThemeToggle.jsx'
+import { Icon } from '@/components/ui'
+import { cx } from '@/utils/cx.js'
 import EuBanner from '../EuBanner.jsx'
 import PublicLanguagePicker from '../PublicLanguagePicker.jsx'
 import InlineSvg from './InlineSvg.jsx'
@@ -25,13 +28,15 @@ import { NAV, navItemOf } from './siteNav.js'
 import { useSite } from '@/app/site.js'
 
 /** Pill with the round ↗ badge used across the Figma page. */
-export function ArrowPill({ to, children, white = false }) {
+/** `phoneIcon` (2026-11-30): on phones the pill becomes this round icon; its words stay for screen readers. */
+export function ArrowPill({ to, children, white = false, phoneIcon = null }) {
   return (
-    <Link to={to} className={white ? `${styles.pill} ${styles.pillWhite}` : styles.pill}>
-      {children}
+    <Link to={to} className={cx(styles.pill, white && styles.pillWhite, phoneIcon && styles.pillPhoneIcon)}>
+      {phoneIcon ? <span className={styles.pillText}>{children}</span> : children}
       <span className={styles.arrow} aria-hidden="true">
         ↗
       </span>
+      {phoneIcon && <Icon as={phoneIcon} size={18} className={styles.pillIcon} aria-hidden="true" />}
     </Link>
   )
 }
@@ -77,7 +82,9 @@ export function SiteHeader({ className = '' }) {
         <span className={styles.headerActions}>
           <PublicLanguagePicker />
           <ThemeToggle className={styles.themeToggle} />
-          <ArrowPill to="/sign-in">{t('landing:nav.signIn')}</ArrowPill>
+          <ArrowPill to="/sign-in" phoneIcon={UserRound}>
+            {t('landing:nav.signIn')}
+          </ArrowPill>
         </span>
       </header>
       {/* 2026-11-30: the EU flag band under the nav, linking to EU Careers. */}
@@ -121,7 +128,7 @@ function HeroArt() {
         <p className={styles.artQuote} style={{ width: 150, WebkitLineClamp: 3 }}>
           {t('landing:hero.talentTitle')}
         </p>
-        <p className={styles.artText} style={{ WebkitLineClamp: 3 }}>
+        <p className={styles.artText} style={{ WebkitLineClamp: 4 }}>
           {t('landing:hero.talentText')}
         </p>
       </div>
