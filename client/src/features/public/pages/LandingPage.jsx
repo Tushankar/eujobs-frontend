@@ -142,13 +142,16 @@ export default function LandingPage() {
   useLayoutEffect(() => {
     if (!cmsPreview || !root.current) return undefined
     const origin = window.location.origin
+    const el = root.current
+    const main = el.firstElementChild
     const report = () => {
-      const height = root.current?.scrollHeight ?? document.documentElement.scrollHeight
+      const height = main ? Math.ceil(main.offsetTop + main.offsetHeight + 24) : Math.ceil(el.getBoundingClientRect().height)
       window.parent?.postMessage({ type: 'cms-height', height }, origin)
     }
     report()
     const observer = new ResizeObserver(report)
-    observer.observe(root.current)
+    observer.observe(el)
+    if (main) observer.observe(main)
     window.addEventListener('resize', report)
     return () => {
       observer.disconnect()
@@ -177,7 +180,7 @@ export default function LandingPage() {
   return (
     <div
       ref={root}
-      className={styles.page}
+      className={cx(styles.page, cmsPreview && previewStyles.previewPage)}
       onClickCapture={cmsPreview ? interceptPreviewClick : undefined}
       onSubmitCapture={cmsPreview ? (event) => event.preventDefault() : undefined}
     >

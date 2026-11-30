@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Check,
@@ -144,6 +144,11 @@ export default function HomepageTab({ manage, onNotice }) {
 
   const [edits, setEdits] = useState({})
   const [errors, setErrors] = useState({})
+  const inspectorBodyRef = useRef(null)
+
+  useEffect(() => {
+    if (inspectorBodyRef.current) inspectorBodyRef.current.scrollTop = 0
+  }, [selectedSection])
 
   const savedValues = data?.values
   const storedLanguages = data?.languages
@@ -451,7 +456,7 @@ export default function HomepageTab({ manage, onNotice }) {
           </div>
 
           {activeSection && (
-            <div className={styles.inspectorBody}>
+            <div ref={inspectorBodyRef} className={styles.inspectorBody}>
               <div className={styles.inspectorHead}>
                 <h2 className={styles.inspectorTitle}>{t(`website:admin.homepage.sections.${activeSection.id}`)}</h2>
                 <p className={styles.inspectorSub}>
