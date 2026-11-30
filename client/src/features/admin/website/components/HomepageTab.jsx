@@ -36,7 +36,7 @@ export default function HomepageTab({ manage, onNotice }) {
   const { data, isLoading, isFetching } = useGetAdminHomepageQuery(language)
   // 2026-11-30: only the languages the site offers can be edited or translated.
   const { data: config } = useGetConfigQuery()
-  const allCodes = config?.enums?.siteLanguage
+  const allCodes = config?.siteLanguages
   const [updateMaster, { isLoading: savingMaster }] = useUpdateAdminHomepageMutation()
   const [updateTranslation, { isLoading: savingTranslation }] = useUpdateAdminHomepageTranslationMutation()
   const [translateWithAi, { isLoading: translating }] = useTranslateAdminHomepageMutation()

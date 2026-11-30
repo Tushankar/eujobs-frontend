@@ -204,16 +204,19 @@ export const HIRING_ROLES = ['recruiter', 'agency']
 export const isHiring = (role) => HIRING_ROLES.includes(role)
 export const sideOf = (role) => (isHiring(role) ? 'recruiter' : role)
 
+/*
+ * 2026-11-30 (owner): the languages the public site offers (picker, landing, CMS, blog, legal, plans): the 24 official EU
+ * languages and the major world ones, most used first. Only these can be AI-translated, which caps the cost.
+ */
+export const SITE_LANGUAGES = [
+  'en', 'es', 'fr', 'de', 'it', 'pt', 'nl', 'pl', 'ro', 'uk', 'ar', 'zh', 'hi', 'tr', 'ru', 'ja', 'ko', 'id', 'vi', 'bn', 'ur', 'th', 'ms', 'sw',
+  'bg', 'cs', 'da', 'el', 'et', 'fi', 'ga', 'hr', 'hu', 'lt', 'lv', 'mt', 'sk', 'sl', 'sv',
+]
+
 export const ENUMS = {
   role: ['candidate', 'recruiter', 'admin', 'agency'],
   userStatus: ['unverified', 'onboarding', 'pending_review', 'active', 'rejected', 'suspended', 'invited'],
   language: ['en', 'es', 'fr'],
-  // 2026-11-30 (owner): the languages the public site offers (picker, landing, CMS, blog, legal, plans): the 24 official EU
-  // languages and the major world ones, most used first. Only these can be AI-translated, which caps the cost.
-  siteLanguage: [
-    'en', 'es', 'fr', 'de', 'it', 'pt', 'nl', 'pl', 'ro', 'uk', 'ar', 'zh', 'hi', 'tr', 'ru', 'ja', 'ko', 'id', 'vi', 'bn', 'ur', 'th', 'ms', 'sw',
-    'bg', 'cs', 'da', 'el', 'et', 'fi', 'ga', 'hr', 'hu', 'lt', 'lv', 'mt', 'sk', 'sl', 'sv',
-  ],
   // Owner 2026-11-16: the colour theme an account picked (light is the default when none is saved).
   theme: ['light', 'dark'],
   workPreference: ['remote', 'hybrid', 'on_site'],

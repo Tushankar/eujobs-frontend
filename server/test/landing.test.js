@@ -47,8 +47,12 @@ describe('GET /landing (public home page)', () => {
     assert.deepEqual(res.body.faqs.map((faq) => faq.question), ['¿Es gratis?'])
   })
 
-  it('refuses an unknown language', async () => {
-    assert.equal((await api().get('/api/v1/landing?language=xx')).status, 422)
+  // 2026-11-30: a language the site does not offer (kept in a visitor's browser from before the list was cut) gets English.
+  it('serves English for a language the site does not offer', async () => {
+    const res = await api().get('/api/v1/landing?language=xx')
+    assert.equal(res.status, 200)
+    assert.equal(res.body.translating, false)
+    assert.equal(res.body.cms.landing.hero.titleLead, 'Find a Dream Job')
   })
 })
 

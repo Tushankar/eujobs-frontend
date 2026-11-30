@@ -16,13 +16,13 @@ const fold = (text) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, ''
 
 /**
  * Top-right homepage & public navbar language button with a searchable dropdown of the languages the site offers
- * (ENUMS.siteLanguage: the EU's and the major world languages, 2026-11-30). Portaled to body so `.hero` and `PublicShell` `overflow: hidden` never clip it.
+ * (SITE_LANGUAGES on the server: the EU's and the major world languages, 2026-11-30). Portaled to body so `.hero` and `PublicShell` `overflow: hidden` never clip it.
  */
 export default function PublicLanguagePicker({ compact = false, className }) {
   const { t } = useTranslation()
   const { language, setLanguage } = usePreferences()
   const { data: config } = useGetConfigQuery()
-  const codes = config?.enums?.siteLanguage ?? LANGUAGES
+  const codes = config?.siteLanguages ?? LANGUAGES
   const landing = useLanding()
   const [switching, setSwitching] = useState(false)
   const [open, setOpen] = useState(false)

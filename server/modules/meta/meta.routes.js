@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { ENUMS, isHiring, sideOf } from '../../config/enums.js'
+import { ENUMS, isHiring, sideOf, SITE_LANGUAGES } from '../../config/enums.js'
 import { LIMITS } from '../../config/limits.js'
 import { validate } from '../../lib/validate.js'
 import { optionalAuth, requireAuth } from '../../middleware/auth.js'
@@ -24,7 +24,8 @@ const PUBLIC_5_MINUTES = 'public, max-age=300'
  * Country" and "Use my location" is hidden (the testing mode, or the Places budget used up, 2026-11-17).
  */
 router.get('/meta/config', async (req, res) => {
-  res.json({ limits: LIMITS, enums: ENUMS, placesManual: await placesManual() })
+  // siteLanguages (2026-11-30): the public site's language picker.
+  res.json({ limits: LIMITS, enums: ENUMS, siteLanguages: SITE_LANGUAGES, placesManual: await placesManual() })
 })
 
 router.get('/meta/countries', async (req, res) => {

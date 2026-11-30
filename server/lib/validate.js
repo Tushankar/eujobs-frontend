@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { ENUMS } from '../config/enums.js'
+import { SITE_LANGUAGES } from '../config/enums.js'
 import { AppError } from './errors.js'
 
 /*
@@ -48,5 +48,5 @@ export function validate(schemas) {
 /** A MongoDB ObjectId in a path or query (M-205). */
 export const objectId = z.string().regex(/^[a-f\d]{24}$/i)
 
-/** 2026-11-30: one of the languages the public site offers (ENUMS.siteLanguage), e.g. en, de, ar, ja. Public reads use .catch('en'), so a language a visitor kept from before the list was cut serves English instead of failing. */
-export const siteLanguage = z.string().trim().toLowerCase().pipe(z.enum(ENUMS.siteLanguage))
+/** 2026-11-30: one of the languages the public site offers (SITE_LANGUAGES), e.g. en, de, ar, ja. Public reads use .catch('en'), so a language a visitor kept from before the list was cut serves English instead of failing. */
+export const siteLanguage = z.string().trim().toLowerCase().pipe(z.enum(SITE_LANGUAGES))
