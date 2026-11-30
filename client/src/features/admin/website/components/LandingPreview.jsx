@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useTheme } from '@/lib/theme.js'
 import { cx } from '@/utils/cx.js'
 import styles from './LandingPreview.module.css'
 
@@ -10,6 +11,7 @@ import styles from './LandingPreview.module.css'
  */
 export default function LandingPreview({ language, draftValues, euBanner, selectedSection, scrollTick, onSelectSection, viewport = 'desktop' }) {
   const { t } = useTranslation()
+  const { theme } = useTheme()
   const frameRef = useRef(null)
   const iframeRef = useRef(null)
   const [scale, setScale] = useState(1)
@@ -25,13 +27,14 @@ export default function LandingPreview({ language, draftValues, euBanner, select
       {
         type: 'cms-sync',
         language,
+        theme,
         draftValues,
         euBanner,
         selectedSection,
       },
       window.location.origin,
     )
-  }, [language, draftValues, euBanner, selectedSection])
+  }, [language, theme, draftValues, euBanner, selectedSection])
 
   useEffect(() => {
     if (iframeReady) syncIframe()

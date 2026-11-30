@@ -5,6 +5,7 @@ import { Pencil } from 'lucide-react'
 import { Icon } from '@/components/ui'
 import { useDocumentTitle } from '@/components/layout/useDocumentTitle.js'
 import { applyCmsResources } from '@/i18n/index.js'
+import { applyTheme } from '@/lib/theme.js'
 import { cx } from '@/utils/cx.js'
 import { useLanding } from '../api.js'
 import LandingHero from '../components/landing/LandingHero.jsx'
@@ -116,6 +117,7 @@ export default function LandingPage() {
       if (event.origin !== origin) return
       if (event.data?.type !== 'cms-sync') return
       if (event.data.selectedSection) setSelectedSection(event.data.selectedSection)
+      if (event.data.theme) applyTheme(event.data.theme)
       if (event.data.language) setPreviewLang(event.data.language)
       if (event.data.draftValues) setPreviewDraft(event.data.draftValues)
       if (event.data.euBanner && euBannerRef.current) {
