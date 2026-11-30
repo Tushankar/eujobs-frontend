@@ -96,7 +96,9 @@
     "viewJob": "Voir l’offre",
     "withdraw": "Retirer la candidature",
     "applyAgain": "Postuler à nouveau",
-    "current": "En cours"
+    "current": "En cours",
+    "giveNotice": "Donner mon préavis",
+    "viewPlacement": "Voir le placement"
   },
   "withdraw": {
     "title": "Retirer cette candidature ?",

@@ -527,6 +527,16 @@
         "maxWeeklyHours_other": "au plus {{count}} heures par semaine",
         "maxWeeklyHours_many": "au plus {{count}} heures par semaine"
       }
+    },
+    "started": {
+      "title": "Votre placement a commencé",
+      "titleOver": "Ce placement est terminé",
+      "text": "Vous ne pouvez pas retirer un placement en cours. Pour le quitter, donnez votre préavis à {{agency}}.",
+      "textNoticeGiven": "Vous avez donné votre préavis le {{date}}. Votre dernier jour est le {{lastDay}}.",
+      "textOver": "Ce placement est terminé, il n’y a donc rien à retirer.",
+      "noticePeriod": "Préavis",
+      "lastDay": "Dernier jour si vous donnez votre préavis aujourd’hui",
+      "viewInAgencies": "Voir dans Agences"
     }
   },
   "ranking": {

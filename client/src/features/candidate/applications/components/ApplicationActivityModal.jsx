@@ -33,7 +33,7 @@ function buildSteps(history, status) {
  * "View activity" (M-075): the dated status steps, the next step, the CV sent and the cover note, with a message to
  * the company (M-084), withdraw (M-074) or, for a withdrawn application to a job still open, Apply again.
  */
-export default function ApplicationActivityModal({ application, canReapply, onClose, onWithdraw, onReapply, onMessage }) {
+export default function ApplicationActivityModal({ application, startedPlacement, canReapply, onClose, onWithdraw, onPlacement, onReapply, onMessage }) {
   const { t } = useTranslation()
   const format = useFormat()
   const when = useWhen()
@@ -55,10 +55,17 @@ export default function ApplicationActivityModal({ application, canReapply, onCl
             {t('applications:activity.viewJob')}
           </Button>
           <MessageCompanyButton job={job} canStart={application.status !== 'withdrawn'} onStart={() => onMessage(application)} />
-          {canWithdraw(application.status) && (
-            <Button variant="danger" onClick={() => onWithdraw(application)}>
-              {t('applications:activity.withdraw')}
+          {/* 2026-11-30 (owner): a started agency placement can't be withdrawn; its button opens the placement instead. */}
+          {startedPlacement ? (
+            <Button variant={startedPlacement.phase === 'running' && !startedPlacement.noticeGivenOn ? 'danger' : 'outline'} onClick={() => onPlacement(application)} data-started-placement-action>
+              {t(startedPlacement.phase === 'running' && !startedPlacement.noticeGivenOn ? 'applications:activity.giveNotice' : 'applications:activity.viewPlacement')}
             </Button>
+          ) : (
+            canWithdraw(application.status) && (
+              <Button variant="danger" onClick={() => onWithdraw(application)}>
+                {t('applications:activity.withdraw')}
+              </Button>
+            )
           )}
           {canReapply && <Button onClick={() => onReapply(application)}>{t('applications:activity.applyAgain')}</Button>}
         </>

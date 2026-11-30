@@ -19,6 +19,8 @@ import { useMarkSeen } from '@/features/notifications/api.js'
 import { useErrorText } from '@/lib/forms.js'
 import { useJobText } from '@/lib/jobText.js'
 import { useFormat } from '@/lib/preferences.js'
+import { useGetMyPlacementsQuery } from '@/features/candidate/agencies/api.js'
+import StartedPlacementModal from '@/features/candidate/agencies/components/StartedPlacementModal.jsx'
 import { useGetApplicationsQuery, useWithdrawMutation } from '../api.js'
 import ApplicationActivityModal from '../components/ApplicationActivityModal.jsx'
 import ApplyFlow from '../components/ApplyFlow.jsx'
@@ -60,6 +62,15 @@ export default function ApplicationsPage() {
   const rows = applications.filter((application) => filter === 'all' || application.status === filter)
   // No applications at all: the get-started card and jobs to apply to, instead of a filter with nothing to filter.
   const noApplications = Boolean(data) && applications.length === 0
+  // 2026-11-30 (owner): a Hired agency application whose placement has started can't be withdrawn; it opens the
+  // placement (agency, terms, Give notice) instead. Placements load only when something is Hired.
+  const { data: placementData } = useGetMyPlacementsQuery(undefined, { skip: !applications.some((application) => application.status === 'hired') })
+  const startedPlacementOf = (application) =>
+    application?.status === 'hired'
+      ? (placementData?.items.find((placement) => placement.applicationId === application.id && placement.status === 'confirmed' && placement.phase !== 'upcoming') ?? null)
+      : null
+  const [placementForId, setPlacementForId] = useState(null)
+  const placementFor = startedPlacementOf(applications.find((application) => application.id === placementForId))
   const activity = applications.find((application) => application.id === activityId)
   useMarkSeen('application', activity?.id)
   const activeJobs = new Set(applications.filter((application) => application.status !== 'withdrawn').map((application) => application.job.id))
@@ -159,11 +170,16 @@ export default function ApplicationsPage() {
 
       <ApplicationActivityModal
         application={activity}
+        startedPlacement={startedPlacementOf(activity)}
         canReapply={activity ? canReapply(activity) : false}
         onClose={closeActivity}
         onWithdraw={(application) => {
           setActivityId(null)
           setWithdrawing(application)
+        }}
+        onPlacement={(application) => {
+          setActivityId(null)
+          setPlacementForId(application.id)
         }}
         onReapply={(application) => {
           setActivityId(null)
@@ -189,11 +205,14 @@ export default function ApplicationsPage() {
             .unwrap()
             .then(() => setWithdrawing(null))
             .catch((error) => {
+              // The placement started since the list loaded: show it rather than an error line.
+              if (error?.data?.error?.params?.reason === 'placement_started' && startedPlacementOf(withdrawing)) setPlacementForId(withdrawing.id)
+              else setWithdrawFailure(error)
               setWithdrawing(null)
-              setWithdrawFailure(error)
             })
         }}
       />
+      {placementFor && <StartedPlacementModal placement={placementFor} onClose={() => setPlacementForId(null)} />}
       {reapplying && <ApplyFlow job={reapplying.job} onClose={() => setReapplying(null)} />}
       {messaging && <CompanyMessageDialog job={messaging} onClose={() => setMessaging(null)} />}
     </div>

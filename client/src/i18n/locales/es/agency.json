@@ -527,6 +527,16 @@
         "maxWeeklyHours_other": "como máximo {{count}} horas a la semana",
         "maxWeeklyHours_many": "como máximo {{count}} horas a la semana"
       }
+    },
+    "started": {
+      "title": "Tu colocación ya ha empezado",
+      "titleOver": "Esta colocación ha terminado",
+      "text": "No puedes retirarte de una colocación en curso. Para dejarla, da el preaviso a {{agency}}.",
+      "textNoticeGiven": "Diste el preaviso el {{date}}. Tu último día es el {{lastDay}}.",
+      "textOver": "Esta colocación ha terminado, así que no hay nada que retirar.",
+      "noticePeriod": "Preaviso",
+      "lastDay": "Último día si das el preaviso hoy",
+      "viewInAgencies": "Ver en Agencias"
     }
   },
   "ranking": {

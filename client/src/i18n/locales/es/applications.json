@@ -96,7 +96,9 @@
     "viewJob": "Ver oferta",
     "withdraw": "Retirar candidatura",
     "applyAgain": "Volver a postularme",
-    "current": "Actual"
+    "current": "Actual",
+    "giveNotice": "Dar preaviso",
+    "viewPlacement": "Ver colocación"
   },
   "withdraw": {
     "title": "¿Retirar esta candidatura?",

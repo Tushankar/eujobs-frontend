@@ -96,7 +96,9 @@
     "viewJob": "View job",
     "withdraw": "Withdraw application",
     "applyAgain": "Apply again",
-    "current": "Current"
+    "current": "Current",
+    "giveNotice": "Give notice",
+    "viewPlacement": "View placement"
   },
   "withdraw": {
     "title": "Withdraw this application?",

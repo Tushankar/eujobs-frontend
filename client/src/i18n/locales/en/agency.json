@@ -515,6 +515,16 @@
         "maxWeeklyHours_one": "at most {{count}} hour a week",
         "maxWeeklyHours_other": "at most {{count}} hours a week"
       }
+    },
+    "started": {
+      "title": "Your placement has started",
+      "titleOver": "This placement has ended",
+      "text": "You can’t withdraw from a placement that is running. To leave it, give notice to {{agency}}.",
+      "textNoticeGiven": "You gave notice on {{date}}. Your last day is {{lastDay}}.",
+      "textOver": "This placement is over, so there is nothing to withdraw.",
+      "noticePeriod": "Notice period",
+      "lastDay": "Last day if you give notice today",
+      "viewInAgencies": "View in Agencies"
     }
   },
   "ranking": {
