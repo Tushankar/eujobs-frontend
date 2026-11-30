@@ -258,7 +258,7 @@ export async function generate({ kind, user, language, cacheKey = null, subjectI
     const hit = await AiCache.findOne({ kind, key, language })
     if (hit) return hit.output
   }
-  const counted = charge && user.role !== 'admin' && !regenerate
+  const counted = charge && user?.role !== 'admin' && !regenerate
   const reserved = counted ? await reserveCredits(user, kind, { burst }) : null
   let output
   try {
@@ -271,7 +271,7 @@ Write every text value in ${languageName(language)}.`,
         input: typeof input === 'string' ? input : JSON.stringify(input),
         text: { format: { type: 'json_schema', name: kind, schema, strict: true } },
       }),
-      { kind, model: modelName(model), userId: user._id },
+      { kind, model: modelName(model), userId: user?._id ?? null },
     )
     output = JSON.parse(response.output_text)
   } catch (error) {

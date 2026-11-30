@@ -1,3 +1,4 @@
+import ISO6391 from 'iso-639-1'
 import { z } from 'zod'
 import { AppError } from './errors.js'
 
@@ -46,3 +47,10 @@ export function validate(schemas) {
 
 /** A MongoDB ObjectId in a path or query (M-205). */
 export const objectId = z.string().regex(/^[a-f\d]{24}$/i)
+
+/** Any valid ISO 639-1 language code (e.g. en, es, fr, ja, ar, hi, de). */
+export const isoLanguage = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .refine((code) => ISO6391.validate(code), 'invalid')

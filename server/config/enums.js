@@ -343,6 +343,8 @@ export const ENUMS = {
     'contract_rules',
     // 2026-11-23 (phase 6): the reasons beside an agency's on-books talent ranked for a job
     'talent_ranking',
+    // Homepage CMS translations (cached per key & source hash)
+    'homepage_translation',
   ],
   emailType: Object.keys(EMAIL_TYPES),
   emailCategory: [...new Set(Object.values(EMAIL_CATEGORY))],

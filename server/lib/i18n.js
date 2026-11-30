@@ -6,9 +6,10 @@ const load = (language) => JSON.parse(readFileSync(new URL(`../i18n/${language}.
 
 export const dictionaries = Object.fromEntries(ENUMS.language.map((language) => [language, load(language)]))
 
-/** The value at a dotted key; throws on a missing key so a gap never ships silently. */
+/** The value at a dotted key; falls back to English for languages without a server email dictionary, throws on a missing key. */
 export function t(language, key) {
-  const value = key.split('.').reduce((node, part) => node?.[part], dictionaries[language])
+  const dict = dictionaries[language] ?? dictionaries.en
+  const value = key.split('.').reduce((node, part) => node?.[part], dict)
   if (value === undefined) throw new Error(`Missing i18n key ${language}:${key}`)
   return value
 }
