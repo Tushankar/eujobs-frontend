@@ -33,6 +33,11 @@
   /* Chart series (2026-11-25, dataviz validator vs --card): 1 = registrations / applications, 2 = applications / shortlists. */
   --chart-1: #0263dc;
   --chart-2: #6ea8f2;
+  /* 2026-11-30 (Admin › Dashboard): a third series (agencies, certificates), the previous period's dashed line and a falling change. */
+  --chart-3: #c2410c;
+  --chart-previous: #8d94a3;
+  --danger-bg: #fdecea;
+  --danger-fg: #b42318;
 
   /* Neutrals read from screens (not exposed as Figma variables) */
   --text-label: #555b6d;
@@ -137,6 +142,10 @@
   --blue-light-100: #172a45;
   --chart-1: #4b8ef2;
   --chart-2: #2c5cb0;
+  --chart-3: #f0883e;
+  --chart-previous: #6b7280;
+  --danger-bg: #3a1717;
+  --danger-fg: #f59a9a;
 
   --text-label: #b4b9c3;
   --text-placeholder: #8a909c;

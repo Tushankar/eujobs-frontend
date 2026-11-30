@@ -374,6 +374,8 @@ export const ENUMS = {
   ],
   reportType: ['marketplace_summary', 'skills_demand', 'platform_activity'],
   reportPeriod: ['this_week', 'last_week', 'last_month'],
+  // 2026-11-30: Admin › Dashboard, compared with the period of the same length before
+  dashboardPeriod: ['7d', '30d', '90d', '12m'],
   legalDoc: ['terms', 'privacy', 'imprint'],
   faqAudience: ['candidate', 'recruiter', 'admin'],
   // 2026-11-13: landing page reviews (moderated), blog posts and newsletter subscribers

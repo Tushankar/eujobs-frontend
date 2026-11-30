@@ -17,7 +17,7 @@ import { searchText } from '../../lib/skills.js'
  */
 
 /** userId → country code, for candidates and recruiters. */
-async function payerCountries(userIds) {
+export async function payerCountries(userIds) {
   const [profiles, users] = await Promise.all([
     CandidateProfile.find({ userId: { $in: userIds } }, 'userId location'),
     User.find({ _id: { $in: userIds }, role: { $in: HIRING_ROLES } }, 'companyId'),

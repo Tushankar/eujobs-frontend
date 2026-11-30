@@ -73,6 +73,7 @@ const timeZone = z.string().refine((zone) => IANAZone.isValidZone(zone), 'invali
 const anyCountry = z.string().trim().toUpperCase().regex(/^([A-Z]{2}|REMOTE)$/)
 
 export const metricsQuery = z.object({ country: anyCountry.optional() })
+export const dashboardQuery = z.object({ period: z.enum(ENUMS.dashboardPeriod).default('30d'), tz: timeZone, country: anyCountry.optional() })
 export const activityQuery = z.object({ period: z.enum(ENUMS.reportPeriod), tz: timeZone, country: anyCountry.optional() })
 
 // P10-Q14

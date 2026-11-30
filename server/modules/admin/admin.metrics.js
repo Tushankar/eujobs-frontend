@@ -40,7 +40,7 @@ export async function usersInCountry(country) {
 }
 
 /** Mongo filters for one country (all empty without a country). */
-async function scopeOf(country) {
+export async function scopeOf(country) {
   if (!country) return { job: {}, application: {}, company: {}, user: {}, companyIds: null }
   const [jobIds, companies, userIds] = await Promise.all([Job.distinct('_id', { country }), Company.distinct('_id', { 'location.countryCode': country }), usersInCountry(country)])
   return {

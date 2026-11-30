@@ -10,6 +10,7 @@ import * as reports from '../reports/reports.service.js'
 import * as access from './admin.access.js'
 import * as applications from './admin.applications.js'
 import * as audit from './admin.audit.js'
+import * as dashboard from './admin.dashboard.js'
 import * as metrics from './admin.metrics.js'
 import * as schemas from './admin.schemas.js'
 import { listPermissions } from './admin.service.js'
@@ -104,6 +105,11 @@ router.get('/overview', requirePermission('dashboard.view'), validate({ query: s
 router.get('/overview/export', requirePermission('dashboard.view'), requirePermission('reports.export'), validate({ query: schemas.metricsQuery }), async (req, res) => {
   const rows = metrics.overviewExportRows(await metrics.overview(req.query), req.user.language)
   await auditedExport(req, res, { type: 'overview_exported', name: 'platform-overview', rows })
+})
+
+// 2026-11-30: Admin › Dashboard; each section only with the permission of the page it summarises (checked in the service).
+router.get('/dashboard', requirePermission('dashboard.view'), validate({ query: schemas.dashboardQuery }), async (req, res) => {
+  res.json(await dashboard.dashboard(req.user, req.query))
 })
 
 router.get('/activity', requirePermission('dashboard.view'), validate({ query: schemas.activityQuery }), async (req, res) => {
