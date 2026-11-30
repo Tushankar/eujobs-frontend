@@ -106,7 +106,6 @@
 }
 
 .canvasPane {
-  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-2xl);
   background: var(--card);
@@ -118,6 +117,7 @@
   gap: 12px;
   padding: 10px 14px;
   border-bottom: 1px solid var(--border);
+  border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
   background: light-dark(#f8f9fc, var(--muted));
 }
 
