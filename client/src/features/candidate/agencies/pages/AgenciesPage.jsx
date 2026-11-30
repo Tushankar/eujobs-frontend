@@ -11,11 +11,11 @@ import PageTitle from '@/components/common/PageTitle.jsx'
 import PillBadge from '@/components/common/PillBadge.jsx'
 import { Button, CompanyLogo, Modal, Skeleton, SkeletonRegion } from '@/components/ui'
 import { RulesList } from '@/features/agency/components/ContractRules.jsx'
-import { useRuleText } from '@/features/agency/rules.js'
 import { useErrorText } from '@/lib/forms.js'
 import { useJobText } from '@/lib/jobText.js'
 import { useFormat } from '@/lib/preferences.js'
 import { useGetMyAgenciesQuery, useGetMyPlacementsQuery, useJoinAgencyMutation, useMembershipActionMutation, usePlacementActionMutation } from '../api.js'
+import NoticeDialog from '../components/NoticeDialog.jsx'
 import styles from './AgenciesPage.module.css'
 
 import { useSectors } from '@/lib/sectors.js'
@@ -27,9 +27,6 @@ import { useSectors } from '@/lib/sectors.js'
 const TABS = ['placements', 'offers', 'agencies']
 const PHASES = ['running', 'upcoming', 'over']
 const PHASE_TONE = { running: 'success', upcoming: 'info', over: 'neutral' }
-const DAY_MS = 24 * 60 * 60 * 1000
-const todayText = () => new Date().toISOString().slice(0, 10)
-const addDays = (day, days) => new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10)
 
 /** "1 Dec 2026 to 31 Dec 2026", with the earlier real end when notice was given or the agency ended it early. */
 function useDates() {
