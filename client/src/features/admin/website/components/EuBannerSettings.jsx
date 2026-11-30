@@ -43,9 +43,9 @@ export default function EuBannerSettings({ settings, manage, onNotice }) {
   }
 
   return (
-    <div className={styles.fieldRow}>
+    <div className={styles.fieldBlock}>
       <div className={styles.fieldTop}>
-        <span className={styles.fieldKey}>
+        <span className={styles.fieldLabel}>
           {t('website:admin.homepage.euBanner.enabled')}
         </span>
         <Switch checked={enabled} onChange={setEnabled} label={t('website:admin.homepage.euBanner.enabled')} disabled={!manage} />
@@ -53,6 +53,7 @@ export default function EuBannerSettings({ settings, manage, onNotice }) {
       <TextField
         label={t('website:admin.homepage.euBanner.url')}
         hint={t('website:admin.homepage.euBanner.urlHint')}
+        className={styles.cmsField}
         name="eu-banner-url"
         type="url"
         inputMode="url"

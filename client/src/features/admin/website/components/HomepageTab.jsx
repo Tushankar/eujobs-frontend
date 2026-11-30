@@ -14,7 +14,7 @@ import {
   Smartphone,
   Sparkles,
 } from 'lucide-react'
-import { useGetLanguageCodesQuery } from '@/app/api.js'
+import { useGetConfigQuery } from '@/app/api.js'
 import PillBadge from '@/components/common/PillBadge.jsx'
 import { Button, Dropdown, Icon, Skeleton, SkeletonRegion, TextareaField, TextField } from '@/components/ui'
 import { isRtlLanguage, languageLabels } from '@/i18n/index.js'
@@ -26,6 +26,7 @@ import {
   useUpdateAdminHomepageMutation,
   useUpdateAdminHomepageTranslationMutation,
 } from '../api.js'
+import EuBannerSettings from './EuBannerSettings.jsx'
 import LandingPreview from './LandingPreview.jsx'
 import styles from './HomepageTab.module.css'
 
@@ -136,7 +137,7 @@ export default function HomepageTab({ manage, onNotice }) {
   const [scrollTick, setScrollTick] = useState(0)
   const [viewport, setViewport] = useState('desktop')
   const { data, isLoading, isFetching } = useGetAdminHomepageQuery(language)
-  const { data: allCodes } = useGetLanguageCodesQuery()
+  const { data: siteConfig } = useGetConfigQuery()
   const [updateMaster, { isLoading: savingMaster }] = useUpdateAdminHomepageMutation()
   const [updateTranslation, { isLoading: savingTranslation }] = useUpdateAdminHomepageTranslationMutation()
   const [translateWithAi, { isLoading: translating }] = useTranslateAdminHomepageMutation()
@@ -150,7 +151,7 @@ export default function HomepageTab({ manage, onNotice }) {
   const draftValues = useMemo(() => ({ ...savedValues, ...edits }), [savedValues, edits])
 
   const languageOptions = useMemo(() => {
-    const codes = allCodes?.length ? allCodes : storedLanguages ?? ['en', 'es', 'fr']
+    const codes = siteConfig?.siteLanguages?.length ? siteConfig.siteLanguages : storedLanguages ?? ['en', 'es', 'fr']
     const stored = new Set(storedLanguages ?? ['en', 'es', 'fr'])
     return codes
       .map((code) => ({
@@ -163,7 +164,7 @@ export default function HomepageTab({ manage, onNotice }) {
         if (a.stored !== b.stored) return a.stored ? -1 : 1
         return a.uiName.localeCompare(b.uiName, i18n.language)
       })
-  }, [allCodes, storedLanguages, i18n.language])
+  }, [siteConfig, storedLanguages, i18n.language])
 
   const changedKeys = useMemo(() => {
     if (!savedValues) return []
@@ -367,6 +368,7 @@ export default function HomepageTab({ manage, onNotice }) {
           <LandingPreview
             language={language}
             draftValues={draftValues}
+            euBanner={data?.euBanner}
             selectedSection={activeSection?.id ?? 'hero'}
             scrollTick={scrollTick}
             onSelectSection={setSelectedSection}
@@ -513,6 +515,14 @@ export default function HomepageTab({ manage, onNotice }) {
                     </div>
                   )
                 })}
+                {activeSection.id === 'hero' && data?.euBanner && (
+                  <EuBannerSettings
+                    key={`${data.euBanner.enabled}:${data.euBanner.url}`}
+                    settings={data.euBanner}
+                    manage={manage}
+                    onNotice={onNotice}
+                  />
+                )}
               </div>
             </div>
           )}

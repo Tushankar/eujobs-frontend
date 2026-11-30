@@ -35,6 +35,18 @@ function unflattenCms(flat) {
   return out
 }
 
+function mergeCmsDeep(base, overlay) {
+  const out = { ...base }
+  for (const [key, value] of Object.entries(overlay ?? {})) {
+    if (value && typeof value === 'object' && !Array.isArray(value) && out[key] && typeof out[key] === 'object' && !Array.isArray(out[key])) {
+      out[key] = mergeCmsDeep(out[key], value)
+    } else {
+      out[key] = value
+    }
+  }
+  return out
+}
+
 function PreviewBlock({ enabled, id, label, selected, onSelect, children }) {
   if (!enabled) return children
   const active = selected === id
@@ -73,7 +85,7 @@ function PreviewBlock({ enabled, id, label, selected, onSelect, children }) {
  */
 export default function LandingPage() {
   const { t, i18n } = useTranslation()
-  const { data, isError } = useLanding()
+  const { data, isError, refetch } = useLanding()
   const { hash, search } = useLocation()
   const cmsPreview = useMemo(() => new URLSearchParams(search).get('cmsPreview') === '1', [search])
   const [selectedSection, setSelectedSection] = useState('hero')
@@ -84,6 +96,10 @@ export default function LandingPage() {
   useHiddenScrollbar()
   const root = useRef(null)
   const ready = Boolean(data) || isError
+  const euBannerRef = useRef(data?.euBanner)
+  useEffect(() => {
+    euBannerRef.current = data?.euBanner
+  }, [data?.euBanner])
   useLandingMotion(root, !cmsPreview && ready)
 
   useEffect(() => {
@@ -102,21 +118,21 @@ export default function LandingPage() {
       if (event.data.selectedSection) setSelectedSection(event.data.selectedSection)
       if (event.data.language) setPreviewLang(event.data.language)
       if (event.data.draftValues) setPreviewDraft(event.data.draftValues)
+      if (event.data.euBanner && euBannerRef.current) {
+        const next = event.data.euBanner
+        if (next.enabled !== euBannerRef.current.enabled || next.url !== euBannerRef.current.url) {
+          refetch()
+        }
+      }
     }
     window.addEventListener('message', onMessage)
     window.parent?.postMessage({ type: 'cms-ready' }, origin)
     return () => window.removeEventListener('message', onMessage)
-  }, [cmsPreview])
+  }, [cmsPreview, refetch])
 
   useLayoutEffect(() => {
     if (!cmsPreview || !previewLang) return
-    const merged = { ...data?.cms }
-    if (previewDraft) {
-      const overlay = unflattenCms(previewDraft)
-      for (const [ns, obj] of Object.entries(overlay)) {
-        merged[ns] = { ...merged[ns], ...obj }
-      }
-    }
+    const merged = previewDraft ? mergeCmsDeep(data?.cms ?? {}, unflattenCms(previewDraft)) : { ...data?.cms }
     if (Object.keys(merged).length) applyCmsResources(previewLang, merged)
     if (i18n.language !== previewLang) i18n.changeLanguage(previewLang)
   }, [cmsPreview, previewLang, previewDraft, data?.cms, i18n])
