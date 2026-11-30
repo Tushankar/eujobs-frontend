@@ -50,17 +50,7 @@ export default function LandingPreview({ language, draftValues, selectedSection,
       }
     }
     window.addEventListener('message', onMessage)
-    useEffect(() => {
-    if (!scrollTick || !iframeRef.current?.contentDocument) return
-    const targetId = selectedSection === 'nav' ? 'hero' : selectedSection
-    const block = iframeRef.current.contentDocument.querySelector(`[data-cms-block="${targetId}"]`)
-    if (!block) return
-    const iframeTop = iframeRef.current.getBoundingClientRect().top + window.scrollY
-    const blockTop = block.getBoundingClientRect().top * scale
-    window.scrollTo({ top: Math.max(0, iframeTop + blockTop - 96), behavior: 'smooth' })
-  }, [scrollTick, selectedSection, scale])
-
-  return () => window.removeEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
   }, [onSelectSection, syncIframe])
 
   useLayoutEffect(() => {
@@ -73,28 +63,22 @@ export default function LandingPreview({ language, draftValues, selectedSection,
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(frame)
-    useEffect(() => {
-    if (!scrollTick || !iframeRef.current?.contentDocument) return
-    const targetId = selectedSection === 'nav' ? 'hero' : selectedSection
-    const block = iframeRef.current.contentDocument.querySelector(`[data-cms-block="${targetId}"]`)
-    if (!block) return
-    const iframeTop = iframeRef.current.getBoundingClientRect().top + window.scrollY
-    const blockTop = block.getBoundingClientRect().top * scale
-    window.scrollTo({ top: Math.max(0, iframeTop + blockTop - 96), behavior: 'smooth' })
-  }, [scrollTick, selectedSection, scale])
-
-  return () => observer.disconnect()
+    return () => observer.disconnect()
   }, [targetWidth])
+
+  const scrollTargetRef = useRef({ selectedSection, scale })
+  scrollTargetRef.current = { selectedSection, scale }
 
   useEffect(() => {
     if (!scrollTick || !iframeRef.current?.contentDocument) return
-    const targetId = selectedSection === 'nav' ? 'hero' : selectedSection
+    const { selectedSection: sectionId, scale: currentScale } = scrollTargetRef.current
+    const targetId = sectionId === 'nav' ? 'hero' : sectionId
     const block = iframeRef.current.contentDocument.querySelector(`[data-cms-block="${targetId}"]`)
     if (!block) return
     const iframeTop = iframeRef.current.getBoundingClientRect().top + window.scrollY
-    const blockTop = block.getBoundingClientRect().top * scale
+    const blockTop = block.getBoundingClientRect().top * currentScale
     window.scrollTo({ top: Math.max(0, iframeTop + blockTop - 96), behavior: 'smooth' })
-  }, [scrollTick, selectedSection, scale])
+  }, [scrollTick])
 
   return (
     <div ref={frameRef} className={styles.viewport} data-cms-preview>
