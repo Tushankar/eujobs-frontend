@@ -1,22 +1,28 @@
-.stack {
+.studio {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
-.toolbar {
+.topBar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2xl);
+  background: var(--card);
 }
 
-.controls {
+.topLeft,
+.topActions,
+.badges {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .langLabel {
@@ -28,98 +34,245 @@
 .langCaption {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 13px;
+  gap: 5px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--muted-foreground);
 }
 
 .langSelect {
-  min-width: 240px;
-  max-width: 340px;
-  height: 38px;
-  padding: 0 12px;
+  min-width: 220px;
+  max-width: 310px;
+  height: 34px;
+  padding: 0 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background: var(--card);
+  background: var(--background);
   font: inherit;
-  font-size: 13.5px;
-  color: var(--foreground);
-}
-
-.metaBar,
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.intro {
-  margin: 0;
   font-size: 13px;
-  line-height: 1.5;
-  color: var(--muted-foreground);
-}
-
-.sections {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.sectionCard {
-  padding: 0;
-  overflow: hidden;
-}
-
-.sectionToggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  padding: 14px 18px;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  text-align: left;
   color: var(--foreground);
+}
+
+.viewportSwitch {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--background);
+}
+
+.viewportBtn {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--muted-foreground);
   cursor: pointer;
 }
 
-.sectionToggle:hover {
-  background: light-dark(#f8f9fb, var(--muted));
+.viewportBtnActive {
+  background: var(--card);
+  color: var(--primary);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
 }
 
-.sectionHeading {
-  display: flex;
-  flex-wrap: wrap;
+.liveLink {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 5px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--foreground);
 }
 
-.sectionCount {
+.liveLink:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+/* ---------- Split Visual Studio ---------- */
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.canvasPane {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2xl);
+  background: var(--card);
+}
+
+.browserBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  background: light-dark(#f8f9fc, var(--muted));
+}
+
+.dots {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.dots i {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: light-dark(#d4d9e2, var(--border-strong));
+}
+
+.urlPill {
   font-size: 12px;
+  font-weight: 500;
   color: var(--muted-foreground);
 }
 
-.chevronOpen {
-  transform: rotate(180deg);
+.inspectorPane {
+  position: sticky;
+  top: 76px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 104px);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2xl);
+  background: var(--card);
+}
+
+.sectionStrip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  background: light-dark(#fafbfd, var(--muted));
+}
+
+.sectionChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition:
+    border-color var(--transition),
+    background-color var(--transition),
+    color var(--transition);
+}
+
+.sectionChip:hover {
+  border-color: var(--primary);
+  color: var(--foreground);
+}
+
+.sectionChipActive {
+  border-color: var(--primary);
+  background: var(--accent);
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.dotEdited,
+.dotWarn {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.dotEdited {
+  background: var(--primary);
+}
+
+.dotWarn {
+  background: var(--warning, #d97706);
+}
+
+.inspectorBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.inspectorHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.inspectorTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.inspectorSub {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+}
+
+.backendNotice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid light-dark(#dbeafe, rgba(59, 130, 246, 0.25));
+  border-radius: var(--radius-xl);
+  background: light-dark(#eff6ff, rgba(37, 99, 235, 0.1));
+  font-size: 12px;
+  line-height: 1.45;
+  color: light-dark(#1e40af, #93c5fd);
+}
+
+.backendIcon {
+  flex-shrink: 0;
+  margin-top: 2px;
 }
 
 .fields {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 16px 18px 18px;
-  border-top: 1px solid var(--border);
 }
 
-.fieldRow {
+.fieldCard {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.fieldCard:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
 }
 
 .fieldTop {
@@ -129,8 +282,52 @@
   gap: 8px;
 }
 
-.fieldKey {
+.fieldLabel {
   font-size: 13px;
   font-weight: 600;
   color: var(--foreground);
+}
+
+.fieldBadges {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.resetBtn {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.resetBtn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.sourceQuote {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: var(--radius-md);
+  background: light-dark(#f4f6fa, var(--muted));
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted-foreground);
+}
+
+@media (max-width: 1120px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .inspectorPane {
+    position: static;
+    max-height: none;
+  }
 }

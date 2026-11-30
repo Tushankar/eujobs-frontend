@@ -1,18 +1,19 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Check, ChevronDown, Globe, Save, Sparkles } from 'lucide-react'
-import { useGetConfigQuery } from '@/app/api.js'
+import { Check, Database, ExternalLink, Globe, Monitor, RotateCcw, Save, Smartphone, Sparkles } from 'lucide-react'
+import { useGetLanguageCodesQuery } from '@/app/api.js'
 import PillBadge from '@/components/common/PillBadge.jsx'
-import { Button, Icon, Panel, Skeleton, SkeletonRegion, TextareaField, TextField } from '@/components/ui'
+import { Button, Icon, Skeleton, SkeletonRegion, TextareaField, TextField } from '@/components/ui'
 import { languageLabels } from '@/i18n/index.js'
 import { serverFieldErrors, useErrorText } from '@/lib/forms.js'
+import { cx } from '@/utils/cx.js'
 import {
   useGetAdminHomepageQuery,
   useTranslateAdminHomepageMutation,
   useUpdateAdminHomepageMutation,
   useUpdateAdminHomepageTranslationMutation,
 } from '../api.js'
-import EuBannerSettings from './EuBannerSettings.jsx'
+import LandingPreview from './LandingPreview.jsx'
 import styles from './HomepageTab.module.css'
 
 const STATUS_TONES = {
@@ -25,28 +26,32 @@ const STATUS_TONES = {
 }
 
 /**
- * Admin › Website › Homepage (CMS): edit the master English copy or manage per-language translations.
- * Translations store the SHA-256 hash of each English source field in MongoDB, so saving an English edit
- * only invalidates the edited fields and AI translation only translates missing or changed strings.
+ * Admin › Website › Homepage (Visual CMS):
+ *   - Left: Interactive live preview of the public Landing Page (Desktop or Mobile). Click any section to edit it.
+ *   - Right: Clean section inspector showing ONLY human-editable copy for that section (backend-driven live data
+ *     like jobs, sectors, reviews, plans, and FAQs stay automatic and clearly noted).
+ *   - Language selector supports all 183 ISO 639-1 languages with hash-based AI caching (0 tokens on unchanged copy).
  */
 export default function HomepageTab({ manage, onNotice }) {
   const { t, i18n } = useTranslation()
   const errorText = useErrorText()
   const [language, setLanguage] = useState('en')
+  const [selectedSection, setSelectedSection] = useState('hero')
+  const [viewport, setViewport] = useState('desktop')
   const { data, isLoading, isFetching } = useGetAdminHomepageQuery(language)
-  // 2026-11-30: only the languages the site offers can be edited or translated.
-  const { data: config } = useGetConfigQuery()
-  const allCodes = config?.siteLanguages
+  const { data: allCodes } = useGetLanguageCodesQuery()
   const [updateMaster, { isLoading: savingMaster }] = useUpdateAdminHomepageMutation()
   const [updateTranslation, { isLoading: savingTranslation }] = useUpdateAdminHomepageTranslationMutation()
   const [translateWithAi, { isLoading: translating }] = useTranslateAdminHomepageMutation()
 
   const [edits, setEdits] = useState({})
   const [errors, setErrors] = useState({})
-  const [openSections, setOpenSections] = useState(() => new Set(['hero', 'nav']))
 
   const savedValues = data?.values
   const storedLanguages = data?.languages
+  const sections = useMemo(() => data?.sections ?? [], [data?.sections])
+
+  const draftValues = useMemo(() => ({ ...savedValues, ...edits }), [savedValues, edits])
 
   const languageOptions = useMemo(() => {
     const codes = allCodes?.length ? allCodes : storedLanguages ?? ['en', 'es', 'fr']
@@ -72,30 +77,34 @@ export default function HomepageTab({ manage, onNotice }) {
   const summary = useMemo(() => {
     const meta = Object.values(data?.meta ?? {})
     return {
-      total: meta.length,
       needsSync: meta.filter((entry) => entry.status === 'missing' || entry.status === 'stale').length,
       manual: meta.filter((entry) => entry.status === 'manual').length,
       custom: meta.filter((entry) => entry.status === 'custom').length,
     }
   }, [data?.meta])
 
+  const activeSection = useMemo(
+    () => sections.find((section) => section.id === selectedSection) ?? sections[0] ?? null,
+    [sections, selectedSection],
+  )
+
   const isMaster = language === 'en'
   const saving = savingMaster || savingTranslation
   const dirty = changedKeys.length > 0
-
-  function toggleSection(id) {
-    setOpenSections((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-  }
 
   function switchLanguage(next) {
     setLanguage(next)
     setEdits({})
     setErrors({})
+  }
+
+  function resetField(key) {
+    setEdits((prev) => {
+      const next = { ...prev }
+      delete next[key]
+      return next
+    })
+    setErrors((prev) => ({ ...prev, [key]: undefined }))
   }
 
   async function save(event) {
@@ -143,19 +152,18 @@ export default function HomepageTab({ manage, onNotice }) {
 
   if (isLoading && !data) {
     return (
-      <SkeletonRegion className={styles.stack}>
-        <Skeleton height={64} />
-        <Skeleton height={240} />
+      <SkeletonRegion className={styles.studio}>
+        <Skeleton height={56} />
+        <Skeleton height={620} />
       </SkeletonRegion>
     )
   }
 
-  const sections = data?.sections ?? []
-
   return (
-    <form className={styles.stack} onSubmit={save} noValidate>
-      <div className={styles.toolbar}>
-        <div className={styles.controls}>
+    <form className={styles.studio} onSubmit={save} noValidate>
+      {/* Top Studio Bar */}
+      <div className={styles.topBar}>
+        <div className={styles.topLeft}>
           <label className={styles.langLabel}>
             <span className={styles.langCaption}>
               <Icon as={Globe} size={14} />
@@ -177,110 +185,183 @@ export default function HomepageTab({ manage, onNotice }) {
             </select>
           </label>
 
-          <div className={styles.metaBar}>
-            {isMaster ? (
-              <PillBadge tone={summary.custom ? 'primary' : 'neutral'}>
-                {t('website:admin.homepage.customCount', { count: summary.custom })}
+          {isMaster ? (
+            <PillBadge tone={summary.custom ? 'primary' : 'neutral'}>
+              {t('website:admin.homepage.customCount', { count: summary.custom })}
+            </PillBadge>
+          ) : (
+            <div className={styles.badges}>
+              <PillBadge tone={summary.needsSync ? 'warning' : 'success'}>
+                {summary.needsSync
+                  ? t('website:admin.homepage.needsSyncCount', { count: summary.needsSync })
+                  : t('website:admin.homepage.syncedBadge')}
               </PillBadge>
-            ) : (
-              <>
-                <PillBadge tone={summary.needsSync ? 'warning' : 'success'}>
-                  {summary.needsSync
-                    ? t('website:admin.homepage.needsSyncCount', { count: summary.needsSync })
-                    : t('website:admin.homepage.syncedBadge')}
-                </PillBadge>
-                {summary.manual > 0 && (
-                  <PillBadge tone="primary">{t('website:admin.homepage.manualCount', { count: summary.manual })}</PillBadge>
-                )}
-              </>
-            )}
-          </div>
+              {summary.manual > 0 && <PillBadge tone="primary">{t('website:admin.homepage.manualCount', { count: summary.manual })}</PillBadge>}
+            </div>
+          )}
         </div>
 
-        {manage && (
-          <div className={styles.actions}>
-            {!isMaster && (
-              <Button
-                type="button"
-                variant="outline"
-                leftIcon={<Icon as={Sparkles} size={14} />}
-                loading={translating}
-                disabled={isFetching || saving}
-                onClick={runAiTranslate}
-              >
-                {t('website:admin.homepage.translateAi')}
-              </Button>
-            )}
-            <Button type="submit" leftIcon={<Icon as={dirty ? Save : Check} size={14} />} loading={saving} disabled={!dirty || translating}>
-              {t(isMaster ? 'website:admin.homepage.saveMaster' : 'website:admin.homepage.saveTranslation')}
-            </Button>
+        <div className={styles.topActions}>
+          <div className={styles.viewportSwitch} role="group" aria-label={t('website:admin.homepage.previewMode')}>
+            <button
+              type="button"
+              className={cx(styles.viewportBtn, viewport === 'desktop' && styles.viewportBtnActive)}
+              onClick={() => setViewport('desktop')}
+              title={t('website:admin.homepage.desktop')}
+              aria-label={t('website:admin.homepage.desktop')}
+            >
+              <Icon as={Monitor} size={14} />
+            </button>
+            <button
+              type="button"
+              className={cx(styles.viewportBtn, viewport === 'mobile' && styles.viewportBtnActive)}
+              onClick={() => setViewport('mobile')}
+              title={t('website:admin.homepage.mobile')}
+              aria-label={t('website:admin.homepage.mobile')}
+            >
+              <Icon as={Smartphone} size={14} />
+            </button>
           </div>
-        )}
+
+          <a href="/" target="_blank" rel="noopener noreferrer" className={styles.liveLink}>
+            {t('website:admin.homepage.openLive')}
+            <Icon as={ExternalLink} size={13} />
+          </a>
+
+          {manage && !isMaster && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              leftIcon={<Icon as={Sparkles} size={14} />}
+              loading={translating}
+              disabled={isFetching || saving}
+              onClick={runAiTranslate}
+            >
+              {t('website:admin.homepage.translateAi')}
+            </Button>
+          )}
+
+          {manage && (
+            <Button type="submit" size="sm" leftIcon={<Icon as={dirty ? Save : Check} size={14} />} loading={saving} disabled={!dirty || translating}>
+              {dirty
+                ? `${t(isMaster ? 'website:admin.homepage.saveMaster' : 'website:admin.homepage.saveTranslation')} (${changedKeys.length})`
+                : t(isMaster ? 'website:admin.homepage.saveMaster' : 'website:admin.homepage.saveTranslation')}
+            </Button>
+          )}
+        </div>
       </div>
 
-      <p className={styles.intro}>
-        {t(isMaster ? 'website:admin.homepage.masterIntro' : 'website:admin.homepage.translationIntro')}
-      </p>
+      {/* Main Split Workspace: Live Landing Page Canvas + Focused Section Inspector */}
+      <div className={styles.workspace}>
+        <section className={styles.canvasPane} aria-label={t('website:admin.homepage.previewTitle')}>
+          <div className={styles.browserBar}>
+            <span className={styles.dots} aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+            <span className={styles.urlPill}>
+              {t('website:admin.homepage.previewHint')}
+            </span>
+          </div>
+          <LandingPreview
+            language={language}
+            draftValues={draftValues}
+            selectedSection={activeSection?.id ?? 'hero'}
+            onSelectSection={setSelectedSection}
+            viewport={viewport}
+          />
+        </section>
 
-      <div className={styles.sections}>
-        {sections.map((section) => {
-          const expanded = openSections.has(section.id)
-          const sectionNeedsSync = !isMaster && section.fields.filter((f) => ['missing', 'stale'].includes(data?.meta?.[f.key]?.status)).length
-          return (
-            <Panel key={section.id} className={styles.sectionCard}>
-              <button
-                type="button"
-                className={styles.sectionToggle}
-                aria-expanded={expanded}
-                onClick={() => toggleSection(section.id)}
-              >
-                <span className={styles.sectionHeading}>
-                  <strong>{t(`website:admin.homepage.sections.${section.id}`)}</strong>
-                  <span className={styles.sectionCount}>{t('website:admin.homepage.fieldCount', { count: section.fields.length })}</span>
-                  {sectionNeedsSync > 0 && (
-                    <PillBadge tone="warning">{t('website:admin.homepage.needsSyncCount', { count: sectionNeedsSync })}</PillBadge>
-                  )}
-                </span>
-                <Icon as={ChevronDown} size={16} className={expanded ? styles.chevronOpen : undefined} />
-              </button>
+        <aside className={styles.inspectorPane} aria-label={t('website:admin.homepage.inspectorTitle')}>
+          <div className={styles.sectionStrip} role="tablist" aria-label={t('website:admin.homepage.sectionsLabel')}>
+            {sections.map((section) => {
+              const active = section.id === activeSection?.id
+              const hasChanges = section.fields.some((f) => edits[f.key] !== undefined && edits[f.key] !== (savedValues?.[f.key] ?? ''))
+              const needsSync = !isMaster && section.fields.some((f) => ['missing', 'stale'].includes(data?.meta?.[f.key]?.status))
+              return (
+                <button
+                  key={section.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  className={cx(styles.sectionChip, active && styles.sectionChipActive)}
+                  onClick={() => setSelectedSection(section.id)}
+                >
+                  {t(`website:admin.homepage.sections.${section.id}`)}
+                  {hasChanges && <span className={styles.dotEdited} aria-hidden="true" />}
+                  {!hasChanges && needsSync && <span className={styles.dotWarn} aria-hidden="true" />}
+                </button>
+              )
+            })}
+          </div>
 
-              {expanded && (
-                <div className={styles.fields}>
-                  {section.id === 'euBanner' && data?.euBanner && <EuBannerSettings settings={data.euBanner} manage={manage} onNotice={onNotice} />}
-                  {section.fields.map((field) => {
-                    const status = data?.meta?.[field.key]?.status ?? 'default'
-                    const value = edits[field.key] ?? savedValues?.[field.key] ?? ''
-                    const masterValue = data?.master?.[field.key] ?? ''
-                    const FieldComponent = field.multiline ? TextareaField : TextField
-                    const hintParts = [!isMaster && masterValue ? `${t('website:admin.homepage.englishSource')}: “${masterValue}”` : null, field.hint].filter(Boolean)
-                    return (
-                      <div key={field.key} className={styles.fieldRow}>
-                        <div className={styles.fieldTop}>
-                          <span className={styles.fieldKey}>{field.label}</span>
-                          <PillBadge tone={STATUS_TONES[status] ?? 'neutral'}>{t(`website:admin.homepage.statuses.${status}`)}</PillBadge>
-                        </div>
-                        <FieldComponent
-                          name={`cms-${field.key}`}
-                          aria-label={field.label}
-                          value={value}
-                          rows={field.multiline ? 2 : undefined}
-                          disabled={!manage}
-                          hint={hintParts.join(' · ') || undefined}
-                          error={errorText.field(field.key, errors[field.key])}
-                          onChange={(event) => {
-                            const nextVal = event.target.value
-                            setEdits((prev) => ({ ...prev, [field.key]: nextVal }))
-                            if (errors[field.key]) setErrors((prev) => ({ ...prev, [field.key]: undefined }))
-                          }}
-                        />
-                      </div>
-                    )
-                  })}
+          {activeSection && (
+            <div className={styles.inspectorBody}>
+              <div className={styles.inspectorHead}>
+                <div>
+                  <h2 className={styles.inspectorTitle}>{t(`website:admin.homepage.sections.${activeSection.id}`)}</h2>
+                  <p className={styles.inspectorSub}>
+                    {t(isMaster ? 'website:admin.homepage.masterIntro' : 'website:admin.homepage.translationIntro')}
+                  </p>
+                </div>
+              </div>
+
+              {activeSection.backendNote && (
+                <div className={styles.backendNotice}>
+                  <Icon as={Database} size={14} className={styles.backendIcon} />
+                  <span>{t(`website:admin.homepage.backendNotes.${activeSection.backendNote}`)}</span>
                 </div>
               )}
-            </Panel>
-          )
-        })}
+
+              <div className={styles.fields}>
+                {activeSection.fields.map((field) => {
+                  const status = data?.meta?.[field.key]?.status ?? 'default'
+                  const value = draftValues[field.key] ?? ''
+                  const isFieldEdited = edits[field.key] !== undefined && edits[field.key] !== (savedValues?.[field.key] ?? '')
+                  const masterValue = data?.master?.[field.key] ?? ''
+                  const FieldComponent = field.multiline ? TextareaField : TextField
+                  return (
+                    <div key={field.key} className={styles.fieldCard}>
+                      <div className={styles.fieldTop}>
+                        <span className={styles.fieldLabel}>{field.label}</span>
+                        <span className={styles.fieldBadges}>
+                          {isFieldEdited && (
+                            <button type="button" className={styles.resetBtn} onClick={() => resetField(field.key)} title={t('website:admin.homepage.undoField')}>
+                              <Icon as={RotateCcw} size={12} />
+                            </button>
+                          )}
+                          <PillBadge tone={STATUS_TONES[status] ?? 'neutral'}>{t(`website:admin.homepage.statuses.${status}`)}</PillBadge>
+                        </span>
+                      </div>
+
+                      {!isMaster && masterValue && (
+                        <p className={styles.sourceQuote}>
+                          <strong>{t('website:admin.homepage.englishSource')}:</strong> {masterValue}
+                        </p>
+                      )}
+
+                      <FieldComponent
+                        name={`cms-${field.key}`}
+                        aria-label={field.label}
+                        value={value}
+                        rows={field.multiline ? 3 : undefined}
+                        disabled={!manage}
+                        error={errorText.field(field.key, errors[field.key])}
+                        onChange={(event) => {
+                          const nextVal = event.target.value
+                          setEdits((prev) => ({ ...prev, [field.key]: nextVal }))
+                          if (errors[field.key]) setErrors((prev) => ({ ...prev, [field.key]: undefined }))
+                        }}
+                      />
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+        </aside>
       </div>
     </form>
   )

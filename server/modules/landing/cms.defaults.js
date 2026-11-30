@@ -51,16 +51,15 @@ function loadLanguageDefaults(language) {
 const DEFAULTS = Object.fromEntries(BUNDLED.map((lang) => [lang, loadLanguageDefaults(lang)]))
 const DEFAULT_HASHES = Object.fromEntries(Object.entries(DEFAULTS.en).map(([key, value]) => [key, hashOf(value)]))
 
-/** Editable Homepage CMS sections shown in Admin › Website › Homepage. */
+/** Editable Homepage CMS sections shown in Admin › Website › Homepage (pure copy only; backend/template tokens stay automatic). */
 export const CMS_SECTIONS = [
   {
     id: 'hero',
     fields: [
-      { key: 'landing:hero.titleLead', label: 'Hero headline (first line)', multiline: false },
-      { key: 'landing:hero.titleWith', label: 'Hero headline (brand line)', multiline: false, hint: 'Keep <brand>{{brand}}</brand> intact.' },
+      { key: 'landing:hero.titleLead', label: 'Hero headline', multiline: false },
       { key: 'landing:hero.text', label: 'Hero intro paragraph', multiline: true },
       { key: 'landing:hero.start', label: 'Primary CTA button', multiline: false },
-      { key: 'landing:hero.what', label: 'Search job input placeholder', multiline: false },
+      { key: 'landing:hero.what', label: 'Search job placeholder', multiline: false },
       { key: 'landing:hero.where', label: 'Search location placeholder', multiline: false },
       { key: 'landing:hero.search', label: 'Search button label', multiline: false },
       { key: 'landing:hero.talentTitle', label: 'Top card quote', multiline: false },
@@ -80,16 +79,7 @@ export const CMS_SECTIONS = [
       { key: 'landing:nav.pricing', label: 'Pricing link', multiline: false },
       { key: 'landing:nav.faq', label: 'FAQ link', multiline: false },
       { key: 'landing:nav.contact', label: 'Contact link', multiline: false },
-      { key: 'landing:nav.more', label: '"More" menu (links that do not fit)', multiline: false },
       { key: 'landing:nav.signIn', label: 'Login button', multiline: false },
-    ],
-  },
-  {
-    id: 'euBanner',
-    fields: [
-      { key: 'landing:euBanner.text', label: 'EU banner text', multiline: false },
-      { key: 'landing:euBanner.link', label: 'EU banner link label', multiline: false },
-      { key: 'landing:euBanner.note', label: 'EU banner external-site note', multiline: false, hint: 'Keep {{brand}} intact.' },
     ],
   },
   {
@@ -98,10 +88,11 @@ export const CMS_SECTIONS = [
   },
   {
     id: 'categories',
+    backendNote: 'categories',
     fields: [
-      { key: 'landing:categories.titleLead', label: 'Categories heading', multiline: false },
-      { key: 'landing:categories.titleAccent', label: 'Categories heading accent', multiline: false },
-      { key: 'landing:categories.text', label: 'Categories intro', multiline: true },
+      { key: 'landing:categories.titleLead', label: 'Section heading', multiline: false },
+      { key: 'landing:categories.titleAccent', label: 'Heading accent', multiline: false },
+      { key: 'landing:categories.text', label: 'Section intro', multiline: true },
       { key: 'landing:categories.remote', label: 'Remote card description', multiline: true },
       { key: 'landing:categories.hybrid', label: 'Hybrid card description', multiline: true },
       { key: 'landing:categories.on_site', label: 'On-site card description', multiline: true },
@@ -112,19 +103,20 @@ export const CMS_SECTIONS = [
   },
   {
     id: 'sectors',
+    backendNote: 'sectors',
     fields: [
-      { key: 'landing:sectors.titleLead', label: 'Sectors heading', multiline: false },
-      { key: 'landing:sectors.titleAccent', label: 'Sectors heading accent', multiline: false },
-      { key: 'landing:sectors.text', label: 'Sectors intro', multiline: true },
+      { key: 'landing:sectors.titleLead', label: 'Section heading', multiline: false },
+      { key: 'landing:sectors.titleAccent', label: 'Heading accent', multiline: false },
+      { key: 'landing:sectors.text', label: 'Section intro', multiline: true },
       { key: 'landing:sectors.viewAll', label: 'View all jobs link', multiline: false },
     ],
   },
   {
     id: 'steps',
     fields: [
-      { key: 'landing:steps.titleLead', label: 'Steps heading', multiline: false },
-      { key: 'landing:steps.titleAccent', label: 'Steps heading accent', multiline: false },
-      { key: 'landing:steps.text', label: 'Steps intro', multiline: true },
+      { key: 'landing:steps.titleLead', label: 'Section heading', multiline: false },
+      { key: 'landing:steps.titleAccent', label: 'Heading accent', multiline: false },
+      { key: 'landing:steps.text', label: 'Section intro', multiline: true },
       { key: 'landing:steps.registerTitle', label: 'Step 1 title', multiline: false },
       { key: 'landing:steps.registerText', label: 'Step 1 description', multiline: true },
       { key: 'landing:steps.searchTitle', label: 'Step 2 title', multiline: false },
@@ -137,24 +129,25 @@ export const CMS_SECTIONS = [
   },
   {
     id: 'vacancies',
+    backendNote: 'vacancies',
     fields: [
-      { key: 'landing:vacancies.titleLead', label: 'Latest jobs heading', multiline: false },
-      { key: 'landing:vacancies.titleAccent', label: 'Latest jobs heading accent', multiline: false },
-      { key: 'landing:vacancies.text', label: 'Latest jobs intro', multiline: true },
+      { key: 'landing:vacancies.titleLead', label: 'Section heading', multiline: false },
+      { key: 'landing:vacancies.titleAccent', label: 'Heading accent', multiline: false },
+      { key: 'landing:vacancies.text', label: 'Section intro', multiline: true },
       { key: 'landing:vacancies.apply', label: 'Apply button label', multiline: false },
-      { key: 'landing:vacancies.empty', label: 'Empty state text', multiline: true },
       { key: 'landing:vacancies.all', label: 'See all jobs button', multiline: false },
     ],
   },
   {
     id: 'agency',
+    backendNote: 'agency',
     fields: [
       { key: 'landing:agencyJobs.titleLead', label: 'Agency jobs heading', multiline: false },
-      { key: 'landing:agencyJobs.titleAccent', label: 'Agency jobs heading accent', multiline: false },
+      { key: 'landing:agencyJobs.titleAccent', label: 'Agency jobs accent', multiline: false },
       { key: 'landing:agencyJobs.text', label: 'Agency jobs intro', multiline: true },
       { key: 'landing:agencyJobs.all', label: 'See all agency jobs button', multiline: false },
-      { key: 'landing:agencyBand.title', label: 'Agency band title', multiline: false },
-      { key: 'landing:agencyBand.text', label: 'Agency band description', multiline: true },
+      { key: 'landing:agencyBand.title', label: 'Agency banner title', multiline: false },
+      { key: 'landing:agencyBand.text', label: 'Agency banner description', multiline: true },
       { key: 'landing:agencyBand.learnMore', label: 'Learn more button', multiline: false },
       { key: 'landing:agencyBand.signUp', label: 'Agency sign-up link', multiline: false },
     ],
@@ -168,41 +161,45 @@ export const CMS_SECTIONS = [
   },
   {
     id: 'reviews',
+    backendNote: 'reviews',
     fields: [
-      { key: 'landing:reviews.titleLead', label: 'Testimonials heading', multiline: false },
-      { key: 'landing:reviews.titleAccent', label: 'Testimonials heading accent', multiline: false },
-      { key: 'landing:reviews.text', label: 'Testimonials intro', multiline: true },
+      { key: 'landing:reviews.titleLead', label: 'Section heading', multiline: false },
+      { key: 'landing:reviews.titleAccent', label: 'Heading accent', multiline: false },
+      { key: 'landing:reviews.text', label: 'Section intro', multiline: true },
     ],
   },
   {
     id: 'pricing',
+    backendNote: 'pricing',
     fields: [
-      { key: 'website:pricing.titleLead', label: 'Pricing heading', multiline: false },
-      { key: 'website:pricing.titleAccent', label: 'Pricing heading accent', multiline: false },
-      { key: 'website:pricing.text', label: 'Pricing intro', multiline: true },
+      { key: 'website:pricing.titleLead', label: 'Section heading', multiline: false },
+      { key: 'website:pricing.titleAccent', label: 'Heading accent', multiline: false },
+      { key: 'website:pricing.text', label: 'Section intro', multiline: true },
       { key: 'website:pricing.candidate', label: 'Job seekers tab', multiline: false },
       { key: 'website:pricing.recruiter', label: 'Recruiters tab', multiline: false },
       { key: 'website:pricing.agency', label: 'Agencies tab', multiline: false },
       { key: 'website:pricing.startFree', label: 'Free plan button', multiline: false },
       { key: 'website:pricing.startPaid', label: 'Paid plan button', multiline: false },
-      { key: 'landing:pricing.details', label: 'See full plan details button', multiline: false },
+      { key: 'landing:pricing.details', label: 'Plan details button', multiline: false },
     ],
   },
   {
     id: 'faq',
+    backendNote: 'faq',
     fields: [
-      { key: 'landing:faq.titleLead', label: 'FAQ heading', multiline: false },
-      { key: 'landing:faq.titleAccent', label: 'FAQ heading accent', multiline: false },
-      { key: 'landing:faq.text', label: 'FAQ intro', multiline: true },
+      { key: 'landing:faq.titleLead', label: 'Section heading', multiline: false },
+      { key: 'landing:faq.titleAccent', label: 'Heading accent', multiline: false },
+      { key: 'landing:faq.text', label: 'Section intro', multiline: true },
     ],
   },
   {
     id: 'blog',
+    backendNote: 'blog',
     fields: [
-      { key: 'landing:blog.titleLead', label: 'Blog heading', multiline: false },
-      { key: 'landing:blog.titleAccent', label: 'Blog heading accent', multiline: false },
-      { key: 'landing:blog.text', label: 'Blog intro', multiline: true },
-      { key: 'landing:blog.read', label: 'Keep reading button', multiline: false },
+      { key: 'landing:blog.titleLead', label: 'Section heading', multiline: false },
+      { key: 'landing:blog.titleAccent', label: 'Heading accent', multiline: false },
+      { key: 'landing:blog.text', label: 'Section intro', multiline: true },
+      { key: 'landing:blog.read', label: 'Read button label', multiline: false },
     ],
   },
   {
@@ -225,10 +222,10 @@ export const CMS_SECTIONS = [
   },
   {
     id: 'footer',
+    backendNote: 'footer',
     fields: [
       { key: 'landing:footer.blurb', label: 'Footer brand blurb', multiline: true },
       { key: 'landing:footer.signUp', label: 'Footer sign-up button', multiline: false },
-      { key: 'landing:footer.copyright', label: 'Copyright line', multiline: false, hint: 'Keep {{year}} and {{brand}} intact.' },
     ],
   },
 ]

@@ -33,7 +33,7 @@ const ease = 'power3.out'
  * Motion: the cards rise in once on scroll while their prices settle and the ticks draw themselves; the recommended
  * card catches a slow light sweep; switching role or period re-animates only what changed. Reduce motion: fades only.
  */
-export default function LandingPricing() {
+export default function LandingPricing({ animate = true }) {
   const { t, i18n } = useTranslation()
   const [role, setRole] = useState('candidate')
   const [interval, setInterval] = useState('month')
@@ -48,7 +48,7 @@ export default function LandingPricing() {
   // The cards' entrance: on first scroll into view, then straight away after a role switch.
   useGSAP(
     () => {
-      if (!plans) return
+      if (!plans || !animate) return
       const q = gsap.utils.selector(scope)
       const reduce = window.matchMedia(REDUCE).matches
       const move = reduce ? 0 : 1
@@ -86,7 +86,7 @@ export default function LandingPricing() {
   const firstInterval = useRef(true)
   useGSAP(
     () => {
-      if (firstInterval.current) {
+      if (firstInterval.current || !animate) {
         firstInterval.current = false
         return
       }
