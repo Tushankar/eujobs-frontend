@@ -133,6 +133,7 @@ export default function HomepageTab({ manage, onNotice }) {
   const errorText = useErrorText()
   const [language, setLanguage] = useState('en')
   const [selectedSection, setSelectedSection] = useState('hero')
+  const [scrollTick, setScrollTick] = useState(0)
   const [viewport, setViewport] = useState('desktop')
   const { data, isLoading, isFetching } = useGetAdminHomepageQuery(language)
   const { data: allCodes } = useGetLanguageCodesQuery()
@@ -204,10 +205,15 @@ export default function HomepageTab({ manage, onNotice }) {
     setErrors({})
   }
 
+  function selectFromInspector(id) {
+    setSelectedSection(id)
+    setScrollTick((n) => n + 1)
+  }
+
   function stepSection(delta) {
     if (!sections.length) return
     const next = sections[(activeIndex + delta + sections.length) % sections.length]
-    if (next) setSelectedSection(next.id)
+    if (next) selectFromInspector(next.id)
   }
 
   async function save(event) {

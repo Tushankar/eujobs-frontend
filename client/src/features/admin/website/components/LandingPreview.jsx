@@ -8,7 +8,7 @@ import styles from './LandingPreview.module.css'
  * Uses a real same-origin iframe (`/?cmsPreview=1`) so Desktop (1200px) and Mobile (390px) viewports
  * trigger genuine CSS media queries and responsive navigation at full height.
  */
-export default function LandingPreview({ language, draftValues, selectedSection, onSelectSection, viewport = 'desktop' }) {
+export default function LandingPreview({ language, draftValues, selectedSection, scrollTick, onSelectSection, viewport = 'desktop' }) {
   const { t } = useTranslation()
   const frameRef = useRef(null)
   const iframeRef = useRef(null)
@@ -50,7 +50,17 @@ export default function LandingPreview({ language, draftValues, selectedSection,
       }
     }
     window.addEventListener('message', onMessage)
-    return () => window.removeEventListener('message', onMessage)
+    useEffect(() => {
+    if (!scrollTick || !iframeRef.current?.contentDocument) return
+    const targetId = selectedSection === 'nav' ? 'hero' : selectedSection
+    const block = iframeRef.current.contentDocument.querySelector(`[data-cms-block="${targetId}"]`)
+    if (!block) return
+    const iframeTop = iframeRef.current.getBoundingClientRect().top + window.scrollY
+    const blockTop = block.getBoundingClientRect().top * scale
+    window.scrollTo({ top: Math.max(0, iframeTop + blockTop - 96), behavior: 'smooth' })
+  }, [scrollTick, selectedSection, scale])
+
+  return () => window.removeEventListener('message', onMessage)
   }, [onSelectSection, syncIframe])
 
   useLayoutEffect(() => {
@@ -63,8 +73,28 @@ export default function LandingPreview({ language, draftValues, selectedSection,
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(frame)
-    return () => observer.disconnect()
+    useEffect(() => {
+    if (!scrollTick || !iframeRef.current?.contentDocument) return
+    const targetId = selectedSection === 'nav' ? 'hero' : selectedSection
+    const block = iframeRef.current.contentDocument.querySelector(`[data-cms-block="${targetId}"]`)
+    if (!block) return
+    const iframeTop = iframeRef.current.getBoundingClientRect().top + window.scrollY
+    const blockTop = block.getBoundingClientRect().top * scale
+    window.scrollTo({ top: Math.max(0, iframeTop + blockTop - 96), behavior: 'smooth' })
+  }, [scrollTick, selectedSection, scale])
+
+  return () => observer.disconnect()
   }, [targetWidth])
+
+  useEffect(() => {
+    if (!scrollTick || !iframeRef.current?.contentDocument) return
+    const targetId = selectedSection === 'nav' ? 'hero' : selectedSection
+    const block = iframeRef.current.contentDocument.querySelector(`[data-cms-block="${targetId}"]`)
+    if (!block) return
+    const iframeTop = iframeRef.current.getBoundingClientRect().top + window.scrollY
+    const blockTop = block.getBoundingClientRect().top * scale
+    window.scrollTo({ top: Math.max(0, iframeTop + blockTop - 96), behavior: 'smooth' })
+  }, [scrollTick, selectedSection, scale])
 
   return (
     <div ref={frameRef} className={styles.viewport} data-cms-preview>

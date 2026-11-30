@@ -165,7 +165,7 @@ export default function LandingPage() {
     >
       {!cmsPreview && <StickyNav />}
       <main className={styles.column}>
-        <PreviewBlock enabled={cmsPreview} id="hero" label={labelOf('hero')} selected={selectedSection} onSelect={selectPreviewSection}>
+        <PreviewBlock enabled={cmsPreview} id="hero" label={labelOf('hero')} selected={selectedSection === 'nav' ? 'hero' : selectedSection} onSelect={selectPreviewSection}>
           <LandingHero siteCopy={data?.siteCopy} />
         </PreviewBlock>
         <PreviewBlock enabled={cmsPreview} id="trusted" label={labelOf('trusted')} selected={selectedSection} onSelect={selectPreviewSection}>
