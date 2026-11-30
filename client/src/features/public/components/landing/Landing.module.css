@@ -203,6 +203,7 @@
 }
 
 .nav {
+  position: relative;
   display: flex;
   max-width: 100%;
   padding: 5px;

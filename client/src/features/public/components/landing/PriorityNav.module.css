@@ -1,0 +1,63 @@
+/* 2026-11-30: the nav's "More" button and its menu (PriorityNav.jsx). */
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Kept in the row only to be measured while every item fits. */
+.measureOnly {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.chevron {
+  flex-shrink: 0;
+  opacity: 0.65;
+  transition: transform var(--transition);
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.panel {
+  position: fixed;
+  z-index: 80;
+  display: grid;
+  min-width: 180px;
+  max-width: 220px;
+  padding: 6px;
+  border: 1px solid light-dark(#e3e7ef, var(--border));
+  border-radius: 16px;
+  background: light-dark(#fff, var(--card));
+  box-shadow: 0 12px 32px rgba(19, 31, 53, 0.14);
+}
+
+.link {
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 18px;
+  color: light-dark(#2e333a, var(--foreground));
+  transition:
+    background-color var(--transition),
+    color var(--transition);
+}
+
+.link:hover,
+.link:focus-visible {
+  background: light-dark(#f2f5fa, var(--muted));
+  color: var(--primary);
+}
+
+.linkActive,
+.linkActive:hover {
+  background: var(--brand-gradient);
+  color: #fff;
+}

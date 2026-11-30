@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { UserRound } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -24,6 +25,7 @@ import PublicLanguagePicker from '../PublicLanguagePicker.jsx'
 import InlineSvg from './InlineSvg.jsx'
 import JobSearchForm from './JobSearchForm.jsx'
 import styles from './Landing.module.css'
+import { NavMore, usePriorityNav } from './PriorityNav.jsx'
 import { NAV, navItemOf } from './siteNav.js'
 import { useSite } from '@/app/site.js'
 
@@ -64,19 +66,30 @@ export function SiteHeader({ className = '' }) {
   const { t } = useTranslation()
   const { pathname } = useLocation()
   const current = pathname === '/' ? '/' : navItemOf(pathname)
+  // 2026-11-30: what does not fit beside the logo and buttons goes under "More".
+  const navWrap = useRef(null)
+  const navList = useRef(null)
+  const shown = usePriorityNav(navList, NAV.length, () => navWrap.current?.clientWidth ?? 0)
   return (
     <>
       <header className={`${styles.header} ${className}`} data-hero-header>
         <Link to="/" className={styles.brandLink} aria-label={t('landing:nav.home_aria', { brand: BRAND.name })}>
           <BrandLogo height={52} motion="intro" />
         </Link>
-        <nav className={styles.navWrap} aria-label={t('landing:nav.label')}>
-          <div className={styles.nav}>
-            {NAV.map(([to, key]) => (
-              <Link key={key} to={to} className={to === current ? `${styles.navItem} ${styles.navItemActive}` : styles.navItem} aria-current={to === current ? 'page' : undefined}>
+        <nav ref={navWrap} className={styles.navWrap} aria-label={t('landing:nav.label')}>
+          <div ref={navList} className={styles.nav}>
+            {NAV.slice(0, shown).map(([to, key]) => (
+              <Link
+                key={key}
+                to={to}
+                data-nav-item
+                className={to === current ? `${styles.navItem} ${styles.navItemActive}` : styles.navItem}
+                aria-current={to === current ? 'page' : undefined}
+              >
                 {t(`landing:nav.${key}`)}
               </Link>
             ))}
+            <NavMore items={NAV.slice(shown)} current={current} hidden={shown === NAV.length} className={styles.navItem} activeClassName={styles.navItemActive} />
           </div>
         </nav>
         <span className={styles.headerActions}>
