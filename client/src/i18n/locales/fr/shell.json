@@ -138,6 +138,8 @@
     "translating": "Traduction…"
   },
   "openNavigation": "Ouvrir la navigation",
+  "collapseNavigation": "Réduire la barre latérale",
+  "expandNavigation": "Développer la barre latérale",
   "breadcrumb": "Fil d’Ariane",
   "search": {
     "trigger": "Rechercher...",

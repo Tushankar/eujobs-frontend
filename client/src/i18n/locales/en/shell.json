@@ -138,6 +138,8 @@
     "translating": "Translating…"
   },
   "openNavigation": "Open navigation",
+  "collapseNavigation": "Collapse sidebar",
+  "expandNavigation": "Expand sidebar",
   "breadcrumb": "Breadcrumb",
   "search": {
     "trigger": "Search anything...",

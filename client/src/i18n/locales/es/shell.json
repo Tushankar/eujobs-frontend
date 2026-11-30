@@ -138,6 +138,8 @@
     "translating": "Traduciendo…"
   },
   "openNavigation": "Abrir la navegación",
+  "collapseNavigation": "Contraer barra lateral",
+  "expandNavigation": "Expandir barra lateral",
   "breadcrumb": "Ruta de navegación",
   "search": {
     "trigger": "Buscar...",

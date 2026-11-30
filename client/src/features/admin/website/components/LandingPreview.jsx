@@ -57,7 +57,7 @@ export default function LandingPreview({ language, draftValues, selectedSection,
     const frame = frameRef.current
     if (!frame) return undefined
     const measure = () => {
-      const avail = Math.max(260, frame.clientWidth - 32)
+      const avail = Math.max(240, frame.clientWidth - 40)
       setScale(Math.min(1, avail / targetWidth))
     }
     measure()
