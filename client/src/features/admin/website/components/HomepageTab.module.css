@@ -612,7 +612,7 @@
   color: var(--primary);
 }
 
-.cmsField > div {
+.cmsField > div:has(> input) {
   padding-inline: 18px;
   border-radius: var(--radius-full);
 }
