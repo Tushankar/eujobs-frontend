@@ -43,7 +43,7 @@ export default function StickyNav() {
   // leave, and the rest go under "More".
   const brand = useRef(null)
   const login = useRef(null)
-  const shown = usePriorityNav(track, NAV.length, () => {
+  const shown = usePriorityNav(track, NAV.map(([, key]) => t(`landing:nav.${key}`)), () => {
     const style = bar.current && getComputedStyle(bar.current)
     if (!style) return 0
     const chrome = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + 2 * (parseFloat(style.columnGap) || 0) + 2

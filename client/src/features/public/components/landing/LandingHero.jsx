@@ -69,7 +69,7 @@ export function SiteHeader({ className = '' }) {
   // 2026-11-30: what does not fit beside the logo and buttons goes under "More".
   const navWrap = useRef(null)
   const navList = useRef(null)
-  const shown = usePriorityNav(navList, NAV.length, () => navWrap.current?.clientWidth ?? 0)
+  const shown = usePriorityNav(navList, NAV.map(([, key]) => t(`landing:nav.${key}`)), () => navWrap.current?.clientWidth ?? 0)
   return (
     <>
       <header className={`${styles.header} ${className}`} data-hero-header>

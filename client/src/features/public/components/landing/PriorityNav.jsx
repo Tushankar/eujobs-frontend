@@ -9,22 +9,24 @@ import styles from './PriorityNav.module.css'
 
 /*
  * 2026-11-30: the public nav shows as many items as fit and puts the rest under "More" (longer languages such as
- * Lithuanian pushed the last items under the language button). Item widths are measured once per language with every
- * item shown, then each resize only redoes the sum. `listRef` holds the `[data-nav-item]` links and the
- * `[data-nav-more]` button; `space()` is the width the list may take, its own padding included.
+ * Lithuanian pushed the last items under the language button). Item widths are measured with every item shown whenever
+ * the words change (`labels`: a new language, or its translation arriving after the English fallback), then each
+ * resize only redoes the sum. `listRef` holds the `[data-nav-item]` links and the `[data-nav-more]` button;
+ * `space()` is the width the list may take, its own padding included.
  */
-export function usePriorityNav(listRef, count, space) {
-  const { i18n } = useTranslation()
+export function usePriorityNav(listRef, labels, space) {
+  const count = labels.length
+  const words = labels.join('|')
   const [visible, setVisible] = useState(count)
   const widths = useRef(null)
   const spaceRef = useRef(space)
   spaceRef.current = space
 
-  // A new language: show every item again so the next pass measures the new words.
+  // New words: show every item again so the next pass measures them.
   useLayoutEffect(() => {
     widths.current = null
     setVisible(count)
-  }, [count, i18n.language])
+  }, [count, words])
 
   useLayoutEffect(() => {
     const list = listRef.current
@@ -49,7 +51,7 @@ export function usePriorityNav(listRef, count, space) {
     fit()
     window.addEventListener('resize', fit)
     return () => window.removeEventListener('resize', fit)
-  }, [listRef, count, visible])
+  }, [listRef, count, words, visible])
 
   return visible
 }
