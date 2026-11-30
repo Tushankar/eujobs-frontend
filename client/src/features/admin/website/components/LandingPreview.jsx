@@ -67,7 +67,10 @@ export default function LandingPreview({ language, draftValues, selectedSection,
   }, [targetWidth])
 
   const scrollTargetRef = useRef({ selectedSection, scale })
-  scrollTargetRef.current = { selectedSection, scale }
+
+  useEffect(() => {
+    scrollTargetRef.current = { selectedSection, scale }
+  }, [selectedSection, scale])
 
   useEffect(() => {
     if (!scrollTick || !iframeRef.current?.contentDocument) return
