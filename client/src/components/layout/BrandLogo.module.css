@@ -2,7 +2,7 @@
   position: relative;
   display: block;
   flex-shrink: 0;
-  aspect-ratio: 593.06 / 191.77;
+  aspect-ratio: 593.06 / 153.49;
 }
 
 .logo svg {
@@ -43,7 +43,7 @@
     animation: logo-focus 1.6s var(--ease) both;
   }
 
-  .intro path {
+  .intro [data-part] {
     transform-box: fill-box;
     animation: logo-fade 0.9s var(--ease) both;
   }
@@ -63,12 +63,12 @@
     animation-delay: 0.25s;
   }
 
-  /* 3. The swoosh swings round the U into its orbit, opening from its tail. */
-  .intro [data-part='swoosh'] {
-    transform-origin: 77% 56%;
-    animation-name: logo-orbit;
-    animation-duration: 1.5s;
-    animation-delay: 0.4s;
+  /* 3. The stars light up one after another along their orbit round the U, from the lower tail over the top. */
+  .intro [data-part='star'] {
+    transform-origin: 50% 50%;
+    animation-name: logo-twinkle;
+    animation-duration: 0.7s;
+    animation-delay: calc(0.4s + var(--i) * 0.006s);
   }
 
   /* 4. The divider draws from its middle with a short glow, then JOBS rises letter by letter. */
@@ -85,29 +85,7 @@
     animation-delay: calc(0.8s + var(--i) * 0.09s);
   }
 
-  /* 5. The tagline's letters close in from wide tracking while its rules draw outwards. */
-  .intro [data-part='tagline'] {
-    animation-name: logo-track;
-    animation-duration: 1.3s;
-    animation-delay: calc(1.15s + var(--i) * 0.02s);
-  }
-
-  .intro [data-part='rule-l'],
-  .intro [data-part='rule-r'] {
-    animation-name: logo-draw-x;
-    animation-duration: 1.2s;
-    animation-delay: 1.35s;
-  }
-
-  .intro [data-part='rule-l'] {
-    transform-origin: 100% 50%;
-  }
-
-  .intro [data-part='rule-r'] {
-    transform-origin: 0 50%;
-  }
-
-  /* 6. One slow light sweep once it is built; the same sweep plays on hover. */
+  /* 5. One slow light sweep once it is built; the same sweep plays on hover. */
   .intro::after {
     animation: logo-shine 1.6s cubic-bezier(0.45, 0, 0.2, 1) 2.2s;
   }
@@ -153,19 +131,15 @@
   }
 }
 
-@keyframes logo-orbit {
+@keyframes logo-twinkle {
   from {
     opacity: 0;
-    clip-path: inset(0 100% 0 0);
-    transform: rotate(-75deg) scale(0.82);
+    transform: scale(0);
   }
 
-  35% {
+  55% {
     opacity: 1;
-  }
-
-  to {
-    clip-path: inset(-5% -5% -5% -5%);
+    transform: scale(1.7);
   }
 }
 
@@ -176,19 +150,6 @@
 
   60% {
     filter: drop-shadow(0 0 4px #0084ff);
-  }
-}
-
-@keyframes logo-draw-x {
-  from {
-    transform: scaleX(0);
-  }
-}
-
-@keyframes logo-track {
-  from {
-    opacity: 0;
-    transform: translateX(calc((var(--i) - 7.5) * 7px));
   }
 }
 

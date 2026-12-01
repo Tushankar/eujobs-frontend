@@ -108,7 +108,7 @@ export default function StickyNav() {
   return (
     <div ref={bar} className={styles.bar} role="navigation" aria-label={t('landing:nav.sticky')}>
       <Link ref={brand} to="/" className={styles.brand} aria-label={t('landing:nav.home_aria', { brand: BRAND.name })} onClick={toHero}>
-        <BrandLogo key={reveals} height={30} motion="intro" />
+        <BrandLogo key={reveals} height={24} motion="intro" />
       </Link>
       <div ref={track} className={styles.track}>
         <span ref={marker} className={styles.marker} aria-hidden="true" />

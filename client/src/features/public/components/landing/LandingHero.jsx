@@ -74,7 +74,7 @@ export function SiteHeader({ className = '' }) {
     <>
       <header className={`${styles.header} ${className}`} data-hero-header>
         <Link to="/" className={styles.brandLink} aria-label={t('landing:nav.home_aria', { brand: BRAND.name })}>
-          <BrandLogo height={52} motion="intro" />
+          <BrandLogo height={42} motion="intro" />
         </Link>
         <nav ref={navWrap} className={styles.navWrap} aria-label={t('landing:nav.label')}>
           <div ref={navList} className={styles.nav}>

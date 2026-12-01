@@ -139,7 +139,7 @@ ${paragraph(`${escapeHtml(layout.linkHint)}<br>${link(params.link)}`, `margin:12
   const header = band(
     NAVY,
     `<tr>
-<td align="left" valign="middle"><img src="${escapeHtml(`${config.clientOrigin}/email/logo-white.png`)}" width="150" alt="${BRAND} · ${TAGLINE}" style="display:block;width:150px;max-width:100%;height:auto;border:0;color:#FFFFFF;font-size:18px;font-weight:700"></td>
+<td align="left" valign="middle"><img src="${escapeHtml(`${config.clientOrigin}/email/logo-white.png`)}" width="150" alt="${BRAND}" style="display:block;width:150px;max-width:100%;height:auto;border:0;color:#FFFFFF;font-size:18px;font-weight:700"></td>
 <td align="right" valign="middle"><a href="${escapeHtml(config.clientOrigin)}" style="font-size:13px;font-weight:600;color:#FFFFFF;text-decoration:none;white-space:nowrap">${escapeHtml(layout.open)} &#8594;</a></td>
 </tr>`,
     '18px 24px',

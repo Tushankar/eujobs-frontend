@@ -185,7 +185,7 @@ export default function Sidebar({ workspace, open, collapsed = false, onClose })
       >
         <Link to={workspace.basePath} className={styles.brand} aria-label={t('shell:brandHome')} title={collapsed ? t('shell:brandHome') : undefined}>
           <span className={styles.brandFull}>
-            <BrandLogo height={45} motion="shine" />
+            <BrandLogo height={36} motion="shine" />
           </span>
           <img src={logoMark} alt="" className={styles.brandCompact} />
         </Link>

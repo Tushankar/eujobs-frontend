@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import PDFDocument from 'pdfkit'
 import QRCode from 'qrcode'
@@ -36,21 +37,24 @@ const COLOURS = {
   goldLight: '#F3DD94',
   link: '#0247C1',
   mark: '#EEF0F5',
+  star: '#F3E86C',
   qrBorder: '#C9CFD9',
 }
 const W = 1123
 const H = 794
 // The content box inside the border.
 const BOX = { x: 100, width: 923 }
-// The EU Jobs mark (client/src/assets/images/logo-mark-white.svg), 242.97 × 153.66.
-const MARK = [
-  'M31.08 64.11C30.08 50.8 46.34 39 53.22 38.93H127.22C126.02 77.63 49.97 49.98 31.08 64.11Z',
-  'M17 98.11C16 84.57 32.89 72.99 39.77 72.94H115.92C115.01 111.49 35.99 84.11 17 98.11Z',
-  'M0 128.17C0.467 125.352 1.44 122.642 2.87 120.17C8.87 109.78 21.06 107.7 23.34 107.35L119.49 106.96C119.746 109.7 119.277 112.459 118.13 114.96C115.89 119.64 111.67 121.72 106.79 124.13C102.558 126.208 98.037 127.637 93.38 128.37L11.38 128.2L0 128.17Z',
-  'M119.53 32.9C128.46 27.9 136.22 24.03 142.24 21.24C151 17.18 156.08 15.33 158.24 14.57C163.56 12.68 168.16 11.37 171.64 10.48C174.78 9.7 211.64 0.94 220.64 15.84C225.53 23.96 219.64 35.42 217.64 40.55C204.87 73.24 110.74 138.7 56.1 153.63C54.72 154.01 82.35 147.31 106.4 136.12C115.571 131.867 124.486 127.082 133.1 121.79C140.42 117.28 146.59 112.96 151.5 109.31C163.95 97.31 257.23 37.52 224.22 5.38C208.53 -10.96 146.45 13.23 119.53 32.9Z',
-  'M162.01 91.9C161.859 90.85 161.779 89.791 161.77 88.73C161.92 76.06 161.69 52.02 161.47 39.63L135.75 39.74C136.95 61.09 131.95 87.03 140.43 107.32C143.43 105.24 146.43 103.14 149.52 100.97C153.79 97.94 157.94 94.91 162.01 91.9Z',
-  'M242.97 39.74H233.81L218.19 60.07V93.02C217.958 95.139 217.374 97.204 216.46 99.13C211.52 109.41 197.23 112.35 185.39 112.36C180.427 112.342 175.595 110.767 171.574 107.857C167.554 104.947 164.548 100.849 162.98 96.14C159.51 98.88 155.82 101.62 151.87 104.34C148.53 106.63 145.23 108.74 141.98 110.7C143.993 114.637 146.593 118.244 149.69 121.4C158.15 130.33 172.85 134.58 191.15 134.64C225.62 136.09 243.93 111.2 242.93 79.93L242.97 39.74Z',
-]
+// The EU Jobs mark (server/assets/logo-mark.svg, a copy of client/src/assets/images/logo-mark-white.svg), 242.97 × 153.49:
+// the E and U as paths with their translate, the stars as polygons in gold.
+const MARK_SVG = readFileSync(asset('logo-mark.svg'), 'utf8')
+const MARK_WIDTH = 242.97
+const MARK_HEIGHT = 153.49
+const MARK = {
+  paths: [...MARK_SVG.matchAll(/<path d="([^"]+)" transform="translate\(([-\d.]+) ([-\d.]+)\)"/g)].map(([, d, x, y]) => ({ d, x: +x, y: +y })),
+  stars: [...MARK_SVG.matchAll(/<polygon points="([^"]+)"/g)]
+    .map(([, points]) => `M${points.trim().replace(/(\S+ \S+) /g, '$1 L')}Z`)
+    .join(''),
+}
 
 const round = (value) => Math.round(value * 10) / 10
 
@@ -160,9 +164,10 @@ function seal(doc, x, y) {
   doc.circle(75, 75, 45.5).lineWidth(0.8).stroke(COLOURS.goldDark)
   doc.circle(75, 75, 42).lineWidth(2.2).fillAndStroke(COLOURS.navy, gold)
   strokePath(doc, rosette(75, 75, 30, 4, 12, 4), '#FFFFFF', 0.5, 0.22)
-  const scale = 38 / 242.97
-  doc.save().translate(56, 50 + (38 - 153.66 * scale) / 2).scale(scale)
-  for (const path of MARK) doc.path(path).fill(COLOURS.mark)
+  const scale = 38 / MARK_WIDTH
+  doc.save().translate(56, 50 + (38 - MARK_HEIGHT * scale) / 2).scale(scale)
+  for (const { d, x, y } of MARK.paths) doc.save().translate(x, y).path(d).fill(COLOURS.mark).restore()
+  doc.path(MARK.stars).fill(COLOURS.star)
   doc.restore()
   doc.font('Display').fontSize(6.6).fillColor(COLOURS.goldLight).text('VERIFIED', 0, 104, { width: 150, align: 'center', characterSpacing: 1.6, lineBreak: false, baseline: 'alphabetic' })
   doc.restore()

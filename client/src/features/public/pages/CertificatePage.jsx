@@ -133,7 +133,7 @@ export default function CertificatePage() {
     <div className={styles.page}>
       <header className={styles.header}>
         <Link to="/" aria-label={t('shell:brandHome')}>
-          <BrandLogo height={36} />
+          <BrandLogo height={29} />
         </Link>
         <LanguagePicker />
       </header>

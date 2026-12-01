@@ -538,7 +538,7 @@ export function Footer({ total, contact }) {
       <Newsletter />
       <div className={styles.footerTop} data-reveal>
         <div className={styles.footerBrand}>
-          <BrandLogo height={44} />
+          <BrandLogo height={35} />
           <p className={styles.footerBlurb}>{t('landing:footer.blurb')}</p>
           {total != null && (
             <p className={styles.footerLive}>
