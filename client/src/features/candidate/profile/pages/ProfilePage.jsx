@@ -536,16 +536,7 @@ function ProfileView({ profile }) {
 
           <ProfileSummaryCard />
 
-          <Panel padding={24}>
-            <h2 className={styles.sectionTitle}>{t('profile:resume.title')}</h2>
-            <div className={styles.resumeFile}>
-              <Icon as={FileText} size={22} className={styles.resumeIcon} />
-              <span className={styles.resumeName}>{profile.liveCv ? profile.liveCv.originalName : t('profile:resume.none')}</span>
-            </div>
-            <Button as={Link} to="/candidate/cv-versions" variant="outline" fullWidth leftIcon={<Icon as={Upload} size={14} />}>
-              {t('profile:resume.update')}
-            </Button>
-          </Panel>
+          <ResumeCard cv={profile.liveCv} />
 
           <section className={styles.control}>
             <Icon as={ShieldCheck} size={22} className={styles.controlIcon} />
@@ -676,16 +667,7 @@ function ProfileSkeleton() {
             </div>
           </Panel>
           <ProfileSummaryCard />
-          <Panel padding={24}>
-            <h2 className={styles.sectionTitle}>{t('profile:resume.title')}</h2>
-            <div className={styles.resumeFile}>
-              <Icon as={FileText} size={22} className={styles.resumeIcon} />
-              <Skeleton width={140} />
-            </div>
-            <Button as={Link} to="/candidate/cv-versions" variant="outline" fullWidth leftIcon={<Icon as={Upload} size={14} />}>
-              {t('profile:resume.update')}
-            </Button>
-          </Panel>
+          <ResumeCard loading />
           <section className={styles.control}>
             <Icon as={ShieldCheck} size={22} className={styles.controlIcon} />
             <h2 className={styles.controlTitle}>{t('profile:control.title')}</h2>

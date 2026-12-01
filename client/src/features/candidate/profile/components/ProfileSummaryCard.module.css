@@ -1,7 +1,13 @@
 .card {
   display: flex;
   flex-direction: column;
+}
+
+.top {
+  display: flex;
+  flex-direction: column;
   gap: 12px;
+  padding: 20px 20px 18px;
 }
 
 .head {
@@ -18,7 +24,7 @@
   font-family: var(--font-display);
   font-size: 18px;
   font-weight: 700;
-  line-height: 27px;
+  line-height: 26px;
   letter-spacing: -0.25px;
   color: var(--foreground);
 }
@@ -29,33 +35,52 @@
   color: var(--muted-foreground);
 }
 
-/* What the summary covers: neutral hairline pills (SkillPills style). */
-.covers {
+/* "What it does": a full-width footer row that folds the points open below it. */
+.more {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 12px 20px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+  background: transparent;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--foreground);
+  cursor: pointer;
+  transition: background-color var(--transition);
 }
 
-.covers li {
-  padding: 4px 10px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-full);
-  background: var(--card);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 16px;
-  color: var(--foreground);
+.more:hover {
+  background: var(--muted);
+}
+
+.more[aria-expanded='true'] {
+  border-radius: 0;
+}
+
+.more svg {
+  transition: transform var(--transition);
+}
+
+.flipped {
+  transform: rotate(180deg);
 }
 
 .points {
   display: grid;
-  gap: 8px;
+  gap: 10px;
   margin: 0;
-  padding: 0;
+  padding: 4px 20px 18px;
   list-style: none;
+}
+
+.points[hidden] {
+  display: none;
 }
 
 .points li {
@@ -94,49 +119,11 @@
   color: var(--success-fg);
 }
 
-.more {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  align-self: flex-start;
-  margin-top: -4px;
-  padding: 2px 0;
-  border: 0;
-  background: none;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--foreground);
-  cursor: pointer;
-}
-
-.more:hover {
-  text-decoration: underline;
-}
-
-.more svg {
-  transition: transform var(--transition);
-}
-
-.flipped {
-  transform: rotate(180deg);
-}
-
-.details {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
-}
-
-.details[hidden] {
-  display: none;
-}
-
 /* Phones (owner 2026-11-16): 16 px side padding, so nested boxes do not stack wide gaps. */
 @media (max-width: 599px) {
-  .card {
+  .top,
+  .more,
+  .points {
     padding-right: 16px;
     padding-left: 16px;
   }
