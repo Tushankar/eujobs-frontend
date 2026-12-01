@@ -20,6 +20,11 @@
   stop-color: #7cbcff;
 }
 
+/* The gold stars keep their soft shadow (from the SVG) only on light grounds; on dark the gold stands out by itself. */
+:global(:root[data-theme='dark']) .logo [data-stars] {
+  filter: none;
+}
+
 /* A band of light, cut to the logo's shape; it rests off the left edge until an animation runs it across. */
 .intro::after,
 .shine::after {
