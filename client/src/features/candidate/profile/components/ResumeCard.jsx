@@ -50,7 +50,7 @@ export default function ResumeCard({ cv, loading = false }) {
             <Skeleton width={140} />
           ) : (
             <>
-              <span className={cv ? styles.name : styles.none}>{cv ? cv.originalName : t('resume.none')}</span>
+              <span className={cv ? styles.name : styles.none} title={cv?.originalName}>{cv ? cv.originalName : t('resume.none')}</span>
               {meta && <span className={styles.meta}>{meta}</span>}
             </>
           )}

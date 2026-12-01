@@ -58,8 +58,11 @@
   min-width: 0;
 }
 
+/* One line with an ellipsis (the sidebar is narrow); the full name is in the title tooltip. */
 .name {
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 14px;
   font-weight: 600;
   line-height: 20px;
