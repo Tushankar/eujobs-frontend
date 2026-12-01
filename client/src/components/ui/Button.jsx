@@ -4,7 +4,7 @@ import Icon from './Icon.jsx'
 import styles from './Button.module.css'
 
 /**
- * DS Button: primary | secondary | outline | ghost | danger, 40px min height, 12px / 600 label.
+ * DS Button: primary | secondary | outline | accent (blue outline) | ghost | danger, 40px min height, 12px / 600 label.
  * Renders a native <button> by default; pass `as={Link}` (react-router) for navigation.
  * A loading button is disabled and announces progress via aria-busy.
  */

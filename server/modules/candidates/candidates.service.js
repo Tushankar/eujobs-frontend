@@ -83,7 +83,7 @@ export async function profileDto(user, profile) {
   const fileIds = [profile.photo?.fileId, ...profile.certificates.map((certificate) => certificate.fileId)].filter(Boolean)
   const files = new Map((await File.find({ _id: { $in: fileIds } })).map((file) => [String(file._id), file]))
   const fileOf = (id) => (id ? files.get(String(id)) : undefined)
-  const liveCv = profile.liveCvVersionId ? await CvVersion.findById(profile.liveCvVersionId, 'number originalName') : null
+  const liveCv = profile.liveCvVersionId ? await CvVersion.findById(profile.liveCvVersionId, 'number originalName size createdAt') : null
   const { location, salaryMin, links } = profile
   return {
     fullName: user.fullName,
@@ -138,7 +138,7 @@ export async function profileDto(user, profile) {
         file: file ? { name: file.originalName, url: signedUrl(file, user._id) } : null,
       }
     }),
-    liveCv: liveCv ? { id: String(liveCv._id), number: liveCv.number, originalName: liveCv.originalName } : null,
+    liveCv: liveCv ? { id: String(liveCv._id), number: liveCv.number, originalName: liveCv.originalName, size: liveCv.size, createdAt: liveCv.createdAt } : null,
     completeness: await completenessOf(user, profile),
   }
 }

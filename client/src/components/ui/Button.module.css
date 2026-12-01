@@ -130,6 +130,21 @@
   opacity: 0.4;
 }
 
+/* Blue outlined pill (LinkedIn-style secondary action; profile AI card, owner 2026-12-01). */
+.accent {
+  border: 1.5px solid var(--primary);
+  background: transparent;
+  color: var(--primary);
+}
+
+.accent:hover {
+  background: var(--accent);
+}
+
+.accent:active {
+  background: var(--blue-light-100);
+}
+
 .danger {
   background: var(--destructive);
   color: var(--primary-foreground);
