@@ -75,8 +75,12 @@
   },
   "resume": {
     "title": "Your resume",
+    "subtitle": "Your live CV. It’s sent by default when you apply.",
     "none": "No resume uploaded yet",
-    "update": "Update resume"
+    "update": "Update resume",
+    "more": "More options for {{name}}",
+    "download": "Download",
+    "manage": "Manage versions"
   },
   "control": {
     "title": "Your story. Your control.",

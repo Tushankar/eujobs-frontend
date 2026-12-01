@@ -76,8 +76,12 @@
   },
   "resume": {
     "title": "Tu CV",
+    "subtitle": "Tu CV activo. Se envía por defecto cuando te postulas.",
     "none": "Aún no has subido ningún CV",
-    "update": "Actualizar CV"
+    "update": "Actualizar CV",
+    "more": "Más opciones para {{name}}",
+    "download": "Descargar",
+    "manage": "Gestionar versiones"
   },
   "control": {
     "title": "Tu historia. Tu control.",

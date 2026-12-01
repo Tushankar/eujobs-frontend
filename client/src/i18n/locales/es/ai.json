@@ -43,13 +43,6 @@
     "copyFailed": "Este navegador bloquea la copia. Selecciona el texto y cópialo manualmente.",
     "close": "Cerrar",
     "cardLead": "La IA escribe un resumen de ti listo para reclutadores, a partir de tu perfil y tu CV activo.",
-    "coversLabel": "Qué incluye el resumen",
-    "covers": {
-      "role": "Tu puesto",
-      "experience": "Experiencia",
-      "skills": "Habilidades clave",
-      "preferences": "Preferencias laborales"
-    },
     "points": {
       "facts": "De tres a cinco frases, solo con los datos que has añadido",
       "language": "Escrito en tu idioma",

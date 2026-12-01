@@ -399,28 +399,6 @@
   min-width: 0;
 }
 
-.resumeFile {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 20px 0;
-  padding: 16px;
-  border-radius: var(--radius-xl);
-  background: var(--muted);
-  color: var(--muted-foreground);
-}
-
-.resumeIcon {
-  flex-shrink: 0;
-  color: var(--primary);
-}
-
-.resumeName {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font-size: 12px;
-  line-height: 16px;
-}
 
 .control {
   padding: 24px;

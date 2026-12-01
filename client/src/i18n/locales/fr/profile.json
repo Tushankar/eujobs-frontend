@@ -76,8 +76,12 @@
   },
   "resume": {
     "title": "Votre CV",
+    "subtitle": "Votre CV actif. Il est envoyé par défaut quand vous postulez.",
     "none": "Aucun CV importé pour l’instant",
-    "update": "Mettre à jour le CV"
+    "update": "Mettre à jour le CV",
+    "more": "Plus d’options pour {{name}}",
+    "download": "Télécharger",
+    "manage": "Gérer les versions"
   },
   "control": {
     "title": "Votre histoire. Votre choix.",
