@@ -22,6 +22,7 @@
     "close": "Ocultar el aviso de la UE"
   },
   "hero": {
+    "follow": "Síguenos",
     "titleLead": "Encuentra el empleo de tus sueños",
     "titleWith": "Con <brand>{{brand}}</brand>",
     "searchLabel": "Buscar empleos",
@@ -148,7 +149,9 @@
     "social": "Redes sociales",
     "facebook": "Facebook",
     "linkedin": "LinkedIn",
-    "instagram": "Instagram"
+    "instagram": "Instagram",
+    "youtube": "YouTube",
+    "x": "X"
   },
   "loadError": "No hemos podido cargar los últimos empleos. Actualiza la página.",
   "reviews": {

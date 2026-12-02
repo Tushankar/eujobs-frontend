@@ -323,6 +323,12 @@
         "stale": "Needs sync",
         "missing": "Not translated"
       },
+      "social": {
+        "title": "Social links",
+        "hint": "Shown as icons under the hero buttons and in the footer; each opens in a new tab. Leave a link empty to hide its icon. Links start with https://",
+        "save": "Save social links",
+        "saved": "Social links saved."
+      },
       "euBanner": {
         "enabled": "Show the EU banner on public pages",
         "url": "Link",

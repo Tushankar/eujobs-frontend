@@ -22,6 +22,7 @@
     "close": "Hide the EU banner"
   },
   "hero": {
+    "follow": "Follow us",
     "titleLead": "Find a Dream Job",
     "titleWith": "With <brand>{{brand}}</brand>",
     "searchLabel": "Search jobs",
@@ -143,7 +144,9 @@
     "social": "Social media",
     "facebook": "Facebook",
     "linkedin": "LinkedIn",
-    "instagram": "Instagram"
+    "instagram": "Instagram",
+    "youtube": "YouTube",
+    "x": "X"
   },
   "loadError": "We could not load the latest jobs. Please refresh the page.",
   "reviews": {
