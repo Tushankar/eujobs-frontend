@@ -130,7 +130,6 @@ export default function CallView() {
             </p>
           </section>
         )}
-        {call.mediaError && <p className={styles.notice}>{t('interviews:call.mediaError')}</p>}
       </div>
 
       <div className={styles.body}>
@@ -166,7 +165,13 @@ export default function CallView() {
         {chatOpen && <CallChat />}
       </div>
 
-      {/* Beside the buttons, and announced again on each failed try, so Turn on camera never looks dead. */}
+      {/* Beside the buttons, and announced again on each failed try, so Unmute and Turn on camera never look dead. */}
+      {call.mediaError > 0 && (
+        <p key={`mic-${call.mediaError}`} className={styles.cameraNotice} role="alert" data-mic-unavailable>
+          <Icon as={MicOff} size={15} />
+          {t(call.mediaError > 1 ? 'interviews:call.micStillUnavailable' : 'interviews:call.micUnavailable')}
+        </p>
+      )}
       {call.cameraError > 0 && (
         <p key={call.cameraError} className={styles.cameraNotice} role="alert" data-camera-unavailable>
           <Icon as={VideoOff} size={15} />

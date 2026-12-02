@@ -67,7 +67,7 @@ export function useCall({ session, onState, onChat, onReplaced }) {
   const [local, setLocal] = useState(null)
   const [remote, setRemote] = useState(null)
   const [status, setStatus] = useState('waiting')
-  const [mediaError, setMediaError] = useState(false)
+  const [mediaError, setMediaError] = useState(0)
   const [cameraError, setCameraError] = useState(0)
   // What each side sends: `media` mine, `remoteMedia` the other's (shown as their picture and a muted mark).
   const [media, setMedia] = useState({ audio: true, video: false })
@@ -166,7 +166,7 @@ export function useCall({ session, onState, onChat, onReplaced }) {
         const microphone = media.getAudioTracks().length > 0
         if (!microphone) {
           media.addTrack(silentAudioTrack())
-          setMediaError(true)
+          setMediaError(1)
         }
         mediaRef.current = { audio: microphone, video: camera }
         setMedia(mediaRef.current)
@@ -220,7 +220,7 @@ export function useCall({ session, onState, onChat, onReplaced }) {
             })
         openSocket(session.ticket)
       })
-      .catch(() => setMediaError(true))
+      .catch(() => setMediaError(1))
 
     return () => {
       closed = true
@@ -238,7 +238,7 @@ export function useCall({ session, onState, onChat, onReplaced }) {
       setStatus('waiting')
       setPeerLeft(false)
       setCameraError(0)
-      setMediaError(false)
+      setMediaError(0)
       setRemoteMedia({ audio: true, video: true })
     }
   }, [session, newPeer, stopRecorder])
@@ -322,16 +322,44 @@ export function useCall({ session, onState, onChat, onReplaced }) {
     shareMedia({ ...mediaRef.current, video: true })
   }, [shareMedia])
 
+  /*
+   * Unmute without a working microphone (blocked, busy, unplugged when the call started): asks for it again; a real
+   * microphone replaces the silent track on the same sender, so the other side starts hearing this person.
+   */
+  const startMic = useCallback(async () => {
+    let track
+    try {
+      ;[track] = (await navigator.mediaDevices.getUserMedia({ audio: true })).getAudioTracks()
+    } catch {
+      setMediaError((tries) => tries + 1)
+      return
+    }
+    if (!stream.current) return track.stop()
+    const silent = stream.current.getAudioTracks()[0]
+    if (silent) stream.current.removeTrack(silent)
+    stream.current.addTrack(track)
+    await pc.current
+      ?.getSenders()
+      .find((sender) => sender.track === silent || sender.track?.kind === 'audio')
+      ?.replaceTrack(track)
+      .catch(() => {})
+    silent?.stop()
+    setMediaError(0)
+    setLocal(new MediaStream(stream.current.getTracks()))
+    shareMedia({ ...mediaRef.current, audio: true })
+  }, [shareMedia])
+
   const toggle = useCallback(
     (kind) => {
       if (!stream.current) return
       const [track] = kind === 'audio' ? stream.current.getAudioTracks() : stream.current.getVideoTracks()
       if (kind === 'video' && (!track || track.blank)) return startCamera()
-      if (!track || track.silent) return
+      if (kind === 'audio' && (!track || track.silent)) return startMic()
+      if (!track) return
       track.enabled = !track.enabled
       shareMedia({ ...mediaRef.current, [kind]: track.enabled })
     },
-    [shareMedia, startCamera],
+    [shareMedia, startCamera, startMic],
   )
 
   return { local, remote, status, media, remoteMedia, speaking, peerLeft, mediaError, cameraError, startRecorder, stopRecorder, toggle, signal }
