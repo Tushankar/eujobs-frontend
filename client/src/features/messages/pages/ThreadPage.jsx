@@ -142,6 +142,7 @@ export default function ThreadPage() {
     return () => observer.disconnect()
   }, [loaded])
 
+  // Owner 2026-12-02: no Back link above the thread (the sidebar's Messages goes to the inbox); only a missing thread keeps it.
   const back = (
     <Link to={inboxPath} className={styles.back}>
       <Icon as={ArrowLeft} size={14} strokeWidth={2} />
@@ -157,19 +158,13 @@ export default function ThreadPage() {
     )
   }
   if (isLoading) {
-    return (
-      <>
-        {back}
-        <ThreadSkeleton />
-      </>
-    )
+    return <ThreadSkeleton />
   }
-  if (!data) return back
+  if (!data) return null
   const sidePanel = wide && data.context
 
   return (
     <>
-      {back}
       <div className={styles.layout}>
         <Panel padding={0} className={styles.thread}>
           <header className={cx(styles.header, styles.headerRow)}>

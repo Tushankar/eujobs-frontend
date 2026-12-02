@@ -81,6 +81,15 @@ export default {
     await rec.checkOverflow()
     ctx.assertClean(rec.issues, 'recruiter reply suggestions')
 
+    // The candidate's panel (company + their application) on desktop; none on the phone. No Back link above the thread.
+    await page.goto(`${ctx.webUrl}/candidate/messages/${thread}`, { waitUntil: 'networkidle0' })
+    const candidateSide = await page.evaluate(() => ({ panel: document.querySelector('[data-thread-context]')?.innerText ?? null, back: [...document.querySelectorAll('main a')].some((a) => /back to messages/i.test(a.innerText)) }))
+    console.log('candidate side', JSON.stringify(candidateSide))
+    if (phone) ctx.check(candidateSide.panel === null, 'phone: no candidate panel')
+    else ctx.check(candidateSide.panel?.includes(sarahJob.title) && /Your application/.test(candidateSide.panel), 'desktop: candidate panel with the company and the application')
+    ctx.check(!candidateSide.back, 'no Back link above the thread')
+    await ctx.screenshot(page, '5-candidate-panel')
+
     const freeHandle = await ctx.newPage()
     await signInWithForm(freeHandle.page, ctx.webUrl, '/sign-in', free.email, TEST_PASSWORD)
     await freeHandle.page.goto(`${ctx.webUrl}/candidate/messages/${freeThread}`, { waitUntil: 'networkidle0' })

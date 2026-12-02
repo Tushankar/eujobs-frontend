@@ -326,7 +326,8 @@ export default {
     for (const [token, label] of [[pair.sarah, 'Sarah'], [pair.emma, 'Emma']]) {
       const { items } = await notificationsOf(token)
       const ready = items.filter((item) => item.type === 'interview_notes_ready')
-      ctx.check(ready.length === 1 && ready[0].params.updated === true, `${label}: one "AI notes updated" notice`)
+      // Grouped while unread; someone who already read "ready" gets a new "updated" notice after the next part.
+      ctx.check(ready.length <= 2 && ready[0].params.updated === true, `${label}: the newest notice says the notes were updated`)
     }
     ctx.check((await mailTo(EMMA(), 'interview_notes')).length >= 1, 'Emma got the summary by email')
     // One email per person after the call: with notes coming, no separate "finished" email (the bell still says it).

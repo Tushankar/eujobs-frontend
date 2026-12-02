@@ -1,11 +1,12 @@
-/* The column beside the thread; as tall as the thread, scrolls on its own when the cards do not fit. */
+/* The column beside the thread, pinned while the page scrolls (.sticky-side, owner 2026-12-02: no empty space beside
+   the chat); never taller than the window, so its cards scroll inside it when they do not fit. */
 .root {
   display: flex;
   flex-direction: column;
   gap: 12px;
   width: 320px;
   flex: none;
-  min-height: 0;
+  max-height: calc(100dvh - var(--header-height) - 48px);
   overflow-y: auto;
   overscroll-behavior: contain;
 }

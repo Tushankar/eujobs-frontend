@@ -48,7 +48,7 @@ function CandidateContext({ context }) {
   const { company, applications } = context
   const facts = company ? [company.industry, company.size && t(`enums:companySize.${company.size}`)].filter(Boolean).join(' · ') : ''
   return (
-    <aside className={styles.root} aria-label={t('messages:context.companyLabel')} data-thread-context>
+    <aside className={`${styles.root} sticky-side`} aria-label={t('messages:context.companyLabel')} data-thread-context>
       {company && (
         <section className={styles.card}>
           <div className={styles.person}>
@@ -89,7 +89,7 @@ function RecruiterContext({ context, activeApplications, closed }) {
   const { candidate, applications } = context
   const extraSkills = (candidate?.skills.length ?? 0) - SKILLS_SHOWN
   return (
-    <aside className={styles.root} aria-label={t('messages:context.label')} data-thread-context>
+    <aside className={`${styles.root} sticky-side`} aria-label={t('messages:context.label')} data-thread-context>
       {candidate && (
         <section className={styles.card}>
           <div className={styles.person}>
