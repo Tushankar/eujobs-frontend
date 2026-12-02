@@ -140,6 +140,22 @@ async function tellMissed(interview, payload) {
   }
 }
 
+/**
+ * 2026-12-02 (owner): after a call both took part in, both are told what happens next, once: the recruiter to record
+ * the outcome, the candidate that the company will tell them the next step. Sent when both left and nobody came back
+ * within a short grace, or at the end of the join window at the latest.
+ */
+async function tellFinished(interview, now = new Date()) {
+  if (!interview || interview.status !== 'confirmed' || interview.mode !== 'video' || !interview.joined?.recruiter || !interview.joined?.candidate) return
+  const claimed = await Interview.updateOne({ _id: interview._id, finishedNotifiedAt: null }, { $set: { finishedNotifiedAt: now } })
+  if (!claimed.modifiedCount) return
+  const { candidate, recruiter, company, job } = await partiesOf(interview)
+  for (const person of [candidate, recruiter].filter(Boolean)) {
+    await notify(person, 'interview_finished', { params: { company, job, candidate: candidate?.fullName ?? '', startAt: interview.startAt }, target: { kind: 'interview', id: interview._id } })
+    await sendInterviewEmail('interview_finished', person, { interview, company, job, candidateName: candidate?.fullName, finished: true, link: itemLink(person.role, 'interviews', interview._id) })
+  }
+}
+
 /* ---------- signaling ---------- */
 
 /** interviewId → { recruiter, candidate } open sockets; one per side (a new one replaces the old). */
@@ -187,7 +203,11 @@ function connect(socket, { interviewId, side }) {
     if (room[side] !== socket) return
     delete room[side]
     send(room[otherSide], { type: 'peer-left' })
-    if (!room.recruiter && !room.candidate) rooms.delete(interviewId)
+    if (!room.recruiter && !room.candidate) {
+      rooms.delete(interviewId)
+      // Both have left: unless someone comes back within the grace, the call counts as finished.
+      scheduleTask({ type: 'interview.finished', key: `interview.finished:${interviewId}`, dueAt: new Date(Date.now() + L.finishedGraceMs), payload: { interviewId } }).catch(() => {})
+    }
   })
 }
 
@@ -314,6 +334,13 @@ taskHandlers['interview.close'] = async (payload, task, now) => {
   const interview = await Interview.findById(payload.interviewId)
   if (interview?.recording.status === 'recording') await stop(interview, 'system', now)
   await tellMissed(interview, payload)
+  if (interview?.sequence === payload.sequence) await tellFinished(interview, now)
+}
+
+taskHandlers['interview.finished'] = async (payload, task, now) => {
+  // Someone is back in the call: not finished yet (their next leave schedules it again).
+  if (rooms.get(payload.interviewId)) return
+  await tellFinished(await Interview.findById(payload.interviewId), now)
 }
 
 /** P11d-Q5: transcribe, summarise in the recruiter's language, delete the audio, tell the recruiter. */

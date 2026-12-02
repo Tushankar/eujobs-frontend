@@ -22,6 +22,7 @@ const TOAST_TYPES = new Set([
   'interview_starting',
   'interview_waiting',
   'interview_missed',
+  'interview_finished',
   'document_requested',
   'document_answered',
   'documents_received',

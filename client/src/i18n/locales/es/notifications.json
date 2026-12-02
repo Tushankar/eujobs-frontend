@@ -149,6 +149,10 @@
       "recruiter_you": "No te uniste a la entrevista con {{candidate}} para {{job}}",
       "recruiter_them": "{{candidate}} no se unió a la entrevista para {{job}}",
       "both": "Nadie se unió a la entrevista para {{job}}"
+    },
+    "interview_finished": {
+      "recruiter": "Entrevista con {{candidate}} terminada: registra el resultado",
+      "candidate": "Gracias por tu entrevista con {{company}}: te indicarán el siguiente paso"
     }
   },
   "settings": {

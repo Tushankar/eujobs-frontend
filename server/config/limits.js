@@ -169,6 +169,8 @@ export const LIMITS = {
     reminderHours: [24, 1, 0],
     // "is waiting for you in the call" goes out again to the same person only after this long
     waitingRenotifyMs: 10 * MINUTE,
+    // both left the call and nobody came back this long → "interview finished" (record the outcome / next step)
+    finishedGraceMs: 2 * MINUTE,
     ticketTtlMs: 2 * MINUTE,
     connectTimeoutMs: 20_000,
     chunkMaxBytes: 2 * MB,

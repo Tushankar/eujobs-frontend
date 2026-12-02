@@ -63,6 +63,7 @@ export const EMAIL_TYPES = {
   interview_starting: 'non_critical',
   interview_waiting: 'non_critical',
   interview_missed: 'non_critical',
+  interview_finished: 'non_critical',
   document_request: 'decision',
   documents_received: 'non_critical',
   // 2026-11-13: the newsletter's double opt-in (EU), sent to an address that may have no account
@@ -92,6 +93,7 @@ export const EMAIL_CATEGORY = {
   interview_starting: 'interviews',
   interview_waiting: 'interviews',
   interview_missed: 'interviews',
+  interview_finished: 'interviews',
   documents_received: 'interviews',
   agency_update: 'agency_updates',
 }
@@ -145,6 +147,7 @@ export const NOTIFICATION_TYPES = {
   interview_starting: { sections: { candidate: 'applications', recruiter: 'applications' } },
   interview_waiting: { sections: { candidate: 'applications', recruiter: 'applications' } },
   interview_missed: { sections: { candidate: 'applications', recruiter: 'applications' } },
+  interview_finished: { sections: { candidate: 'applications', recruiter: 'applications' } },
   document_requested: { sections: { candidate: 'applications' } },
   document_answered: { sections: { recruiter: 'applications' } },
   documents_received: { sections: { recruiter: 'applications' } },
@@ -403,7 +406,7 @@ export const ENUMS = {
   reviewStatus: ['pending', 'approved', 'rejected'],
   blogStatus: ['draft', 'published'],
   subscriberStatus: ['pending', 'confirmed', 'unsubscribed'],
-  taskType: ['email.message', 'email.stage', 'email.new-applications', 'alerts.instant', 'matching.recompute', 'interview.reminder', 'interview.expire', 'interview.close', 'interview.notes', 'newsletter.send'],
+  taskType: ['email.message', 'email.stage', 'email.new-applications', 'alerts.instant', 'matching.recompute', 'interview.reminder', 'interview.expire', 'interview.close', 'interview.finished', 'interview.notes', 'newsletter.send'],
   permission: PERMISSIONS.map((permission) => permission.id),
   permissionGroup: ['people', 'roles', 'recruitment', 'finance', 'governance'],
 }

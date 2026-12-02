@@ -61,6 +61,7 @@ export const NOTIFICATION_ICONS = {
   interview_starting: Video,
   interview_waiting: Video,
   interview_missed: CalendarClock,
+  interview_finished: CalendarClock,
   document_requested: FileText,
   document_answered: FileText,
   documents_received: FileText,
@@ -142,6 +143,7 @@ export function useNotificationText() {
       // 2026-12-02: the call is starting, the other side is waiting in it, or someone never joined (said from the reader's side).
       case 'interview_starting':
       case 'interview_waiting':
+      case 'interview_finished':
         return t(`notifications:types.${type}.${isHiring(me?.role) ? 'recruiter' : 'candidate'}`, values)
       case 'interview_missed': {
         const side = isHiring(me?.role) ? 'recruiter' : 'candidate'

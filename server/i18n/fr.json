@@ -513,6 +513,16 @@
       ],
       "action": "Ouvrir l’entretien"
     },
+    "interview_finished": {
+      "subject": "Entretien terminé : {{job}}",
+      "heading": "L’entretien est terminé",
+      "body": [
+        "Bonjour {{name}},",
+        "{{finishedLine}}",
+        "{{when}}"
+      ],
+      "action": "Ouvrir l’entretien"
+    },
     "document_request": {
       "subject": "{{company}} vous demande des documents",
       "heading": "Documents demandés",
@@ -885,6 +895,10 @@
       "next": {
         "recruiter": "Vous pouvez enregistrer le résultat (par exemple Absent) ou proposer de nouveaux horaires depuis la carte de l’entretien.",
         "candidate": "Si vous souhaitez toujours cet entretien, demandez de nouveaux horaires à l’entreprise depuis la carte de l’entretien."
+      },
+      "finished": {
+        "recruiter": "Votre entretien avec {{other}} est terminé. Enregistrez le résultat sur la carte de l’entretien : offre, autre tour, non retenu ou absent.",
+        "candidate": "Merci pour votre entretien avec {{other}}. L’entreprise vous indiquera la prochaine étape dans Messages."
       }
     },
     "documentKind": {

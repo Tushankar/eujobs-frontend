@@ -149,6 +149,10 @@
       "recruiter_you": "Vous avez manqué l’entretien avec {{candidate}} pour {{job}}",
       "recruiter_them": "{{candidate}} n’a pas rejoint l’entretien pour {{job}}",
       "both": "Personne n’a rejoint l’entretien pour {{job}}"
+    },
+    "interview_finished": {
+      "recruiter": "Entretien avec {{candidate}} terminé : enregistrez le résultat",
+      "candidate": "Merci pour votre entretien avec {{company}} : l’entreprise vous indiquera la suite"
     }
   },
   "settings": {

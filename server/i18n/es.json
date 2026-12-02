@@ -513,6 +513,16 @@
       ],
       "action": "Abrir la entrevista"
     },
+    "interview_finished": {
+      "subject": "Entrevista terminada: {{job}}",
+      "heading": "La entrevista ha terminado",
+      "body": [
+        "Hola, {{name}}:",
+        "{{finishedLine}}",
+        "{{when}}"
+      ],
+      "action": "Abrir la entrevista"
+    },
     "document_request": {
       "subject": "{{company}} te ha solicitado documentos",
       "heading": "Documentos solicitados",
@@ -885,6 +895,10 @@
       "next": {
         "recruiter": "Puedes registrar el resultado (por ejemplo, No asistió) u ofrecer nuevos horarios en la tarjeta de la entrevista.",
         "candidate": "Si todavía quieres esta entrevista, pide nuevos horarios a la empresa desde la tarjeta de la entrevista."
+      },
+      "finished": {
+        "recruiter": "Tu entrevista con {{other}} ha terminado. Registra el resultado en la tarjeta de la entrevista: oferta, otra ronda, no seleccionado o no asistió.",
+        "candidate": "Gracias por tu entrevista con {{other}}. La empresa te indicará el siguiente paso en Mensajes."
       }
     },
     "documentKind": {

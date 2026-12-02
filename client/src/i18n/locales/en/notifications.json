@@ -142,6 +142,10 @@
       "recruiter_you": "You missed the interview with {{candidate}} for {{job}}",
       "recruiter_them": "{{candidate}} did not join the interview for {{job}}",
       "both": "Nobody joined the interview for {{job}}"
+    },
+    "interview_finished": {
+      "recruiter": "Interview with {{candidate}} finished: record the outcome",
+      "candidate": "Thanks for interviewing with {{company}}: they will tell you the next step"
     }
   },
   "settings": {

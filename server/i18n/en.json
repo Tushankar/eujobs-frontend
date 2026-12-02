@@ -513,6 +513,16 @@
       ],
       "action": "Open the interview"
     },
+    "interview_finished": {
+      "subject": "Interview finished: {{job}}",
+      "heading": "The interview has finished",
+      "body": [
+        "Hi {{name}},",
+        "{{finishedLine}}",
+        "{{when}}"
+      ],
+      "action": "Open the interview"
+    },
     "document_request": {
       "subject": "{{company}} requested documents",
       "heading": "Documents requested",
@@ -885,6 +895,10 @@
       "next": {
         "recruiter": "You can record the outcome (for example Didn’t attend) or offer new times on the interview card.",
         "candidate": "If you still want this interview, ask the company for new times from the interview card."
+      },
+      "finished": {
+        "recruiter": "Your interview with {{other}} has finished. Record the outcome on the interview card: offer, another round, not selected or didn’t attend.",
+        "candidate": "Thank you for your interview with {{other}}. The company will tell you the next step in Messages."
       }
     },
     "documentKind": {
