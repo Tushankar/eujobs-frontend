@@ -10,9 +10,10 @@ import styles from './MessageForm.module.css'
  * promise; a failure maps the server's field errors. Used by the thread composer and the start dialog (`formId`).
  * `draft` ({ text }, a new object each time) replaces the body and focuses it: a picked suggested reply.
  * `onPendingChange(sending)` (2026-11-24) lets a dialog's own `form=` submit button show the spinner.
- * `tools` (2026-12-02) sits left of Send, e.g. Draft with AI; `hideLabel` keeps the label for screen readers only.
+ * `compact` (2026-12-02, the thread composer): two rows, the label for screen readers only and the count beside Send;
+ * `tools` sits left of Send (Draft with AI).
  */
-export default function MessageForm({ initialBody = '', submitLabel, onSubmit, resetOnSuccess = false, formId, rows = 3, autoFocus = false, draft, placeholder, onPendingChange, tools, hideLabel = false }) {
+export default function MessageForm({ initialBody = '', submitLabel, onSubmit, resetOnSuccess = false, formId, rows, autoFocus = false, draft, placeholder, onPendingChange, tools, compact = false }) {
   const { t } = useTranslation()
   const errorText = useErrorText()
   const { data: config } = useGetConfigQuery()
@@ -21,6 +22,7 @@ export default function MessageForm({ initialBody = '', submitLabel, onSubmit, r
   const generatedId = useId()
   const id = formId ?? generatedId
   const field = useRef(null)
+  const count = max ? t('messages:form.count', { count: values.body.length, max }) : null
 
   useEffect(() => {
     if (!draft) return
@@ -42,16 +44,16 @@ export default function MessageForm({ initialBody = '', submitLabel, onSubmit, r
   return (
     <form id={id} className={styles.form} onSubmit={handleSubmit} noValidate>
       <TextareaField
-        className={rows < 3 ? styles.compact : undefined}
+        className={compact ? styles.compact : undefined}
         label={t('messages:form.label')}
-        hideLabel={hideLabel}
+        hideLabel={compact}
         name="body"
         ref={field}
-        rows={rows}
+        rows={rows ?? (compact ? 2 : 3)}
         placeholder={placeholder}
         data-autofocus={autoFocus || undefined}
         value={values.body}
-        hint={max ? t('messages:form.count', { count: values.body.length, max }) : undefined}
+        hint={max && !compact ? count : undefined}
         error={errorText.field('body', errors.body)}
         onChange={(event) => set('body', event.target.value)}
       />
@@ -63,6 +65,7 @@ export default function MessageForm({ initialBody = '', submitLabel, onSubmit, r
       {!formId && (
         <div className={styles.actions}>
           {tools}
+          {compact && count && <span className={styles.count}>{count}</span>}
           <Button type="submit" loading={submitting} className={styles.send}>
             {submitLabel}
           </Button>

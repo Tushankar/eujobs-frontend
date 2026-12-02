@@ -4,6 +4,10 @@
   gap: 12px;
 }
 
+.form:has(.compact) {
+  gap: 10px;
+}
+
 .failure {
   font-size: 13px;
   line-height: 18px;
@@ -17,8 +21,21 @@
   gap: 8px;
 }
 
+.count {
+  margin-left: auto;
+  align-self: center;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
 .send {
   margin-left: auto;
+}
+
+.count + .send {
+  margin-left: 0;
 }
 
 /* A short composer (the thread) drops the field's 96px floor so `rows` decides; it still grows by drag. */

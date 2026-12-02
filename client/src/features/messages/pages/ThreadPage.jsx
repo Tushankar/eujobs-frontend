@@ -20,7 +20,7 @@ import MessageForm from '../components/MessageForm.jsx'
 import ReplySuggestions from '../components/ReplySuggestions.jsx'
 import styles from './ThreadPage.module.css'
 
-// How close (px) the end of the messages must be to the bottom of the window for a new message to scroll to it.
+// How close (px) the end of the messages must be to the bottom of the list for a new message to scroll to it.
 const NEAR_END_PX = 120
 
 // The loading thread's bubbles: whose side, width and lines.
@@ -45,7 +45,7 @@ function ThreadSkeleton() {
             </span>
           </span>
         </header>
-        <div className={styles.messages}>
+        <div className={cx(styles.scroll, styles.messages)}>
           {BUBBLES.map(([mine, width, lines], index) => (
             <div key={index} className={cx(styles.message, mine && styles.mine)}>
               <Skeleton shape="block" width={width} height={20 + lines * 21} />
@@ -75,7 +75,7 @@ export default function ThreadPage() {
   const { data, error, isLoading } = useThread(conversationId)
   const [markRead] = useMarkReadMutation()
   const [send] = useSendMessageMutation()
-  const end = useRef(null)
+  const scroller = useRef(null)
   // A picked suggested reply, handed to the composer.
   const [draft, setDraft] = useState(null)
   const inboxPath = `/${me.role}/messages`
@@ -93,31 +93,44 @@ export default function ThreadPage() {
   }, [unread, conversationId, markRead])
 
   /*
-   * 2026-11-24: every poll with a new message used to scroll the window to the end, pulling away someone reading older
-   * messages. Now: the first load (or a new ?card) goes to the end or the card; later only the reader's own send, or
-   * a new message while they are already near the end, scrolls. The window is what scrolls (the thread grows the page).
+   * 2026-11-24: every poll with a new message used to scroll to the end, pulling away someone reading older messages.
+   * Now: the first load (or a new ?card) goes to the end or the card; later only the reader's own send, or a new
+   * message while they are already near the end, scrolls. 2026-12-02: the thread fills the screen and its message list
+   * is what scrolls (the composer stays at the bottom), not the window.
    */
   const nearEnd = useRef(true)
-  useEffect(() => {
-    const measure = () => {
-      if (end.current) nearEnd.current = end.current.getBoundingClientRect().top - window.innerHeight <= NEAR_END_PX
-    }
-    window.addEventListener('scroll', measure, { passive: true })
-    return () => window.removeEventListener('scroll', measure)
-  }, [])
+  const measure = () => {
+    const list = scroller.current
+    if (list) nearEnd.current = list.scrollHeight - list.scrollTop - list.clientHeight <= NEAR_END_PX
+  }
   const shown = useRef({ conversationId: null, count: 0, focusCard: null })
   const lastMine = data?.items.at(-1)?.mine ?? false
   useEffect(() => {
-    if (!end.current) return
+    const list = scroller.current
+    if (!list) return
+    const toEnd = () => (list.scrollTop = list.scrollHeight)
     const before = shown.current
     shown.current = { conversationId, count, focusCard }
     if (before.conversationId !== conversationId || before.count === 0 || before.focusCard !== focusCard) {
-      const card = focusCard && document.querySelector(`[data-interview-card="${focusCard}"], [data-document-request="${focusCard}"]`)
-      ;(card ?? end.current).scrollIntoView({ block: card ? 'center' : 'end' })
+      const card = focusCard && list.querySelector(`[data-interview-card="${focusCard}"], [data-document-request="${focusCard}"]`)
+      if (!card) return toEnd()
+      const top = card.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop
+      list.scrollTop = top - (list.clientHeight - card.offsetHeight) / 2
       return
     }
-    if (count > before.count && (lastMine || nearEnd.current)) end.current.scrollIntoView({ block: 'end' })
+    if (count > before.count && (lastMine || nearEnd.current)) toEnd()
   }, [conversationId, count, focusCard, lastMine])
+  // The composer grows (suggested replies load, a long draft): a reader at the end stays at the end.
+  const loaded = Boolean(data)
+  useEffect(() => {
+    const list = scroller.current
+    if (!list) return
+    const observer = new ResizeObserver(() => {
+      if (nearEnd.current) list.scrollTop = list.scrollHeight
+    })
+    observer.observe(list)
+    return () => observer.disconnect()
+  }, [loaded])
 
   const back = (
     <Link to={inboxPath} className={styles.back}>
@@ -151,39 +164,40 @@ export default function ThreadPage() {
           <Counterpart conversation={data.conversation} role={me.role} size={44} />
           {isHiring(me.role) && !data.conversation.closed && <RecruiterThreadActions applications={data.cards?.activeApplications} />}
         </header>
-        <ol className={styles.messages} aria-label={t('messages:thread.messages')}>
-          {data.items.map((message) => (
-            <li key={message.id} className={cx(styles.message, message.mine && styles.mine, message.cardId && styles.cardMessage)} data-message={message.mine ? 'mine' : 'theirs'}>
-              {message.cardId ? (
-                <CardMessage message={message} latest={latestCard.get(message.cardId) === message.id} cards={data.cards} counterpartName={data.conversation.counterpart?.name ?? ''} />
-              ) : message.mine ? (
-                <>
-                  <p className={styles.bubble}>{message.body}</p>
-                  <time className={styles.time} dateTime={message.createdAt}>
-                    {format.dateTime(message.createdAt)}
-                  </time>
-                </>
-              ) : (
-                // M-144, M-088: the other side's message in the reader's language on demand; time, Translate and Report on one line
-                <Translatable
-                  source={{ entity: 'message', id: message.id, field: 'body' }}
-                  texts={[message.body]}
-                  meta={
-                    <>
-                      <time className={styles.time} dateTime={message.createdAt}>
-                        {format.dateTime(message.createdAt)}
-                      </time>
-                      <ReportButton targetType="message" targetId={message.id} size="sm" className={styles.report} />
-                    </>
-                  }
-                >
-                  {([body]) => <p className={styles.bubble}>{body}</p>}
-                </Translatable>
-              )}
-            </li>
-          ))}
-        </ol>
-        <div ref={end} />
+        <div ref={scroller} className={styles.scroll} onScroll={measure}>
+          <ol className={styles.messages} aria-label={t('messages:thread.messages')}>
+            {data.items.map((message) => (
+              <li key={message.id} className={cx(styles.message, message.mine && styles.mine, message.cardId && styles.cardMessage)} data-message={message.mine ? 'mine' : 'theirs'}>
+                {message.cardId ? (
+                  <CardMessage message={message} latest={latestCard.get(message.cardId) === message.id} cards={data.cards} counterpartName={data.conversation.counterpart?.name ?? ''} />
+                ) : message.mine ? (
+                  <>
+                    <p className={styles.bubble}>{message.body}</p>
+                    <time className={styles.time} dateTime={message.createdAt}>
+                      {format.dateTime(message.createdAt)}
+                    </time>
+                  </>
+                ) : (
+                  // M-144, M-088: the other side's message in the reader's language on demand; time, Translate and Report on one line
+                  <Translatable
+                    source={{ entity: 'message', id: message.id, field: 'body' }}
+                    texts={[message.body]}
+                    meta={
+                      <>
+                        <time className={styles.time} dateTime={message.createdAt}>
+                          {format.dateTime(message.createdAt)}
+                        </time>
+                        <ReportButton targetType="message" targetId={message.id} size="sm" className={styles.report} />
+                      </>
+                    }
+                  >
+                    {([body]) => <p className={styles.bubble}>{body}</p>}
+                  </Translatable>
+                )}
+              </li>
+            ))}
+          </ol>
+        </div>
         <footer className={styles.footer}>
           {data.conversation.closed ? (
             // P12-Q2, M-189: the other side deleted their account; nobody can reply.
@@ -205,8 +219,7 @@ export default function ThreadPage() {
               <MessageForm
                 submitLabel={t('messages:thread.send')}
                 placeholder={t('messages:form.placeholder')}
-                rows={2}
-                hideLabel
+                compact
                 // 2026-11-17: a recruiter can also have AI draft a full reply (beside Send since 2026-12-02).
                 tools={isHiring(me.role) && <AiDraftButton request={{ purpose: 'reply', conversationId }} onDraft={(text) => setDraft({ text })} />}
                 draft={draft}

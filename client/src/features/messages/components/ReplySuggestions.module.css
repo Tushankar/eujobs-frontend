@@ -1,7 +1,7 @@
 .root {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   padding-bottom: 12px;
 }
 
@@ -10,6 +10,7 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
+  margin-right: -6px;
 }
 
 .title {
@@ -45,41 +46,38 @@
   color: var(--muted-foreground);
 }
 
-/* One row of chips; more than fits scrolls sideways instead of stacking. */
+/* Three equal cards in one row; each shows the whole reply. */
 .list {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
-}
-
-.list::-webkit-scrollbar {
-  display: none;
 }
 
 .item {
-  flex: 0 1 auto;
+  display: flex;
   min-width: 0;
-  max-width: 320px;
 }
 
-/* A reply as a one-line outlined pill; the whole text goes into the composer on pick (and shows on hover). */
+.bone {
+  min-width: 0;
+}
+
 .reply {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-  padding: 5px 12px;
+  flex: 1;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  overflow: hidden;
+  padding: 10px 12px;
   border: 1px solid var(--border-strong);
-  border-radius: 999px;
+  border-radius: var(--radius-lg);
   background: var(--card);
   font-size: 13px;
-  line-height: 20px;
+  line-height: 19px;
   color: var(--foreground);
   text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   cursor: pointer;
   transition:
     border-color var(--transition),
@@ -96,13 +94,25 @@
   outline-offset: -2px;
 }
 
+/* Phones: the cards keep a readable width and swipe sideways. */
 @media (max-width: 767px) {
   .hint {
     display: none;
   }
 
+  .list {
+    grid-auto-columns: 78%;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+
+  .list::-webkit-scrollbar {
+    display: none;
+  }
+
   .item {
-    flex: none;
-    max-width: 240px;
+    scroll-snap-align: start;
   }
 }

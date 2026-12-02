@@ -10,11 +10,12 @@ import { useGetReplySuggestionsQuery } from '../api.js'
 import styles from './ReplySuggestions.module.css'
 
 const ROLES = ['candidate', ...HIRING_ROLES]
-const BONES = [220, 260, 190]
+const BONES = [1, 2, 3]
 
 /**
- * The AI replies to the latest message as one row of one-line chips (2026-12-02: the full replies took too much room);
- * a pick puts the whole reply into the composer through `onPick({ text })`. Close hides the row until the next message.
+ * The AI replies to the latest message as three side-by-side cards with the whole text (owner 2026-12-02; phones swipe);
+ * a pick puts the reply into the composer through `onPick({ text })`. Close hides them until the next message. No
+ * "new suggestions" button: the server caches them per message.
  */
 function Suggestions({ conversationId, messageId, onPick }) {
   const { t } = useTranslation()
@@ -34,15 +35,15 @@ function Suggestions({ conversationId, messageId, onPick }) {
       </div>
       {isFetching || !data ? (
         <SkeletonRegion className={styles.list}>
-          {BONES.map((width) => (
-            <Skeleton key={width} shape="pill" width={width} height={32} />
+          {BONES.map((bone) => (
+            <Skeleton key={bone} shape="block" height={76} className={styles.bone} />
           ))}
         </SkeletonRegion>
       ) : (
         <ul className={styles.list}>
           {data.replies.map((reply) => (
             <li key={reply} className={styles.item}>
-              <button type="button" className={styles.reply} title={reply} onClick={() => onPick({ text: reply })}>
+              <button type="button" className={styles.reply} onClick={() => onPick({ text: reply })}>
                 {reply}
               </button>
             </li>
