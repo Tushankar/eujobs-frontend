@@ -82,6 +82,7 @@ export default function ThreadPage() {
   const [send] = useSendMessageMutation()
   const wide = useMediaQuery(SIDE_PANEL_QUERY)
   const scroller = useRef(null)
+  const composer = useRef(null)
   // A picked suggested reply, handed to the composer.
   const [draft, setDraft] = useState(null)
   const inboxPath = `/${me.role}/messages`
@@ -118,6 +119,8 @@ export default function ThreadPage() {
     const before = shown.current
     shown.current = { conversationId, count, focusCard }
     if (before.conversationId !== conversationId || before.count === 0 || before.focusCard !== focusCard) {
+      // Owner 2026-12-02: a window shorter than the thread opens with the message box in view, not the top of the page.
+      composer.current?.scrollIntoView({ block: 'end' })
       const card = focusCard && list.querySelector(`[data-interview-card="${focusCard}"], [data-document-request="${focusCard}"]`)
       // (An effect may only return a clean-up function: toEnd() returns the scroll position, which crashed the page.)
       if (!card) {
@@ -205,7 +208,7 @@ export default function ThreadPage() {
               ))}
             </ol>
           </div>
-          <footer className={styles.footer}>
+          <footer ref={composer} className={styles.footer}>
             {data.conversation.closed ? (
               // P12-Q2, M-189: the other side deleted their account; nobody can reply.
               <div className={styles.locked} data-conversation-closed>
