@@ -52,7 +52,12 @@
     "notes": "Notes par IA",
     "reschedule": "Reporter",
     "offerNew": "Proposer de nouveaux créneaux",
-    "cancel": "Annuler l’entretien"
+    "cancel": "Annuler l’entretien",
+    "tookPlace": "A eu lieu",
+    "lasted": "L’entretien a eu lieu et a duré {{minutes}} min.",
+    "inCall": "L’entretien est en cours.",
+    "nextStep": "L’entreprise vous indiquera la prochaine étape dans Messages.",
+    "rejoin": "Revenir"
   },
   "mode": {
     "video": "Appel vidéo dans EU Jobs",
@@ -236,7 +241,25 @@
       "rejoinUntil": "Vous pouvez revenir jusqu’au {{time}}.",
       "candidateNext": "L’entreprise vous indiquera la prochaine étape dans Messages.",
       "rejoin": "Revenir",
-      "recordOutcome": "Enregistrer le résultat"
+      "recordOutcome": "Enregistrer le résultat",
+      "ended": {
+        "title": "Vous avez terminé l’entretien",
+        "text": "L’appel s’est fermé pour vous deux."
+      },
+      "endedByHost": {
+        "title": "Le recruteur a terminé l’entretien",
+        "text": "Merci pour votre temps."
+      },
+      "hostGone": {
+        "title": "L’entretien est terminé",
+        "text": "{{name}} a quitté l’appel et n’est pas revenu."
+      },
+      "lasted": "Durée : {{minutes}} min",
+      "summaryTitle": "Résumé IA",
+      "notesPreparing": "Les notes IA sont en préparation. Elles apparaissent ici d’ici une ou deux minutes.",
+      "viewNotes": "Voir les notes complètes",
+      "notesFailed": "Les notes IA n’ont pas pu être faites à partir de cet enregistrement.",
+      "recruiterNext": "Ensuite, enregistrez le résultat : offre, autre tour, non retenu ou absent."
     },
     "lobby": {
       "title": "Prêt à rejoindre ?",
@@ -246,7 +269,12 @@
       "cameraFailed": "Votre caméra n’est pas disponible. Une autre application ou fenêtre du navigateur l’utilise peut-être.",
       "opensAt": "Vous pouvez rejoindre à partir du {{time}}.",
       "unavailable": "Cet entretien n’a pas d’appel vidéo à rejoindre pour le moment."
-    }
+    },
+    "endForBoth": "Terminer l’entretien pour les deux",
+    "endForBothHint": "L’appel se ferme aussi pour {{name}}.",
+    "justLeave": "Juste quitter",
+    "justLeaveHint": "Sortez un instant ; {{name}} vous attend jusqu’à 2 minutes.",
+    "leftCallHost": "{{name}} a quitté l’appel. Sans retour dans les 2 minutes, l’entretien se termine."
   },
   "move": {
     "title": "Annuler aussi l’entretien ?",

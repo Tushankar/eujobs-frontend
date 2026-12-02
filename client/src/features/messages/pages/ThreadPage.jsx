@@ -54,8 +54,7 @@ function ThreadSkeleton() {
           ))}
         </div>
         <footer className={cx(styles.footer, styles.skeletonComposer)}>
-          <Skeleton width={64} height={12} />
-          <Skeleton shape="block" height={120} />
+          <Skeleton shape="block" height={64} />
           <Skeleton shape="pill" width={80} height={40} className={styles.skeletonSend} />
         </footer>
       </Panel>
@@ -203,11 +202,13 @@ export default function ThreadPage() {
           ) : (
             <>
               <ReplySuggestions conversationId={conversationId} lastMessage={lastText} onPick={setDraft} />
-              {/* 2026-11-17: a recruiter can also have AI draft a full reply. */}
-              {isHiring(me.role) && <AiDraftButton request={{ purpose: 'reply', conversationId }} onDraft={(text) => setDraft({ text })} />}
               <MessageForm
                 submitLabel={t('messages:thread.send')}
                 placeholder={t('messages:form.placeholder')}
+                rows={2}
+                hideLabel
+                // 2026-11-17: a recruiter can also have AI draft a full reply (beside Send since 2026-12-02).
+                tools={isHiring(me.role) && <AiDraftButton request={{ purpose: 'reply', conversationId }} onDraft={(text) => setDraft({ text })} />}
                 draft={draft}
                 onSubmit={(body) => send({ id: conversationId, body }).unwrap()}
                 resetOnSuccess

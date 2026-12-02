@@ -1,48 +1,85 @@
 .root {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding-bottom: 16px;
+  gap: 6px;
+  padding-bottom: 12px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
 .title {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
   font-weight: 600;
-  line-height: 20px;
+  line-height: 18px;
   color: var(--foreground);
+  white-space: nowrap;
 }
 
 .title svg {
+  flex: none;
   color: var(--muted-foreground);
 }
 
 .hint {
-  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-weight: 400;
   color: var(--muted-foreground);
 }
 
-.list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.close {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  color: var(--muted-foreground);
 }
 
-/* A reply as a quiet outlined pill; long replies wrap inside it. */
+/* One row of chips; more than fits scrolls sideways instead of stacking. */
+.list {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.list::-webkit-scrollbar {
+  display: none;
+}
+
+.item {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 320px;
+}
+
+/* A reply as a one-line outlined pill; the whole text goes into the composer on pick (and shows on hover). */
 .reply {
+  display: block;
+  width: 100%;
   max-width: 100%;
-  padding: 7px 14px;
+  padding: 5px 12px;
   border: 1px solid var(--border-strong);
-  border-radius: 18px;
+  border-radius: 999px;
   background: var(--card);
   font-size: 13px;
   line-height: 20px;
   color: var(--foreground);
   text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   cursor: pointer;
   transition:
     border-color var(--transition),
@@ -56,5 +93,16 @@
 
 .reply:focus-visible {
   outline: 2px solid var(--primary);
-  outline-offset: 2px;
+  outline-offset: -2px;
+}
+
+@media (max-width: 767px) {
+  .hint {
+    display: none;
+  }
+
+  .item {
+    flex: none;
+    max-width: 240px;
+  }
 }

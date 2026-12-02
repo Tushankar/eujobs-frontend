@@ -1,7 +1,7 @@
 // TEMPORARY: the message thread's suggested replies (Plus) and the locked chip (Free), with the real OpenAI. Deleted after the run.
 import { completeCandidate } from '../lib/applicants.js'
 import { signInWithForm } from '../lib/flows.js'
-import { startApi } from '../lib/messages.js'
+import { sendApi, startApi } from '../lib/messages.js'
 import { login } from '../lib/recruiters.js'
 import { TEST_PASSWORD } from '../lib/testApi.js'
 
@@ -32,6 +32,40 @@ export default {
     await ctx.screenshot(page, '1-picked')
     await handle.checkOverflow()
     ctx.assertClean(handle.issues, 'reply suggestions')
+
+    // 2026-12-02 compact layout: the recruiter side, with Draft with AI beside Send, in dark mode.
+    await sendApi(plus.token, thread, 'Thanks Sarah, yes I am open to a chat. What does the role involve and is it remote?')
+    const rec = await ctx.newPage()
+    await rec.page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }])
+    await signInWithForm(rec.page, ctx.webUrl, '/recruiter/sign-in', ctx.seedCredentials.email('sarah'), ctx.seedCredentials.password)
+    await rec.page.goto(`${ctx.webUrl}/recruiter/messages/${thread}`, { waitUntil: 'networkidle0' })
+    await rec.page.waitForSelector('[data-reply-suggestions] button', { visible: true, timeout: 60_000 })
+    const layout = await rec.page.evaluate(() => {
+      const section = document.querySelector('[data-reply-suggestions]')
+      const chips = [...section.querySelectorAll('li button')]
+      const draft = document.querySelector('[data-ai-message-draft]')
+      const send = document.querySelector('footer form button[type="submit"]')
+      const label = document.querySelector('footer form label')
+      return {
+        sectionHeight: section.getBoundingClientRect().height,
+        chipTops: chips.map((chip) => Math.round(chip.getBoundingClientRect().top)),
+        chipHeights: chips.map((chip) => Math.round(chip.getBoundingClientRect().height)),
+        draftRowWithSend: draft && send ? Math.abs(draft.getBoundingClientRect().top - send.getBoundingClientRect().top) < 6 : null,
+        labelVisible: label ? label.getBoundingClientRect().width > 1 : null,
+      }
+    })
+    console.log('layout', JSON.stringify(layout))
+    ctx.check(new Set(layout.chipTops).size === 1 && layout.chipHeights.every((h) => h <= 34), 'suggestions are one row of one-line chips')
+    ctx.check(layout.draftRowWithSend === true, 'Draft with AI sits on the Send row')
+    ctx.check(layout.labelVisible === false, 'the Message label is for screen readers only')
+    await ctx.screenshot(rec.page, '3-recruiter-dark')
+    await rec.page.click('[data-reply-suggestions] li:nth-child(1) button')
+    ctx.check((await rec.page.$eval('footer textarea', (field) => field.value)).length > 40, 'a picked chip puts the whole reply in the box')
+    await ctx.screenshot(rec.page, '4-recruiter-picked')
+    await rec.page.click('[data-reply-suggestions] [aria-label="Hide suggested replies"]')
+    ctx.check(!(await rec.page.$('[data-reply-suggestions]')), 'close hides the suggestions')
+    await rec.checkOverflow()
+    ctx.assertClean(rec.issues, 'recruiter reply suggestions')
 
     const freeHandle = await ctx.newPage()
     await signInWithForm(freeHandle.page, ctx.webUrl, '/candidate/sign-in', free.email, TEST_PASSWORD)

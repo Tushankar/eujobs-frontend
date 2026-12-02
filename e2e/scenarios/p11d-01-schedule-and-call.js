@@ -277,7 +277,9 @@ export default {
       await emmaCall.page.click('[data-leave-call]')
       await emmaCall.page.waitForSelector('[data-call-ended="left"]', { timeout: 10_000 })
       await db('interviews', 'updateMany', { filter: { _id: { $oid: offered.id } }, update: { $unset: { waitingNotifiedAt: '' } } })
+      // The interviewer's red button asks: End interview for both / Just leave.
       await sarahCall.page.click('[data-leave-call]')
+      await sarahCall.page.click('[data-leave-only]')
       await sarahCall.page.click('[data-call-ended="left"] [data-rejoin-call]')
       await emmaCall.page.waitForSelector('[data-toast="interview_waiting"] [data-toast-join]', { timeout: 40_000 })
       await ctx.screenshot(emmaCall.page, '13-waiting-popup-candidate')
@@ -286,9 +288,21 @@ export default {
       await Promise.all([sarahCall, emmaCall].map((call) => waitForCall(call.page, 'connected')))
       ctx.check(true, 'the "waiting for you" pop-up brings Emma back into the call')
 
-      ctx.assertClean([...sarahCall.issues, ...emmaCall.issues], 'call')
+      // End interview for both (2026-12-02): Emma's call closes too; both end screens show the AI summary as it
+      // arrives (the notes of part 2 rewrite those of part 1); the after-call notice goes out at once.
       await sarahCall.page.click('[data-leave-call]')
-      await emmaCall.page.click('[data-leave-call]')
+      await sarahCall.page.waitForSelector('[data-end-for-both]')
+      await ctx.screenshot(sarahCall.page, '14-leave-menu-recruiter')
+      await sarahCall.page.click('[data-end-for-both]')
+      await sarahCall.page.waitForSelector('[data-call-ended="ended"]', { timeout: 10_000 })
+      await emmaCall.page.waitForSelector('[data-call-ended="endedByHost"]', { timeout: 15_000 })
+      for (const call of [sarahCall, emmaCall]) await call.page.waitForSelector('[data-after-call-notes="preparing"]', { timeout: 15_000 })
+      await api('/_test/scheduler/tick', { method: 'POST', body: { now: new Date(Date.now() + 30_000).toISOString() } })
+      for (const call of [sarahCall, emmaCall]) await call.page.waitForSelector('[data-after-call-notes="ready"] [data-after-call-summary]', { timeout: 120_000 })
+      ctx.check(true, 'both end screens show the AI summary')
+      await ctx.screenshot(emmaCall.page, '15-ended-with-summary-candidate')
+      await ctx.screenshot(sarahCall.page, '15-ended-with-summary-recruiter')
+      ctx.assertClean([...sarahCall.issues, ...emmaCall.issues], 'call')
     } finally {
       await Promise.all(browsers.map((browser) => browser.close()))
     }
@@ -297,7 +311,7 @@ export default {
     const audio = (await db('interviews', 'find', { filter: { _id: { $oid: offered.id } } }))[0].recording
     ctx.check(audio.bytes > 20_000, `audio was uploaded (${audio.bytes} bytes)`)
     await api('/_test/scheduler/tick', { method: 'POST', body: { now: new Date(Date.now() + 30_000).toISOString() } })
-    await until(() => interviewOf(pair.sarah, offered.id), (item) => item.hasNotes, { timeout: 120_000, label: 'AI notes' })
+    await until(() => interviewOf(pair.sarah, offered.id), (item) => item.hasNotes && item.recording.status === 'ready', { timeout: 120_000, label: 'AI notes' })
     const notes = (await api(`/interviews/${offered.id}/notes`, { token: pair.sarah })).body
     const transcript = notes.transcript.toLowerCase()
     ctx.note(`transcript: ${notes.transcript}`)
@@ -314,6 +328,9 @@ export default {
       ctx.check(ready.length === 1 && ready[0].params.updated === true, `${label}: one "AI notes updated" notice`)
     }
     ctx.check((await mailTo(EMMA(), 'interview_notes')).length >= 1, 'Emma got the summary by email')
+    // One email per person after the call: with notes coming, no separate "finished" email (the bell still says it).
+    ctx.check((await mailTo(EMMA(), 'interview_finished')).length === 0, 'no separate finished email when the summary email comes')
+    ctx.check((await notificationsOf(pair.emma)).items.some((item) => item.type === 'interview_finished'), 'Emma has the finished notice')
 
     await sarahPage.goto(`${ctx.webUrl}/recruiter/messages/${pair.threadId}?card=${offered.id}`, { waitUntil: 'networkidle0' })
     await sarahPage.click(`${card} [data-open-notes]`)
@@ -321,6 +338,8 @@ export default {
     await ctx.screenshot(sarahPage, '6-notes')
     await emmaPage.goto(`${ctx.webUrl}/candidate/messages/${pair.threadId}`, { waitUntil: 'networkidle0' })
     await emmaPage.waitForSelector(card)
+    await emmaPage.waitForSelector(`${card} [data-took-place-badge]`)
+    ctx.check(await emmaPage.$(`${card} [data-took-place]`), 'the card says the interview took place')
     await emmaPage.click(`${card} [data-open-notes]`)
     await emmaPage.waitForSelector('[data-notes-summary]')
     await ctx.screenshot(emmaPage, '7-notes-candidate')

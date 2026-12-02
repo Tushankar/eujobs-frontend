@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
-import { Maximize2, MessageSquareText, Mic, MicOff, PhoneOff, Video, VideoOff, Volume2, X } from 'lucide-react'
+import { Maximize2, MessageSquareText, Mic, MicOff, Video, VideoOff, Volume2, X } from 'lucide-react'
 import { Icon } from '@/components/ui'
 import { usePreferences } from '@/lib/preferences.js'
 import { callPath, threadPath, useActiveCall } from './CallProvider.jsx'
-import { RoundButton, VideoTile } from './Tiles.jsx'
+import { LeaveControl, RoundButton, VideoTile } from './Tiles.jsx'
 import styles from './Call.module.css'
 
 const EDGE = 16
@@ -29,7 +29,7 @@ export default function MiniCall() {
     return (
       <div className={styles.miniEnded} data-call-theme="dark" role="status" data-mini-call-ended={ended.reason}>
         <div>
-          <p className={styles.miniEndedTitle}>{t(`interviews:call.ended.${ended.reason}.title`)}</p>
+          <p className={styles.miniEndedTitle}>{t(`interviews:call.ended.${ended.reason}.title`, { name: ended.them?.name ?? '' })}</p>
           <p className={styles.miniEndedText}>{t('interviews:call.title', { job: ended.interview.job.title })}</p>
           <Link to={threadPath(me.role, ended.interview)} className={styles.miniEndedLink} onClick={active.clearEnded}>
             {t('interviews:call.back')}
@@ -61,7 +61,7 @@ export default function MiniCall() {
     const minY = -(window.innerHeight - height - EDGE * 2)
     setOffset({ x: Math.min(0, Math.max(minX, event.clientX - drag.current.x)), y: Math.min(0, Math.max(minY, event.clientY - drag.current.y)) })
   }
-  const remoteStatus = !call.remote ? t(call.peerLeft ? 'interviews:call.leftCall' : 'interviews:call.waitingFor', { name: people.them.name }) : null
+  const remoteStatus = !call.remote ? t(call.peerLeft ? (session.side === 'candidate' ? 'interviews:call.leftCallHost' : 'interviews:call.leftCall') : 'interviews:call.waitingFor', { name: people.them.name }) : null
 
   return (
     <div
@@ -110,16 +110,13 @@ export default function MiniCall() {
           className={styles.small}
         />
         <RoundButton icon={MessageSquareText} label={t('interviews:call.chatOpen')} badge={unread} onClick={() => open(true)} className={styles.small} data-mini-chat />
-        <button
-          type="button"
-          className={`${styles.leave} ${styles.small}`}
-          onClick={() => active.leave('left', { quiet: true })}
-          aria-label={t('interviews:call.leave')}
-          title={t('interviews:call.leave')}
-          data-mini-leave
-        >
-          <Icon as={PhoneOff} size={18} strokeWidth={2} />
-        </button>
+        <LeaveControl
+          small
+          interviewer={session.side === 'recruiter'}
+          otherName={people.them.name}
+          onLeave={() => active.leave('left', { quiet: true })}
+          onEnd={active.endForBoth}
+        />
       </div>
     </div>
   )

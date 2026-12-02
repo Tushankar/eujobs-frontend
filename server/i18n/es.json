@@ -524,13 +524,13 @@
       "action": "Abrir la entrevista"
     },
     "interview_notes": {
-      "subject": "Notas de IA de tu entrevista: {{job}}",
-      "heading": "Tus notas de entrevista con IA",
+      "subject": "Entrevista terminada: tu resumen de {{job}}",
+      "heading": "Entrevista terminada: aquí tienes tu resumen",
       "body": [
         "Hola, {{name}}:",
         "{{notesIntro}}",
         "{{summary}}",
-        "Las respuestas clave, los puntos fuertes, los temas a explorar y la transcripción están en la tarjeta de la entrevista."
+        "Las respuestas clave, los puntos fuertes, los temas a explorar y la transcripción están en las notas de IA de la tarjeta de la entrevista."
       ],
       "action": "Abrir las notas de IA"
     },
@@ -911,8 +911,14 @@
         "recruiter": "Tu entrevista con {{other}} ha terminado. Registra el resultado en la tarjeta de la entrevista: oferta, otra ronda, no seleccionado o no asistió.",
         "candidate": "Gracias por tu entrevista con {{other}}. La empresa te indicará el siguiente paso en Mensajes."
       },
-      "notesReady": "Las notas de IA de tu entrevista con {{other}} están listas. El resumen:",
-      "notesUpdated": "Las notas de IA de tu entrevista con {{other}} ahora cubren toda la llamada, incluida la parte después de volver a uniros. El resumen:"
+      "notesReady": {
+        "recruiter": "Tu entrevista con {{other}} ha terminado. Aquí tienes el resumen de IA. Después, registra el resultado en la tarjeta de la entrevista.",
+        "candidate": "Gracias por tu entrevista con {{other}}. Aquí tienes el resumen de IA. La empresa te indicará el siguiente paso en Mensajes."
+      },
+      "notesUpdated": {
+        "recruiter": "Las notas de IA de tu entrevista con {{other}} ahora cubren toda la llamada, incluida la parte después de volver a uniros. Aquí tienes el resumen.",
+        "candidate": "Las notas de IA de tu entrevista con {{other}} ahora cubren toda la llamada, incluida la parte después de volver a uniros. Aquí tienes el resumen."
+      }
     },
     "documentKind": {
       "id": "Documento de identidad",

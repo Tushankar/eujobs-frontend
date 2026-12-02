@@ -52,7 +52,12 @@
     "notes": "Notas con IA",
     "reschedule": "Cambiar horario",
     "offerNew": "Proponer nuevos horarios",
-    "cancel": "Cancelar entrevista"
+    "cancel": "Cancelar entrevista",
+    "tookPlace": "Realizada",
+    "lasted": "La entrevista se realizó y duró {{minutes}} min.",
+    "inCall": "La entrevista está en curso.",
+    "nextStep": "La empresa te indicará el siguiente paso en Mensajes.",
+    "rejoin": "Volver a unirse"
   },
   "mode": {
     "video": "Videollamada en EU Jobs",
@@ -236,7 +241,25 @@
       "rejoinUntil": "Puedes volver a unirte hasta el {{time}}.",
       "candidateNext": "La empresa te indicará el siguiente paso en Mensajes.",
       "rejoin": "Volver a unirse",
-      "recordOutcome": "Registrar el resultado"
+      "recordOutcome": "Registrar el resultado",
+      "ended": {
+        "title": "Has terminado la entrevista",
+        "text": "La llamada se ha cerrado para los dos."
+      },
+      "endedByHost": {
+        "title": "El entrevistador ha terminado la entrevista",
+        "text": "Gracias por tu tiempo."
+      },
+      "hostGone": {
+        "title": "La entrevista ha terminado",
+        "text": "{{name}} salió de la llamada y no volvió."
+      },
+      "lasted": "Duró {{minutes}} min",
+      "summaryTitle": "Resumen de IA",
+      "notesPreparing": "Se están preparando las notas de IA. Aparecerán aquí en uno o dos minutos.",
+      "viewNotes": "Ver las notas completas",
+      "notesFailed": "No se pudieron hacer las notas de IA con esta grabación.",
+      "recruiterNext": "Después, registra el resultado: oferta, otra ronda, no seleccionado o no asistió."
     },
     "lobby": {
       "title": "¿Listo para unirte?",
@@ -246,7 +269,12 @@
       "cameraFailed": "Tu cámara no está disponible. Puede que otra aplicación o ventana del navegador la esté usando.",
       "opensAt": "Puedes unirte a partir del {{time}}.",
       "unavailable": "Esta entrevista no tiene una videollamada a la que unirse ahora."
-    }
+    },
+    "endForBoth": "Terminar la entrevista para los dos",
+    "endForBothHint": "La llamada también se cierra para {{name}}.",
+    "justLeave": "Solo salir",
+    "justLeaveHint": "Sal un momento; {{name}} te espera hasta 2 minutos.",
+    "leftCallHost": "{{name}} ha salido de la llamada. Si no vuelve en 2 minutos, la entrevista termina."
   },
   "move": {
     "title": "¿Cancelar también la entrevista?",

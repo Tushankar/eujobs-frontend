@@ -11,7 +11,7 @@ import styles from './Field.module.css'
  * Feedback eases open and closed instead of mounting and unmounting, so typing (which clears an
  * error) never snaps the content below the field up or down.
  */
-export function Field({ id, label, hint, error, children, className }) {
+export function Field({ id, label, hideLabel = false, hint, error, children, className }) {
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined
   const message = error ? { text: error, isError: true } : hint ? { text: hint, isError: false } : null
   // Keep the last message while the region collapses so its text doesn't vanish mid-animation.
@@ -23,7 +23,7 @@ export function Field({ id, label, hint, error, children, className }) {
   return (
     <div className={cx(styles.field, className)}>
       {label && (
-        <label className={styles.label} htmlFor={id}>
+        <label className={hideLabel ? 'sr-only' : styles.label} htmlFor={id}>
           {label}
         </label>
       )}

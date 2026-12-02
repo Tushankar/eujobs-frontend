@@ -72,7 +72,7 @@ function silentAudioTrack() {
   return track
 }
 
-export function useCall({ session, onState, onChat, onReplaced }) {
+export function useCall({ session, onState, onChat, onReplaced, onEnded }) {
   const [local, setLocal] = useState(null)
   const [remote, setRemote] = useState(null)
   const [status, setStatus] = useState('waiting')
@@ -91,9 +91,9 @@ export function useCall({ session, onState, onChat, onReplaced }) {
   const retry = useRef(null)
   const stream = useRef(null)
   const recorder = useRef(null)
-  const handlers = useRef({ onState, onChat, onReplaced })
+  const handlers = useRef({ onState, onChat, onReplaced, onEnded })
   useEffect(() => {
-    handlers.current = { onState, onChat, onReplaced }
+    handlers.current = { onState, onChat, onReplaced, onEnded }
   })
 
   const send = (message) => ws.current?.readyState === 1 && ws.current.send(JSON.stringify(message))
@@ -234,6 +234,8 @@ export function useCall({ session, onState, onChat, onReplaced }) {
               setStatus('waiting')
             }
             if (message.type === 'state') handlers.current.onState?.(message)
+            // 2026-12-02: the interviewer ended the call for both.
+            if (message.type === 'ended') handlers.current.onEnded?.()
           }
           // A dropped socket (network blip, API restart, sleep) reconnects with a fresh ticket. 4000: this person
           // opened the call in another tab or device, which now has it.

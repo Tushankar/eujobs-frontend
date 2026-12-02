@@ -459,6 +459,62 @@
   outline-offset: 2px;
 }
 
+/* The red button; for the interviewer it opens "End interview for both" / "Just leave" above it. */
+.leaveWrap {
+  position: relative;
+}
+
+.leaveMenu {
+  position: absolute;
+  z-index: 10;
+  right: 0;
+  bottom: calc(100% + 10px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 290px;
+  padding: 6px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 12px;
+  background: #2d2f31;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+}
+
+.leaveItem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  color: #e8eaed;
+  cursor: pointer;
+}
+
+.leaveItem:hover,
+.leaveItem:focus-visible {
+  background: rgb(255 255 255 / 0.08);
+  outline: none;
+}
+
+.leaveItem strong {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.leaveItem span {
+  font-size: 12px;
+  line-height: 17px;
+  color: #bdc1c6;
+}
+
+.leaveEnd strong {
+  color: #f28b82;
+}
+
 /* ---------- messages in the call ---------- */
 
 .chat {
@@ -639,7 +695,6 @@
 
 .mini {
   width: 320px;
-  overflow: hidden;
   touch-action: none;
   user-select: none;
   cursor: grab;
@@ -648,6 +703,8 @@
 .miniStage {
   position: relative;
   aspect-ratio: 16 / 9;
+  border-radius: 14px 14px 0 0;
+  overflow: hidden;
 }
 
 .miniTile {
@@ -776,6 +833,63 @@
   font-size: 14px;
   line-height: 21px;
   color: var(--foreground);
+}
+
+/* The AI summary as it arrives, on the end screen. */
+.endedNotes {
+  width: 100%;
+  max-width: 520px;
+  margin: 12px 0 4px;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 12px);
+  text-align: left;
+}
+
+.endedNotesTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.endedNotesTitle svg {
+  color: var(--muted-foreground);
+}
+
+.endedSummary {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--foreground);
+}
+
+.endedPreparing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.endedHint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted-foreground);
 }
 
 .endedActions {

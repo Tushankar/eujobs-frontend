@@ -12,5 +12,16 @@
 
 .actions {
   display: flex;
-  justify-content: flex-end;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.send {
+  margin-left: auto;
+}
+
+/* A short composer (the thread) drops the field's 96px floor so `rows` decides; it still grows by drag. */
+.compact textarea[name] {
+  min-height: 0;
 }

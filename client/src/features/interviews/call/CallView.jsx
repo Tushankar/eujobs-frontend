@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, Clock, MessageSquareText, Mic, MicOff, PhoneOff, Sparkles, Square, Video, VideoOff, Volume2 } from 'lucide-react'
+import { ArrowLeft, Clock, MessageSquareText, Mic, MicOff, Sparkles, Square, Video, VideoOff, Volume2 } from 'lucide-react'
 import { Button, Icon } from '@/components/ui'
 import { usePreferences } from '@/lib/preferences.js'
 import { useSetConsentMutation, useStopRecordingMutation } from '../api.js'
 import { useWhen } from '../useWhen.js'
 import CallChat from './CallChat.jsx'
 import { threadPath, useActiveCall } from './CallProvider.jsx'
-import { RoundButton, VideoTile, useNoPageScroll } from './Tiles.jsx'
+import { LeaveControl, RoundButton, VideoTile, useNoPageScroll } from './Tiles.jsx'
 import styles from './Call.module.css'
 
 /** Minutes and seconds since the call connected (its own clock, so only this re-renders every second). */
@@ -61,7 +61,7 @@ export default function CallView() {
   const remoteStatus = !call.remote
     ? call.status === 'connecting'
       ? t('interviews:call.connecting')
-      : t(call.peerLeft ? 'interviews:call.leftCall' : 'interviews:call.waitingFor', { name: people.them.name })
+      : t(call.peerLeft ? (side === 'candidate' ? 'interviews:call.leftCallHost' : 'interviews:call.leftCall') : 'interviews:call.waitingFor', { name: people.them.name })
     : call.status === 'connecting'
       ? t('interviews:call.connecting')
       : null
@@ -199,9 +199,7 @@ export default function CallView() {
           {recording === 'recording' && (
             <RoundButton icon={Square} label={t('interviews:call.stopRecording')} onClick={() => stopRecording(interview.id).unwrap().then((result) => active.setRecording(result.recording.status))} data-stop-recording />
           )}
-          <button type="button" className={styles.leave} onClick={() => active.leave('left')} aria-label={t('interviews:call.leave')} title={t('interviews:call.leave')} data-leave-call>
-            <Icon as={PhoneOff} size={20} strokeWidth={2} />
-          </button>
+          <LeaveControl interviewer={side === 'recruiter'} otherName={people.them.name} onLeave={() => active.leave('left')} onEnd={active.endForBoth} />
         </div>
         <div className={styles.meta} aria-hidden="true" />
       </footer>

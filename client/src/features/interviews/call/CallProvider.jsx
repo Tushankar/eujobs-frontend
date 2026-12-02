@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux'
 import { matchPath, useLocation } from 'react-router-dom'
 import { messagesApi } from '@/features/messages/api.js'
 import { usePreferences } from '@/lib/preferences.js'
-import { useJoinInterviewMutation, useStartRecordingMutation, useStopRecordingMutation } from '../api.js'
+import { useEndInterviewMutation, useJoinInterviewMutation, useStartRecordingMutation, useStopRecordingMutation } from '../api.js'
 import { useCall } from './useCall.js'
 import MiniCall from './MiniCall.jsx'
 
@@ -25,6 +25,8 @@ export const threadPath = (role, interview) => `/${role}/messages/${interview.co
 
 // The "closes in N min" line shows this long before the join window closes.
 const WARN_MS = 5 * 60_000
+// The candidate's call ends this long after the interviewer left (unless they come back).
+const HOST_GONE_MS = 2 * 60_000
 
 export function CallProvider({ children }) {
   const { t } = useTranslation()
@@ -34,10 +36,12 @@ export function CallProvider({ children }) {
   const [join] = useJoinInterviewMutation()
   const [startRecording] = useStartRecordingMutation()
   const [stopRecording] = useStopRecordingMutation()
+  const [endInterview] = useEndInterviewMutation()
   const [session, setSession] = useState(null)
   const [joining, setJoining] = useState(null)
   const [joinError, setJoinError] = useState(null)
-  // How the last call ended: { interviewId, reason: left | time | replaced, interview, side }.
+  // How the last call ended: { interviewId, reason, interview, side, minutes, notesExpected }. Reasons: left, ended (you
+  // ended it for both), endedByHost, hostGone (the interviewer left and did not come back), time, replaced.
   const [ended, setEnded] = useState(null)
   const [consent, setConsent] = useState({ recruiter: null, candidate: null })
   const [recording, setRecording] = useState('off')
@@ -48,6 +52,12 @@ export function CallProvider({ children }) {
   sessionRef.current = session
   const recordingRef = useRef(recording)
   recordingRef.current = recording
+  const consentRef = useRef(consent)
+  consentRef.current = consent
+  // The other person as the end screen names them (the call and its thread are gone by then).
+  const themRef = useRef(null)
+  // When this join first connected (the end screen says how long the call lasted).
+  const connectedAt = useRef(null)
 
   const conversationId = session?.interview.conversationId
   const thread = messagesApi.useGetThreadQuery(conversationId, { skip: !conversationId, pollingInterval: 5000 })
@@ -62,8 +72,20 @@ export function CallProvider({ children }) {
     setJoining(null)
     setChatOpen(false)
     setRecording('off')
-    if (current && !quiet) setEnded({ interviewId: current.interview.id, reason, interview: current.interview, side: current.side })
+    const minutes = connectedAt.current ? Math.max(1, Math.round((Date.now() - connectedAt.current) / 60_000)) : null
+    // AI notes follow the call when it was recorded with both agreeing (the end screen shows them as they arrive).
+    const notesExpected = Boolean(current?.interview.aiNotes && consentRef.current.recruiter === true && consentRef.current.candidate === true)
+    connectedAt.current = null
+    if (current && !quiet) setEnded({ interviewId: current.interview.id, reason, interview: current.interview, side: current.side, minutes, notesExpected, them: themRef.current })
   }, [stopRecording])
+
+  /** The interviewer ends the call for both (2026-12-02): the candidate's call closes too, the notes follow. */
+  const endForBoth = useCallback(() => {
+    const current = sessionRef.current
+    if (!current) return
+    endInterview(current.interview.id).catch(() => {})
+    leave('ended')
+  }, [endInterview, leave])
 
   const call = useCall({
     session,
@@ -73,7 +95,19 @@ export function CallProvider({ children }) {
     },
     onChat: () => conversationId && thread.refetch(),
     onReplaced: () => leave('replaced'),
+    onEnded: () => sessionRef.current?.side === 'candidate' && leave('endedByHost'),
   })
+
+  useEffect(() => {
+    if (call.status === 'connected' && !connectedAt.current) connectedAt.current = Date.now()
+  }, [call.status])
+
+  // 2026-12-02 (owner): the interviewer "just left" and is not back within 2 minutes → the candidate's call ends too.
+  useEffect(() => {
+    if (session?.side !== 'candidate' || !call.peerLeft) return undefined
+    const id = window.setTimeout(() => leave('hostGone'), HOST_GONE_MS)
+    return () => window.clearTimeout(id)
+  }, [session, call.peerLeft, leave])
 
   /** Joins `interviewId` (nothing to do when already in or joining that call; another call is left first). */
   const start = useCallback(
@@ -187,6 +221,8 @@ export function CallProvider({ children }) {
   )
 
   // On a call page (this call, its end screen, or another interview's) the small window is not shown.
+  themRef.current = people.them
+
   const onCallPage = Boolean(matchPath('/:role/interviews/:interviewId/call', pathname))
   const value = {
     session,
@@ -196,6 +232,7 @@ export function CallProvider({ children }) {
     clearEnded: () => setEnded(null),
     start,
     leave,
+    endForBoth,
     call,
     consent,
     setConsent,

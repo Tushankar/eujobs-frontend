@@ -31,6 +31,8 @@ export const interviewsApi = api.injectEndpoints({
     askOtherTimes: build.mutation({ query: ({ id, note }) => post(`/interviews/${id}/other-times`, { note }), invalidatesTags: CHANGES }),
     requestReschedule: build.mutation({ query: ({ id, note }) => post(`/interviews/${id}/reschedule-request`, { note }), invalidatesTags: CHANGES }),
     joinInterview: build.mutation({ query: (id) => post(`/interviews/${id}/join`) }),
+    // 2026-12-02: the interviewer ends the call for both.
+    endInterview: build.mutation({ query: (id) => post(`/interviews/${id}/end`), invalidatesTags: CHANGES }),
     setConsent: build.mutation({ query: ({ id, agree }) => post(`/interviews/${id}/consent`, { agree }) }),
     startRecording: build.mutation({ query: (id) => post(`/interviews/${id}/recording/start`) }),
     stopRecording: build.mutation({ query: (id) => post(`/interviews/${id}/recording/stop`) }),
@@ -54,6 +56,7 @@ export const {
   useAskOtherTimesMutation,
   useRequestRescheduleMutation,
   useJoinInterviewMutation,
+  useEndInterviewMutation,
   useSetConsentMutation,
   useStartRecordingMutation,
   useStopRecordingMutation,

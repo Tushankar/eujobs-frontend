@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react'
-import { MicOff } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { MicOff, PhoneOff } from 'lucide-react'
 import { Avatar, CompanyLogo, Icon } from '@/components/ui'
 import { cx } from '@/utils/cx.js'
 import styles from './Call.module.css'
@@ -63,4 +64,53 @@ export function useNoPageScroll() {
       root.style.overflow = before
     }
   }, [])
+}
+
+/**
+ * The red button (2026-12-02, owner): the interviewer chooses "End interview for both" (the candidate's call closes too)
+ * or "Just leave" (step out; the candidate's call ends if they are not back within 2 minutes). The candidate just leaves.
+ */
+export function LeaveControl({ interviewer, otherName, small, onLeave, onEnd }) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const wrap = useRef(null)
+  useEffect(() => {
+    if (!open) return undefined
+    const outside = (event) => !wrap.current?.contains(event.target) && setOpen(false)
+    const escape = (event) => event.key === 'Escape' && setOpen(false)
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [open])
+  return (
+    <div className={styles.leaveWrap} ref={wrap}>
+      <button
+        type="button"
+        className={cx(styles.leave, small && styles.small)}
+        onClick={() => (interviewer ? setOpen(!open) : onLeave())}
+        aria-label={t('interviews:call.leave')}
+        title={t('interviews:call.leave')}
+        aria-haspopup={interviewer ? 'menu' : undefined}
+        aria-expanded={interviewer ? open : undefined}
+        data-leave-call
+      >
+        <Icon as={PhoneOff} size={small ? 18 : 20} strokeWidth={2} />
+      </button>
+      {open && (
+        <div className={styles.leaveMenu} role="menu">
+          <button type="button" role="menuitem" className={cx(styles.leaveItem, styles.leaveEnd)} onClick={onEnd} data-end-for-both>
+            <strong>{t('interviews:call.endForBoth')}</strong>
+            <span>{t('interviews:call.endForBothHint', { name: otherName })}</span>
+          </button>
+          <button type="button" role="menuitem" className={styles.leaveItem} onClick={onLeave} data-leave-only>
+            <strong>{t('interviews:call.justLeave')}</strong>
+            <span>{t('interviews:call.justLeaveHint', { name: otherName })}</span>
+          </button>
+        </div>
+      )}
+    </div>
+  )
 }

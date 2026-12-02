@@ -51,7 +51,12 @@
     "notes": "AI notes",
     "reschedule": "Reschedule",
     "offerNew": "Offer new times",
-    "cancel": "Cancel interview"
+    "cancel": "Cancel interview",
+    "tookPlace": "Took place",
+    "lasted": "The interview took place and lasted {{minutes}} min.",
+    "inCall": "The interview is under way.",
+    "nextStep": "The company will tell you the next step in Messages.",
+    "rejoin": "Rejoin"
   },
   "mode": {
     "video": "Video call in EU Jobs",
@@ -235,7 +240,25 @@
       "rejoinUntil": "You can rejoin until {{time}}.",
       "candidateNext": "The company will tell you the next step in Messages.",
       "rejoin": "Rejoin",
-      "recordOutcome": "Record the outcome"
+      "recordOutcome": "Record the outcome",
+      "ended": {
+        "title": "You ended the interview",
+        "text": "The call closed for both of you."
+      },
+      "endedByHost": {
+        "title": "The interviewer ended the interview",
+        "text": "Thank you for your time."
+      },
+      "hostGone": {
+        "title": "The interview has ended",
+        "text": "{{name}} left the call and did not come back."
+      },
+      "lasted": "Lasted {{minutes}} min",
+      "summaryTitle": "AI summary",
+      "notesPreparing": "The AI notes are being prepared. They appear here in a minute or two.",
+      "viewNotes": "View the full notes",
+      "notesFailed": "The AI notes could not be made from this recording.",
+      "recruiterNext": "Next, record the outcome: offer, another round, not selected or didn’t attend."
     },
     "lobby": {
       "title": "Ready to join?",
@@ -245,7 +268,12 @@
       "cameraFailed": "Your camera isn’t available. Another app or browser window may be using it.",
       "opensAt": "You can join from {{time}}.",
       "unavailable": "This interview has no video call to join right now."
-    }
+    },
+    "endForBoth": "End interview for both",
+    "endForBothHint": "The call closes for {{name}} too.",
+    "justLeave": "Just leave",
+    "justLeaveHint": "Step out; {{name}} waits up to 2 minutes for you.",
+    "leftCallHost": "{{name}} left the call. If they are not back within 2 minutes, the interview ends."
   },
   "move": {
     "title": "Cancel the interview too?",

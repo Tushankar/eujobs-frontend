@@ -28,6 +28,7 @@
     "send": "Enviar",
     "suggestions": "Respuestas sugeridas",
     "suggestionsHint": "Escritas por IA. Elige una para editarla antes de enviarla.",
+    "suggestionsHide": "Ocultar respuestas sugeridas",
     "closed": "Esta conversación está cerrada: la otra parte eliminó su cuenta."
   },
   "form": {

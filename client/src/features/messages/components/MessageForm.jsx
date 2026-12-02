@@ -10,8 +10,9 @@ import styles from './MessageForm.module.css'
  * promise; a failure maps the server's field errors. Used by the thread composer and the start dialog (`formId`).
  * `draft` ({ text }, a new object each time) replaces the body and focuses it: a picked suggested reply.
  * `onPendingChange(sending)` (2026-11-24) lets a dialog's own `form=` submit button show the spinner.
+ * `tools` (2026-12-02) sits left of Send, e.g. Draft with AI; `hideLabel` keeps the label for screen readers only.
  */
-export default function MessageForm({ initialBody = '', submitLabel, onSubmit, resetOnSuccess = false, formId, rows = 3, autoFocus = false, draft, placeholder, onPendingChange }) {
+export default function MessageForm({ initialBody = '', submitLabel, onSubmit, resetOnSuccess = false, formId, rows = 3, autoFocus = false, draft, placeholder, onPendingChange, tools, hideLabel = false }) {
   const { t } = useTranslation()
   const errorText = useErrorText()
   const { data: config } = useGetConfigQuery()
@@ -41,7 +42,9 @@ export default function MessageForm({ initialBody = '', submitLabel, onSubmit, r
   return (
     <form id={id} className={styles.form} onSubmit={handleSubmit} noValidate>
       <TextareaField
+        className={rows < 3 ? styles.compact : undefined}
         label={t('messages:form.label')}
+        hideLabel={hideLabel}
         name="body"
         ref={field}
         rows={rows}
@@ -59,7 +62,8 @@ export default function MessageForm({ initialBody = '', submitLabel, onSubmit, r
       )}
       {!formId && (
         <div className={styles.actions}>
-          <Button type="submit" loading={submitting}>
+          {tools}
+          <Button type="submit" loading={submitting} className={styles.send}>
             {submitLabel}
           </Button>
         </div>

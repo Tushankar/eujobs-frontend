@@ -78,6 +78,11 @@ interviewsRouter.post('/:id/join', idParams, async (req, res) => {
   res.json(await call.join(req.user, req.params.id))
 })
 
+// 2026-12-02 (owner): the interviewer ends the call for both.
+interviewsRouter.post('/:id/end', idParams, recruiter, async (req, res) => {
+  res.json(await call.endForBoth(req.user, req.params.id))
+})
+
 interviewsRouter.post('/:id/consent', idParams, validate({ body: schemas.consentBody }), async (req, res) => {
   res.json(await call.setConsent(req.user, req.params.id, req.body))
 })

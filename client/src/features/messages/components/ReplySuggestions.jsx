@@ -1,7 +1,8 @@
 import { HIRING_ROLES } from '@/app/roles.js'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Sparkles } from 'lucide-react'
-import { Icon, Skeleton, SkeletonRegion } from '@/components/ui'
+import { Sparkles, X } from 'lucide-react'
+import { Icon, IconButton, Skeleton, SkeletonRegion } from '@/components/ui'
 import AiButton from '@/features/ai/components/AiButton.jsx'
 import { lacksEntitlement } from '@/features/candidate/billing/usePlan.js'
 import { usePreferences } from '@/lib/preferences.js'
@@ -11,30 +12,37 @@ import styles from './ReplySuggestions.module.css'
 const ROLES = ['candidate', ...HIRING_ROLES]
 const BONES = [220, 260, 190]
 
-/** The AI replies to the latest message; a pick goes into the composer through `onPick({ text })`. */
+/**
+ * The AI replies to the latest message as one row of one-line chips (2026-12-02: the full replies took too much room);
+ * a pick puts the whole reply into the composer through `onPick({ text })`. Close hides the row until the next message.
+ */
 function Suggestions({ conversationId, messageId, onPick }) {
   const { t } = useTranslation()
   const { data, isFetching, isError } = useGetReplySuggestionsQuery({ id: conversationId, messageId })
+  const [hiddenFor, setHiddenFor] = useState(null)
   // A failure or the daily limit only hides the row; writing by hand still works.
-  if (isError || (data && !data.replies.length)) return null
+  if (hiddenFor === messageId || isError || (data && !data.replies.length)) return null
   return (
     <section className={styles.root} aria-label={t('messages:thread.suggestions')} data-reply-suggestions>
-      <p className={styles.title}>
-        <Icon as={Sparkles} size={14} />
-        {t('messages:thread.suggestions')}
-        <span className={styles.hint}>{t('messages:thread.suggestionsHint')}</span>
-      </p>
+      <div className={styles.head}>
+        <p className={styles.title}>
+          <Icon as={Sparkles} size={13} />
+          {t('messages:thread.suggestions')}
+          <span className={styles.hint}>{t('messages:thread.suggestionsHint')}</span>
+        </p>
+        <IconButton icon={X} iconSize={14} label={t('messages:thread.suggestionsHide')} className={styles.close} onClick={() => setHiddenFor(messageId)} />
+      </div>
       {isFetching || !data ? (
         <SkeletonRegion className={styles.list}>
           {BONES.map((width) => (
-            <Skeleton key={width} shape="pill" width={width} height={36} />
+            <Skeleton key={width} shape="pill" width={width} height={32} />
           ))}
         </SkeletonRegion>
       ) : (
         <ul className={styles.list}>
           {data.replies.map((reply) => (
-            <li key={reply}>
-              <button type="button" className={styles.reply} onClick={() => onPick({ text: reply })}>
+            <li key={reply} className={styles.item}>
+              <button type="button" className={styles.reply} title={reply} onClick={() => onPick({ text: reply })}>
                 {reply}
               </button>
             </li>

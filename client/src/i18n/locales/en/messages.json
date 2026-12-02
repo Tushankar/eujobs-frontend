@@ -27,6 +27,7 @@
     "send": "Send",
     "suggestions": "Suggested replies",
     "suggestionsHint": "Written by AI. Pick one to edit it before sending.",
+    "suggestionsHide": "Hide suggested replies",
     "closed": "This conversation is closed: the other side deleted their account."
   },
   "form": {

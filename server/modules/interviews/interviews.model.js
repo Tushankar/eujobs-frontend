@@ -41,6 +41,8 @@ const interviewSchema = new Schema(
     waitingNotifiedAt: { recruiter: Date, candidate: Date },
     // 2026-12-02: both sides were told the call finished (sent once).
     finishedNotifiedAt: Date,
+    // 2026-12-02: when both were first in the call together and when it last ended (the card's "Took place · N min").
+    call: { firstConnectedAt: Date, lastEndedAt: Date },
     consent: { recruiter: { type: Boolean, default: null }, candidate: { type: Boolean, default: null } },
     recording: {
       status: { type: String, enum: ENUMS.recordingStatus, default: 'off' },

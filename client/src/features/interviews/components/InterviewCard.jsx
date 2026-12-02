@@ -94,6 +94,9 @@ export default function InterviewCard({ interview, counterpartName }) {
   const pickable = (slot) => new Date(slot.startAt).getTime() - now >= cutoff
   const started = interview.startAt && new Date(interview.startAt).getTime() <= now
   const open = joinOpen(interview, now)
+  // 2026-12-02 (owner): after the call the card says it took place (and how long), not "Booked".
+  const tookPlace = interview.status === 'confirmed' && Boolean(interview.call)
+  const lasted = interview.call?.lastEndedAt ? Math.max(1, Math.round((new Date(interview.call.lastEndedAt) - new Date(interview.call.firstConnectedAt)) / 60_000)) : null
   const plusProps = { entitlement: 'interviews', roles: HIRING_ROLES }
   const noteMax = config?.limits.interviews.note.max ?? 500
   const close = () => setDialog(null)
@@ -106,11 +109,17 @@ export default function InterviewCard({ interview, counterpartName }) {
           <p className={styles.title}>{t('interviews:card.title')}</p>
           <p className={styles.sub}>{interview.job.title}</p>
         </div>
-        <StatusBadge tone={STATUS_TONE[interview.status]}>{t(`enums:interviewStatus.${interview.status}`)}</StatusBadge>
+        {tookPlace ? (
+          <StatusBadge tone={STATUS_TONE.completed} data-took-place-badge>
+            {t('interviews:card.tookPlace')}
+          </StatusBadge>
+        ) : (
+          <StatusBadge tone={STATUS_TONE[interview.status]}>{t(`enums:interviewStatus.${interview.status}`)}</StatusBadge>
+        )}
       </header>
 
       <ModeLine interview={interview} role={role} />
-      {interview.aiNotes && (
+      {interview.aiNotes && !tookPlace && (
         <p className={styles.line}>
           <Icon as={Sparkles} size={16} />
           <span>{t('interviews:card.aiNotesRequested')}</span>
@@ -177,9 +186,15 @@ export default function InterviewCard({ interview, counterpartName }) {
               <p className={styles.note}>{interview.rescheduleRequest.note}</p>
             </>
           )}
+          {tookPlace && (
+            <p className={styles.hint} data-took-place>
+              {lasted ? t('interviews:card.lasted', { minutes: lasted }) : t('interviews:card.inCall')}
+              {!recruiter && ` ${t('interviews:card.nextStep')}`}
+            </p>
+          )}
           {interview.mode === 'video' && !open && !started && <p className={styles.hint}>{t('interviews:card.joinOpens')}</p>}
-          {/* 2026-11-17: the candidate's interview prep (Plus). */}
-          {!recruiter && <InterviewPrep interview={interview} />}
+          {/* 2026-11-17: the candidate's interview prep (Plus); not after the interview took place. */}
+          {!recruiter && !tookPlace && <InterviewPrep interview={interview} />}
           {interview.recording.status === 'processing' && (
             <p className={styles.recording}>
               <Icon as={Mic} size={14} /> {t('interviews:card.notesPreparing')}
@@ -200,14 +215,12 @@ export default function InterviewCard({ interview, counterpartName }) {
       )}
 
       <div className={styles.actions}>
-        {interview.status === 'confirmed' && interview.mode === 'video' && (
+        {interview.status === 'confirmed' && interview.mode === 'video' && !(tookPlace && !open) && (
           <Button as={open ? Link : 'button'} to={open ? `/${me.role}/interviews/${interview.id}/call` : undefined} disabled={!open} leftIcon={<Icon as={Video} size={14} />} data-join-interview>
-            {t('interviews:card.join')}
+            {t(tookPlace ? 'interviews:card.rejoin' : 'interviews:card.join')}
           </Button>
         )}
-        {interview.status === 'confirmed' && (
-          <AddToCalendar interviewId={interview.id} />
-        )}
+        {interview.status === 'confirmed' && !tookPlace && <AddToCalendar interviewId={interview.id} />}
         {!recruiter && interview.status === 'confirmed' && !started && !interview.rescheduleRequest && (
           <Button variant="ghost" onClick={() => setDialog('askReschedule')} data-ask-reschedule>
             {t('interviews:card.askReschedule')}

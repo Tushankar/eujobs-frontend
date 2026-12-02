@@ -52,6 +52,8 @@ export function interviewDto(user, interview, { jobTitle, phone, otherTimeZone }
     recording: { status: interview.recording?.status ?? 'off' },
     // 2026-12-02 (owner): both sides read the AI notes.
     hasNotes: Boolean(interview.notes?.generatedAt) && !interview.purgedAt,
+    // 2026-12-02: the call took place (both were in it together), and when (for "Took place · lasted N min").
+    call: interview.call?.firstConnectedAt ? { firstConnectedAt: interview.call.firstConnectedAt, lastEndedAt: interview.call.lastEndedAt ?? null } : null,
     ...(recruiter && {
       phone: interview.mode === 'phone' && interview.status === 'confirmed' ? (phone ?? null) : null,
       outcome: interview.outcome?.result ? { result: interview.outcome.result, note: interview.outcome.note ?? '', at: interview.outcome.at } : null,

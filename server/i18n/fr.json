@@ -524,13 +524,13 @@
       "action": "Ouvrir l’entretien"
     },
     "interview_notes": {
-      "subject": "Notes IA de votre entretien : {{job}}",
-      "heading": "Vos notes d’entretien par IA",
+      "subject": "Entretien terminé : votre résumé pour {{job}}",
+      "heading": "Entretien terminé : voici votre résumé",
       "body": [
         "Bonjour {{name}},",
         "{{notesIntro}}",
         "{{summary}}",
-        "Les réponses clés, les points forts, les points à approfondir et la transcription sont sur la carte de l’entretien."
+        "Les réponses clés, les points forts, les points à approfondir et la transcription sont dans les notes IA de la carte de l’entretien."
       ],
       "action": "Ouvrir les notes IA"
     },
@@ -911,8 +911,14 @@
         "recruiter": "Votre entretien avec {{other}} est terminé. Enregistrez le résultat sur la carte de l’entretien : offre, autre tour, non retenu ou absent.",
         "candidate": "Merci pour votre entretien avec {{other}}. L’entreprise vous indiquera la prochaine étape dans Messages."
       },
-      "notesReady": "Les notes IA de votre entretien avec {{other}} sont prêtes. Le résumé :",
-      "notesUpdated": "Les notes IA de votre entretien avec {{other}} couvrent maintenant tout l’appel, y compris la partie après que vous l’avez rejoint de nouveau. Le résumé :"
+      "notesReady": {
+        "recruiter": "Votre entretien avec {{other}} est terminé. Voici le résumé IA. Ensuite, enregistrez le résultat sur la carte de l’entretien.",
+        "candidate": "Merci pour votre entretien avec {{other}}. Voici le résumé IA. L’entreprise vous indiquera la prochaine étape dans Messages."
+      },
+      "notesUpdated": {
+        "recruiter": "Les notes IA de votre entretien avec {{other}} couvrent maintenant tout l’appel, y compris la partie après que vous l’avez rejoint de nouveau. Voici le résumé.",
+        "candidate": "Les notes IA de votre entretien avec {{other}} couvrent maintenant tout l’appel, y compris la partie après que vous l’avez rejoint de nouveau. Voici le résumé."
+      }
     },
     "documentKind": {
       "id": "Pièce d’identité",

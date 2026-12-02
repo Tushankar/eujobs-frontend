@@ -524,13 +524,13 @@
       "action": "Open the interview"
     },
     "interview_notes": {
-      "subject": "AI notes of your interview: {{job}}",
-      "heading": "Your AI interview notes",
+      "subject": "Interview finished: your summary for {{job}}",
+      "heading": "Interview finished: here is your summary",
       "body": [
         "Hi {{name}},",
         "{{notesIntro}}",
         "{{summary}}",
-        "Key answers, strengths, points to explore and the transcript are on the interview card."
+        "Key answers, strengths, points to explore and the transcript are in the AI notes on the interview card."
       ],
       "action": "Open the AI notes"
     },
@@ -911,8 +911,14 @@
         "recruiter": "Your interview with {{other}} has finished. Record the outcome on the interview card: offer, another round, not selected or didn’t attend.",
         "candidate": "Thank you for your interview with {{other}}. The company will tell you the next step in Messages."
       },
-      "notesReady": "The AI notes of your interview with {{other}} are ready. The summary:",
-      "notesUpdated": "The AI notes of your interview with {{other}} now cover the whole call, including the part after you joined again. The summary:"
+      "notesReady": {
+        "recruiter": "Your interview with {{other}} has finished. Here is the AI summary. Next, record the outcome on the interview card.",
+        "candidate": "Thank you for your interview with {{other}}. Here is the AI summary. The company will tell you the next step in Messages."
+      },
+      "notesUpdated": {
+        "recruiter": "The AI notes of your interview with {{other}} now cover the whole call, including the part after you joined again. Here is the summary.",
+        "candidate": "The AI notes of your interview with {{other}} now cover the whole call, including the part after you joined again. Here is the summary."
+      }
     },
     "documentKind": {
       "id": "Identity document",

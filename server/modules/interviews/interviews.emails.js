@@ -113,7 +113,7 @@ export function sendInterviewEmail(type, user, { interview, company, job, candid
     finishedLine: finished ? label(language, `finished.${side}`, { other }) : '',
     // 2026-12-02: the AI notes email carries the summary (in the language the notes were made in).
     summary: summary ?? '',
-    notesIntro: summary ? label(language, notesUpdated ? 'notesUpdated' : 'notesReady', { other }) : '',
+    notesIntro: summary ? label(language, `${notesUpdated ? 'notesUpdated' : 'notesReady'}.${side}`, { other }) : '',
   }
   return sendEmail({
     type,

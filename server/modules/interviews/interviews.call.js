@@ -150,9 +150,12 @@ async function tellFinished(interview, now = new Date()) {
   const claimed = await Interview.updateOne({ _id: interview._id, finishedNotifiedAt: null }, { $set: { finishedNotifiedAt: now } })
   if (!claimed.modifiedCount) return
   const { candidate, recruiter, company, job } = await partiesOf(interview)
+  // 2026-12-02 (owner): one email per person. With a recording, the AI notes email ("finished, here is your summary")
+  // is that email; this one goes only when there are no notes coming.
+  const notesComing = interview.recording?.parts > 0 && interview.recording.status !== 'failed'
   for (const person of [candidate, recruiter].filter(Boolean)) {
     await notify(person, 'interview_finished', { params: { company, job, candidate: candidate?.fullName ?? '', startAt: interview.startAt }, target: { kind: 'interview', id: interview._id } })
-    await sendInterviewEmail('interview_finished', person, { interview, company, job, candidateName: candidate?.fullName, finished: true, link: itemLink(person.role, 'interviews', interview._id) })
+    if (!notesComing) await sendInterviewEmail('interview_finished', person, { interview, company, job, candidateName: candidate?.fullName, finished: true, link: itemLink(person.role, 'interviews', interview._id) })
   }
 }
 
@@ -160,6 +163,8 @@ async function tellFinished(interview, now = new Date()) {
 
 /** interviewId → { recruiter, candidate } open sockets; one per side (a new one replaces the old). */
 const rooms = new Map()
+// Calls the interviewer just ended for both (their "finished" goes out without the grace).
+const endedByHost = new Set()
 
 const send = (socket, message) => {
   if (socket?.readyState === 1) socket.send(JSON.stringify(message))
@@ -189,6 +194,8 @@ function connect(socket, { interviewId, side }) {
   })
   send(socket, { type: 'ready', peer: Boolean(room[otherSide]) })
   send(room[otherSide], { type: 'peer-joined' })
+  // The first time both are in the call together: it took place (kept once).
+  if (room[otherSide]) Interview.updateOne({ _id: interviewId, 'call.firstConnectedAt': null }, { $set: { 'call.firstConnectedAt': new Date() } }).catch(() => {})
   socket.on('message', (raw) => {
     let message
     try {
@@ -205,8 +212,11 @@ function connect(socket, { interviewId, side }) {
     send(room[otherSide], { type: 'peer-left' })
     if (!room.recruiter && !room.candidate) {
       rooms.delete(interviewId)
+      Interview.updateOne({ _id: interviewId, 'call.firstConnectedAt': { $ne: null } }, { $set: { 'call.lastEndedAt': new Date() } }).catch(() => {})
       // Both have left: unless someone comes back within the grace, the call counts as finished.
-      scheduleTask({ type: 'interview.finished', key: `interview.finished:${interviewId}`, dueAt: new Date(Date.now() + L.finishedGraceMs), payload: { interviewId } }).catch(() => {})
+      // Ended for both by the interviewer: finished at once; otherwise only if nobody comes back within the grace.
+      const grace = endedByHost.delete(interviewId) ? 10_000 : L.finishedGraceMs
+      scheduleTask({ type: 'interview.finished', key: `interview.finished:${interviewId}`, dueAt: new Date(Date.now() + grace), payload: { interviewId } }).catch(() => {})
     }
   })
 }
@@ -324,6 +334,19 @@ async function stop(interview, by, now) {
   return stopped
 }
 
+/**
+ * POST /interviews/:id/end (the interviewer, 2026-12-02): ends the call for both. A running recording stops (its notes
+ * follow), the candidate's call closes with "The interviewer ended the interview", and "finished" goes out shortly.
+ */
+export async function endForBoth(user, id, now = new Date()) {
+  const interview = await ownInterview(user, id)
+  const current = interview.recording.status === 'recording' ? await stop(interview, 'recruiter', now) : interview
+  endedByHost.add(String(interview._id))
+  broadcast(interview._id, { type: 'ended' })
+  await scheduleTask({ type: 'interview.finished', key: `interview.finished:${interview._id}`, dueAt: new Date(now.getTime() + 10_000), payload: { interviewId: String(interview._id) } })
+  return dto(user, current)
+}
+
 /** POST /interviews/:id/recording/stop: either side, at any time (P11d-Q18). */
 export async function stopRecording(user, id, now = new Date()) {
   const interview = await ownInterview(user, id)
@@ -379,7 +402,16 @@ taskHandlers['interview.notes'] = async (payload, task) => {
   const interview = await Interview.findById(payload.interviewId)
   if (interview?.recording.status !== 'processing') return
   const file = interview.recording.fileId && (await File.findById(interview.recording.fileId))
-  const fail = () => Interview.updateOne({ _id: interview._id }, { $set: { 'recording.status': 'failed' } })
+  const fail = async () => {
+    await Interview.updateOne({ _id: interview._id }, { $set: { 'recording.status': 'failed' } })
+    // No notes after all: the "finished" email that waited for them goes out now.
+    if (interview.finishedNotifiedAt) {
+      const { candidate, recruiter, company, job } = await partiesOf(interview)
+      for (const person of [candidate, recruiter].filter(Boolean)) {
+        await sendInterviewEmail('interview_finished', person, { interview, company, job, candidateName: candidate?.fullName, finished: true, link: itemLink(person.role, 'interviews', interview._id) })
+      }
+    }
+  }
   if (!file) return fail()
   try {
     const recruiter = (await User.findById(interview.createdBy)) ?? (await companyRecruiter(interview.companyId))
