@@ -70,6 +70,8 @@ export function mediaBrowser(voiceFile) {
 /** Signs `email` in through the form in its own browser and opens the call page; returns the checked page handle. */
 export async function joinCall(ctx, browser, { email, role, interviewId }) {
   const handle = await openPage(browser.defaultBrowserContext(), 'D')
+  // 2026-12-02: reloading or closing mid-call asks first (beforeunload); the scenario confirms, like a person would.
+  handle.page.on('dialog', (dialog) => dialog.accept())
   await signInWithForm(handle.page, ctx.webUrl, role === 'recruiter' ? '/recruiter/sign-in' : '/sign-in', email, seedCredentials.password)
   await handle.page.goto(`${ctx.webUrl}/${role}/interviews/${interviewId}/call`, { waitUntil: 'domcontentloaded' })
   await handle.page.waitForSelector('[data-call-page]', { timeout: 20_000 })

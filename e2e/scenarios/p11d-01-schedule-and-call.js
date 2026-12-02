@@ -164,9 +164,10 @@ export default {
       const hears = (page) =>
         page.waitForFunction(
           () => {
-            const video = document.querySelector('[data-video="remote"]')
-            const [audio] = video?.srcObject?.getAudioTracks() ?? []
-            return video && !video.paused && !video.muted && audio?.readyState === 'live' && !audio.muted
+            // 2026-12-02: the voice plays from the app-wide <audio> (videos are muted), so it survives other pages.
+            const audio = document.querySelector('[data-audio="remote"]')
+            const [track] = audio?.srcObject?.getAudioTracks() ?? []
+            return audio && !audio.paused && !audio.muted && track?.readyState === 'live' && !track.muted
           },
           { timeout: 10_000 },
         )
@@ -195,6 +196,45 @@ export default {
       await Promise.all([sarahCall, emmaCall].map((call) => waitForCall(call.page, 'connected')))
       await theyAreHeard(sarahCall.page)
       ctx.check(true, 'a recruiter with no microphone still hears the candidate')
+
+      // No microphone: the notice beside the buttons says so, and Unmute asks for it again (and says it still failed).
+      await sarahCall.page.waitForSelector('[data-mic-unavailable]', { timeout: 10_000 })
+      await sarahCall.page.click('[data-call-page] footer button[aria-pressed]')
+      await sarahCall.page.waitForFunction(() => /still/i.test(document.querySelector('[data-mic-unavailable]')?.textContent ?? ''), { timeout: 10_000 })
+
+      // Messages in the call: the same conversation; the other side gets it at once (unread badge, then the message).
+      await sarahCall.page.click('[data-chat-toggle]')
+      await sarahCall.page.waitForSelector('[data-call-chat] [data-chat-input]')
+      const note = `Could you share your portfolio link here? ${Date.now()}`
+      await sarahCall.page.type('[data-chat-input]', note)
+      await sarahCall.page.keyboard.press('Enter')
+      const shows = (page, side) =>
+        page.waitForFunction((text, mine) => [...document.querySelectorAll(`[data-chat-message="${mine}"]`)].some((node) => node.textContent.includes(text)), { timeout: 10_000 }, note, side)
+      await shows(sarahCall.page, 'mine')
+      await emmaCall.page.waitForSelector('[data-chat-toggle] [data-badge]', { timeout: 10_000 })
+      await emmaCall.page.click('[data-chat-toggle]')
+      await shows(emmaCall.page, 'theirs')
+      ctx.check(true, 'a message sent in the call reaches the other side at once')
+      await ctx.screenshot(emmaCall.page, '10-chat-candidate')
+      await emmaCall.page.click('[data-chat-toggle]')
+
+      // Another page keeps the call (camera on): the small window shows it, the voice goes on, and it opens full again.
+      await emmaCall.page.click('[data-call-back]')
+      await emmaCall.page.waitForSelector('[data-mini-call][data-call-status="connected"]', { timeout: 15_000 })
+      await hears(emmaCall.page)
+      ctx.check(await sarahCall.page.$('[data-call-page][data-call-status="connected"]'), 'the call goes on while Emma opens another page')
+      await ctx.screenshot(emmaCall.page, '11-small-window-candidate')
+      await emmaCall.page.click('[data-mini-expand]')
+      await waitForCall(emmaCall.page, 'connected')
+
+      // Leave: an end screen with Rejoin; the other side sees that she left; Rejoin brings the call back.
+      await emmaCall.page.click('[data-leave-call]')
+      await emmaCall.page.waitForSelector('[data-call-ended="left"] [data-rejoin-call]', { timeout: 10_000 })
+      await sarahCall.page.waitForFunction(() => /left/i.test(document.querySelector('[data-tile-picture="remote"]')?.textContent ?? ''), { timeout: 10_000 })
+      await ctx.screenshot(emmaCall.page, '12-call-ended-candidate')
+      await ctx.screenshot(sarahCall.page, '12-other-left-recruiter')
+      await emmaCall.page.click('[data-rejoin-call]')
+      await Promise.all([sarahCall, emmaCall].map((call) => waitForCall(call.page, 'connected')))
 
       ctx.assertClean([...sarahCall.issues, ...emmaCall.issues], 'call')
       await sarahCall.page.click('[data-leave-call]')

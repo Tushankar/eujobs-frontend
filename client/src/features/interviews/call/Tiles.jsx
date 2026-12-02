@@ -48,7 +48,7 @@ export function RoundButton({ icon, label, off, danger, badge, className, ...res
   return (
     <button type="button" className={cx(styles.round, off && styles.off, danger && styles.danger, className)} aria-label={label} title={label} {...rest}>
       <Icon as={icon} size={20} strokeWidth={2} />
-      {badge ? <span className={styles.badge}>{badge > 9 ? '9+' : badge}</span> : null}
+      {badge ? <span className={styles.badge} data-badge>{badge > 9 ? '9+' : badge}</span> : null}
     </button>
   )
 }
