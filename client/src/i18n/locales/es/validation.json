@@ -15,6 +15,10 @@
   "before_start": "Elige una fecha de fin posterior a la de inicio.",
   "no_file": "Añade primero un archivo.",
   "fields": {
+    "socialUrl": {
+      "invalid": "Introduce un enlace https:// completo, como https://www.facebook.com/tupagina, o déjalo vacío.",
+      "https_only": "Introduce un enlace https:// completo, como https://www.facebook.com/tupagina, o déjalo vacío."
+    },
     "email": {
       "required": "Introduce tu correo electrónico.",
       "invalid": "Introduce un correo válido, como tu@ejemplo.com."

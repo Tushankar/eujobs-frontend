@@ -598,6 +598,14 @@
   color: var(--foreground);
 }
 
+/* 2026-12-02: the Social links block's one-line explanation. */
+.socialHint {
+  margin: 0 0 4px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+
 .fieldBadges {
   display: inline-flex;
   align-items: center;
