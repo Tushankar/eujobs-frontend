@@ -349,8 +349,9 @@
 
 .heroActions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 24px;
+  gap: 16px 24px;
   margin-top: 28px;
 }
 
@@ -1724,20 +1725,22 @@
   outline-offset: 2px;
 }
 
-.heroFollow {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-top: 28px;
-  padding-top: 20px;
-  border-top: 1px solid light-dark(#e9ebef, var(--border));
-  max-width: 560px;
+/* In the hero they sit after the avatars, behind a hairline, a little smaller so the row keeps its height. */
+.heroSocials {
+  flex-wrap: nowrap;
+  gap: 6px;
+  padding-left: 20px;
+  border-left: 1px solid light-dark(#d5dae2, var(--border));
 }
 
-.heroFollowLabel {
-  font-size: 13px;
-  font-weight: 600;
-  color: light-dark(#545960, var(--muted-foreground));
+.heroSocials .socialLink {
+  width: 32px;
+  height: 32px;
+}
+
+.heroSocials svg {
+  width: 16px;
+  height: 16px;
 }
 
 /* ---------- Narrower screens ---------- */
@@ -1945,9 +1948,10 @@
     margin-top: 24px;
   }
 
-  .heroFollow {
-    margin-top: 24px;
-    padding-top: 16px;
+  .heroSocials {
+    flex-basis: 100%;
+    padding-left: 0;
+    border-left: 0;
   }
 
   .sectionTitle {

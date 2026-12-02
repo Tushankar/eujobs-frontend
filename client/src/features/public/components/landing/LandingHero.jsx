@@ -26,7 +26,7 @@ import InlineSvg from './InlineSvg.jsx'
 import JobSearchForm from './JobSearchForm.jsx'
 import styles from './Landing.module.css'
 import { NavMore, usePriorityNav } from './PriorityNav.jsx'
-import SocialLinks, { socialKeys } from './SocialLinks.jsx'
+import SocialLinks from './SocialLinks.jsx'
 import { NAV, navItemOf } from './siteNav.js'
 import { useSite } from '@/app/site.js'
 
@@ -204,15 +204,9 @@ export default function LandingHero({ siteCopy, social }) {
           <div className={styles.heroActions} data-hero-fade>
             <ArrowPill to="/sign-up">{t('landing:hero.start')}</ArrowPill>
             <AvatarStack to="/sign-up" label={t('landing:hero.join')} />
+            {/* 2026-12-02: the brand logos on the same row (owner: the hero must not grow), links set in Admin › Website › Homepage. */}
+            <SocialLinks links={social} className={styles.heroSocials} />
           </div>
-
-          {/* 2026-12-02: the brand logos, links set in Admin › Website › Homepage. */}
-          {socialKeys(social).length > 0 && (
-            <div className={styles.heroFollow} data-hero-fade>
-              <span className={styles.heroFollowLabel}>{t('landing:hero.follow')}</span>
-              <SocialLinks links={social} />
-            </div>
-          )}
         </div>
         <HeroArt />
       </div>

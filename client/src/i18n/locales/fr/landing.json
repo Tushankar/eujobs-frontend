@@ -22,7 +22,6 @@
     "close": "Masquer le bandeau de l’UE"
   },
   "hero": {
-    "follow": "Suivez-nous",
     "titleLead": "Trouvez l’emploi de vos rêves",
     "titleWith": "Avec <brand>{{brand}}</brand>",
     "searchLabel": "Rechercher des offres",

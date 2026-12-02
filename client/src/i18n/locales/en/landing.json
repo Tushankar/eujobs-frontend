@@ -22,7 +22,6 @@
     "close": "Hide the EU banner"
   },
   "hero": {
-    "follow": "Follow us",
     "titleLead": "Find a Dream Job",
     "titleWith": "With <brand>{{brand}}</brand>",
     "searchLabel": "Search jobs",
