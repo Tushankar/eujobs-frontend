@@ -48,5 +48,16 @@
     "description": "The candidate gets your message in EU Jobs, and by email if it stays unread.",
     "template": "Hi {{firstName}}, your profile stood out for our {{job}} role. I’d like to learn more about your work. Would you be open to a short conversation?",
     "templateNoJob": "Hi {{firstName}}, your profile stood out for a role we are hiring for. I’d like to learn more about your work. Would you be open to a short conversation?"
+  },
+  "context": {
+    "label": "About this candidate",
+    "skills": "Skills",
+    "moreSkills_one": "+{{count}} more",
+    "moreSkills_other": "+{{count}} more",
+    "profile": "View profile",
+    "applications_one": "Application",
+    "applications_other": "Applications",
+    "stage": "Stage",
+    "applied": "Applied"
   }
 }

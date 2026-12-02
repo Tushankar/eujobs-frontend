@@ -13,12 +13,29 @@
 }
 
 /* 2026-12-02: the thread fills the screen below Back; the messages scroll inside, the header and composer stay. */
+.layout,
+.thread {
+  height: calc(100dvh - var(--header-height) - 28px - 38px - 24px);
+  min-height: 460px;
+}
+
 .thread {
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - var(--header-height) - 28px - 38px - 24px);
-  min-height: 460px;
   overflow: hidden;
+}
+
+/* Design B: the recruiter's side panel (ThreadContext) beside the thread on wide screens. */
+.layout {
+  display: flex;
+  gap: 16px;
+}
+
+.layout > .thread {
+  flex: 1;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
 }
 
 .header {

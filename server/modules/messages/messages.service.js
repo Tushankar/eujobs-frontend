@@ -1,15 +1,15 @@
-import { sideOf } from '../../config/enums.js'
+import { isHiring, sideOf } from '../../config/enums.js'
 import { LIMITS } from '../../config/limits.js'
 import { AppError, fieldError } from '../../lib/errors.js'
 import { signedUrl } from '../../lib/files.js'
 import { skillOverlap } from '../../lib/skills.js'
-import { Application, PipelineStage } from '../applications/applications.model.js'
+import { ACTIVE_FILTER, Application, PipelineStage } from '../applications/applications.model.js'
 import { CandidateProfile } from '../candidates/candidates.model.js'
 import { jobFacts, write } from '../ai/ai.facts.js'
 import { PROMPTS } from '../ai/ai.prompts.js'
 import { Company } from '../companies/companies.model.js'
 import { logoUrls } from '../companies/companies.service.js'
-import { accessibleCandidate, recordActivity } from '../discovery/discovery.service.js'
+import { accessibleCandidate, recordActivity, threadCandidate } from '../discovery/discovery.service.js'
 import { File } from '../files/files.model.js'
 import { cardsFor } from '../interviews/interviews.cards.js'
 import { Job } from '../jobs/jobs.model.js'
@@ -99,12 +99,39 @@ export async function listConversations(user, company) {
   return { items, total: items.length, page: 1, pageSize: items.length }
 }
 
+/** The recruiter's side panel (owner 2026-12-02): the candidate and their open applications to the company, with the stage. */
+async function hiringContext(user, company, conversation) {
+  const [candidate, applications] = await Promise.all([
+    threadCandidate(user, company, conversation.candidateId),
+    Application.find({ companyId: conversation.companyId, candidateId: conversation.candidateId, ...ACTIVE_FILTER }, 'jobId stageId appliedAt').sort({ appliedAt: -1 }),
+  ])
+  const [jobs, stages] = await Promise.all([
+    Job.find({ _id: { $in: applications.map((application) => application.jobId) } }, 'title'),
+    PipelineStage.find({ _id: { $in: applications.map((application) => application.stageId) } }, 'name'),
+  ])
+  const titles = new Map(jobs.map((job) => [String(job._id), job.title]))
+  const stageNames = new Map(stages.map((stage) => [String(stage._id), stage.name]))
+  return {
+    candidate,
+    applications: applications.map((application) => ({
+      id: String(application._id),
+      job: { id: String(application.jobId), title: titles.get(String(application.jobId)) ?? null },
+      stage: stageNames.get(String(application.stageId)) ?? null,
+      appliedAt: application.appliedAt,
+    })),
+  }
+}
+
 /** The thread and every message, oldest first (threads are short; §2.3 all rows), with the live interview and request cards (§3.23). */
 export async function getMessages(user, company, id) {
   const conversation = await ownConversation(user, company, id)
-  const messages = await Message.find({ conversationId: conversation._id }).sort({ createdAt: 1 })
-  const [dto] = await conversationDtos(user, [conversation])
-  return { conversation: dto, items: messages.map((message) => messageDto(message, sideOf(user.role))), cards: await cardsFor(user, conversation) }
+  const [messages, [dto], cards, context] = await Promise.all([
+    Message.find({ conversationId: conversation._id }).sort({ createdAt: 1 }),
+    conversationDtos(user, [conversation]),
+    cardsFor(user, conversation),
+    isHiring(user.role) ? hiringContext(user, company, conversation) : null,
+  ])
+  return { conversation: dto, items: messages.map((message) => messageDto(message, sideOf(user.role))), cards, ...(context && { context }) }
 }
 
 /**

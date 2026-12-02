@@ -11,6 +11,7 @@ import Translatable from '@/features/ai/components/Translatable.jsx'
 import { CardMessage, RecruiterThreadActions } from '@/features/interviews/components/ThreadCards.jsx'
 import { lacksEntitlement } from '@/features/candidate/billing/usePlan.js'
 import ReportButton from '@/features/moderation/components/ReportButton.jsx'
+import { useMediaQuery } from '@/hooks/useMediaQuery.js'
 import { useFormat, usePreferences } from '@/lib/preferences.js'
 import { cx } from '@/utils/cx.js'
 import AiDraftButton from '@/features/ai/components/AiDraftButton.jsx'
@@ -18,7 +19,11 @@ import { useMarkReadMutation, useSendMessageMutation, useThread } from '../api.j
 import Counterpart from '../components/Counterpart.jsx'
 import MessageForm from '../components/MessageForm.jsx'
 import ReplySuggestions from '../components/ReplySuggestions.jsx'
+import ThreadContext from '../components/ThreadContext.jsx'
 import styles from './ThreadPage.module.css'
+
+// Wide enough for the recruiter's side panel next to the thread (design B, 2026-12-02); narrower keeps the actions in the header.
+const SIDE_PANEL_QUERY = '(min-width: 1280px)'
 
 // How close (px) the end of the messages must be to the bottom of the list for a new message to scroll to it.
 const NEAR_END_PX = 120
@@ -75,6 +80,7 @@ export default function ThreadPage() {
   const { data, error, isLoading } = useThread(conversationId)
   const [markRead] = useMarkReadMutation()
   const [send] = useSendMessageMutation()
+  const wide = useMediaQuery(SIDE_PANEL_QUERY)
   const scroller = useRef(null)
   // A picked suggested reply, handed to the composer.
   const [draft, setDraft] = useState(null)
@@ -113,7 +119,11 @@ export default function ThreadPage() {
     shown.current = { conversationId, count, focusCard }
     if (before.conversationId !== conversationId || before.count === 0 || before.focusCard !== focusCard) {
       const card = focusCard && list.querySelector(`[data-interview-card="${focusCard}"], [data-document-request="${focusCard}"]`)
-      if (!card) return toEnd()
+      // (An effect may only return a clean-up function: toEnd() returns the scroll position, which crashed the page.)
+      if (!card) {
+        toEnd()
+        return
+      }
       const top = card.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop
       list.scrollTop = top - (list.clientHeight - card.offsetHeight) / 2
       return
@@ -155,81 +165,85 @@ export default function ThreadPage() {
     )
   }
   if (!data) return back
+  const sidePanel = wide && data.context
 
   return (
     <>
       {back}
-      <Panel padding={0} className={styles.thread}>
-        <header className={cx(styles.header, styles.headerRow)}>
-          <Counterpart conversation={data.conversation} role={me.role} size={44} />
-          {isHiring(me.role) && !data.conversation.closed && <RecruiterThreadActions applications={data.cards?.activeApplications} />}
-        </header>
-        <div ref={scroller} className={styles.scroll} onScroll={measure}>
-          <ol className={styles.messages} aria-label={t('messages:thread.messages')}>
-            {data.items.map((message) => (
-              <li key={message.id} className={cx(styles.message, message.mine && styles.mine, message.cardId && styles.cardMessage)} data-message={message.mine ? 'mine' : 'theirs'}>
-                {message.cardId ? (
-                  <CardMessage message={message} latest={latestCard.get(message.cardId) === message.id} cards={data.cards} counterpartName={data.conversation.counterpart?.name ?? ''} />
-                ) : message.mine ? (
-                  <>
-                    <p className={styles.bubble}>{message.body}</p>
-                    <time className={styles.time} dateTime={message.createdAt}>
-                      {format.dateTime(message.createdAt)}
-                    </time>
-                  </>
-                ) : (
-                  // M-144, M-088: the other side's message in the reader's language on demand; time, Translate and Report on one line
-                  <Translatable
-                    source={{ entity: 'message', id: message.id, field: 'body' }}
-                    texts={[message.body]}
-                    meta={
-                      <>
-                        <time className={styles.time} dateTime={message.createdAt}>
-                          {format.dateTime(message.createdAt)}
-                        </time>
-                        <ReportButton targetType="message" targetId={message.id} size="sm" className={styles.report} />
-                      </>
-                    }
-                  >
-                    {([body]) => <p className={styles.bubble}>{body}</p>}
-                  </Translatable>
-                )}
-              </li>
-            ))}
-          </ol>
-        </div>
-        <footer className={styles.footer}>
-          {data.conversation.closed ? (
-            // P12-Q2, M-189: the other side deleted their account; nobody can reply.
-            <div className={styles.locked} data-conversation-closed>
-              <Icon as={MessageSquareOff} size={16} />
-              <p>{t('messages:thread.closed')}</p>
-            </div>
-          ) : lacksEntitlement(me, 'message_send') ? (
-            <div className={styles.locked} data-upgrade-prompt>
-              <Icon as={Lock} size={16} />
-              <p>{t('messages:thread.locked')}</p>
-              <Button leftIcon={<Icon as={Sparkles} size={14} />} onClick={() => dispatch(openUpgrade('message_send'))}>
-                {t('messages:thread.upgrade')}
-              </Button>
-            </div>
-          ) : (
-            <>
-              <ReplySuggestions conversationId={conversationId} lastMessage={lastText} onPick={setDraft} />
-              <MessageForm
-                submitLabel={t('messages:thread.send')}
-                placeholder={t('messages:form.placeholder')}
-                compact
-                // 2026-11-17: a recruiter can also have AI draft a full reply (beside Send since 2026-12-02).
-                tools={isHiring(me.role) && <AiDraftButton request={{ purpose: 'reply', conversationId }} onDraft={(text) => setDraft({ text })} />}
-                draft={draft}
-                onSubmit={(body) => send({ id: conversationId, body }).unwrap()}
-                resetOnSuccess
-              />
-            </>
-          )}
-        </footer>
-      </Panel>
+      <div className={styles.layout}>
+        <Panel padding={0} className={styles.thread}>
+          <header className={cx(styles.header, styles.headerRow)}>
+            <Counterpart conversation={data.conversation} role={me.role} size={44} />
+            {isHiring(me.role) && !data.conversation.closed && !sidePanel && <RecruiterThreadActions applications={data.cards?.activeApplications} />}
+          </header>
+          <div ref={scroller} className={styles.scroll} onScroll={measure}>
+            <ol className={styles.messages} aria-label={t('messages:thread.messages')}>
+              {data.items.map((message) => (
+                <li key={message.id} className={cx(styles.message, message.mine && styles.mine, message.cardId && styles.cardMessage)} data-message={message.mine ? 'mine' : 'theirs'}>
+                  {message.cardId ? (
+                    <CardMessage message={message} latest={latestCard.get(message.cardId) === message.id} cards={data.cards} counterpartName={data.conversation.counterpart?.name ?? ''} />
+                  ) : message.mine ? (
+                    <>
+                      <p className={styles.bubble}>{message.body}</p>
+                      <time className={styles.time} dateTime={message.createdAt}>
+                        {format.dateTime(message.createdAt)}
+                      </time>
+                    </>
+                  ) : (
+                    // M-144, M-088: the other side's message in the reader's language on demand; time, Translate and Report on one line
+                    <Translatable
+                      source={{ entity: 'message', id: message.id, field: 'body' }}
+                      texts={[message.body]}
+                      meta={
+                        <>
+                          <time className={styles.time} dateTime={message.createdAt}>
+                            {format.dateTime(message.createdAt)}
+                          </time>
+                          <ReportButton targetType="message" targetId={message.id} size="sm" className={styles.report} />
+                        </>
+                      }
+                    >
+                      {([body]) => <p className={styles.bubble}>{body}</p>}
+                    </Translatable>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </div>
+          <footer className={styles.footer}>
+            {data.conversation.closed ? (
+              // P12-Q2, M-189: the other side deleted their account; nobody can reply.
+              <div className={styles.locked} data-conversation-closed>
+                <Icon as={MessageSquareOff} size={16} />
+                <p>{t('messages:thread.closed')}</p>
+              </div>
+            ) : lacksEntitlement(me, 'message_send') ? (
+              <div className={styles.locked} data-upgrade-prompt>
+                <Icon as={Lock} size={16} />
+                <p>{t('messages:thread.locked')}</p>
+                <Button leftIcon={<Icon as={Sparkles} size={14} />} onClick={() => dispatch(openUpgrade('message_send'))}>
+                  {t('messages:thread.upgrade')}
+                </Button>
+              </div>
+            ) : (
+              <>
+                <ReplySuggestions conversationId={conversationId} lastMessage={lastText} onPick={setDraft} />
+                <MessageForm
+                  submitLabel={t('messages:thread.send')}
+                  placeholder={t('messages:form.placeholder')}
+                  compact
+                  // 2026-11-17: a recruiter can also have AI draft a full reply (beside Send since 2026-12-02).
+                  tools={isHiring(me.role) && <AiDraftButton request={{ purpose: 'reply', conversationId }} onDraft={(text) => setDraft({ text })} />}
+                  draft={draft}
+                  onSubmit={(body) => send({ id: conversationId, body }).unwrap()}
+                  resetOnSuccess
+                />
+              </>
+            )}
+          </footer>
+        </Panel>
+        {sidePanel && <ThreadContext context={data.context} activeApplications={data.cards?.activeApplications} closed={data.conversation.closed} />}
+      </div>
     </>
   )
 }

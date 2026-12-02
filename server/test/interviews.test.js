@@ -474,9 +474,11 @@ describe('The call (P11d-Q2, Q5, Q17, Q18, Q23, Q26, Q29)', () => {
     const notes = await get(recruiter, `/interviews/${id}/notes`)
     assert.deepEqual([notes.body.summary, notes.body.followUps, notes.body.language], ['Résumé', ['D'], 'fr'])
     assert.match(notes.body.transcript, /stub transcript/)
-    assert.equal((await get(candidate, `/interviews/${id}/notes`)).status, 403)
+    // 2026-12-02 (owner): the candidate reads the notes too, and both are told.
+    assert.equal((await get(candidate, `/interviews/${id}/notes`)).status, 200)
     assert.equal((await get(recruiter, `/interviews/${id}`)).body.hasNotes, true)
-    assert.equal((await get(candidate, `/interviews/${id}`)).body.hasNotes, undefined)
+    assert.equal((await get(candidate, `/interviews/${id}`)).body.hasNotes, true)
+    assert.ok(await Notification.exists({ userId: candidate._id, type: 'interview_notes_ready' }))
 
     // Starting AI notes needs Recruiter Plus when the plan has ended (P11d-Q27).
     const lapsed = await booked({ aiNotes: true })

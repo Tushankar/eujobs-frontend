@@ -1,0 +1,147 @@
+/* The column beside the thread; as tall as the thread, scrolls on its own when the cards do not fit. */
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 320px;
+  flex: none;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--card);
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.personText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.name {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--foreground);
+}
+
+.muted {
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+
+.skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.skill,
+.skillMore {
+  padding: 3px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--foreground);
+}
+
+.skillMore {
+  border-style: dashed;
+  color: var(--muted-foreground);
+}
+
+/* An accent outline pill, like the profile side cards. */
+.profile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-full);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--primary);
+  transition: background-color var(--transition);
+}
+
+.profile:hover {
+  background: var(--accent);
+}
+
+.title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--foreground);
+}
+
+.applications {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.application + .application {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.job {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.row dt {
+  color: var(--muted-foreground);
+}
+
+.row dd {
+  color: var(--foreground);
+  text-align: right;
+}
+
+/* Schedule interview and Request documents stacked, full width. */
+.actions {
+  flex-direction: column;
+}
+
+.actions > * {
+  width: 100%;
+}

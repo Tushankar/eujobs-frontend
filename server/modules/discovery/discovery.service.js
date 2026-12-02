@@ -208,6 +208,20 @@ export async function accessibleCandidate(id, company, applicationFilter = {}) {
 
 const utcDay = (date) => date.toISOString().slice(0, 10)
 
+/**
+ * The candidate beside a recruiter's message thread (owner 2026-12-02): a few card fields. Unlike the profile page it
+ * records no view; null once the candidate is no longer reachable (restricted, deleted, no application left).
+ */
+export async function threadCandidate(viewer, company, candidateId) {
+  const entry = await accessibleCandidate(candidateId, company).catch((error) => {
+    if (error.code === 'NOT_FOUND') return null
+    throw error
+  })
+  if (!entry) return null
+  const { id, fullName, photoUrl, headline, location, skills, currentRole } = (await cardContext(viewer, company, [entry], null))(entry)
+  return { id, fullName, photoUrl, headline, location, skills, currentRole }
+}
+
 /** GET /recruiter/candidates/:id: the full profile (M-026, privacy per M-187); records one view per day (M-184). */
 export async function candidateProfile(user, company, id, jobId) {
   const entry = await accessibleCandidate(id, company)

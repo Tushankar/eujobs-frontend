@@ -9,6 +9,7 @@ import { useWhen } from '../useWhen.js'
 import InterviewCard from './InterviewCard.jsx'
 import OfferDialog from './OfferDialog.jsx'
 import RequestDocumentsDialog from './RequestDocumentsDialog.jsx'
+import { cx } from '@/utils/cx.js'
 import styles from './Cards.module.css'
 
 /** An earlier step of an interview or a document request: one short line (the card itself shows the latest state). */
@@ -43,12 +44,12 @@ export function CardMessage({ message, latest, cards, counterpartName }) {
 }
 
 /** The recruiter's thread actions: Schedule interview and Request documents (Recruiter Plus, P11d-Q8). */
-export function RecruiterThreadActions({ applications }) {
+export function RecruiterThreadActions({ applications, className }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(null)
   if (!applications?.length) return null
   return (
-    <div className={styles.actions}>
+    <div className={cx(styles.actions, className)}>
       <PlanButton entitlement="interviews" roles={HIRING_ROLES} variant="outline" size="sm" leftIcon={<Icon as={CalendarPlus} size={14} />} onClick={() => setOpen('interview')} data-schedule-interview>
         {t('interviews:thread.schedule')}
       </PlanButton>

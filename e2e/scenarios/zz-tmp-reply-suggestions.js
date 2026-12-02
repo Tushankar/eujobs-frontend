@@ -18,7 +18,7 @@ export default {
 
     const handle = await ctx.newPage()
     const { page } = handle
-    await signInWithForm(page, ctx.webUrl, '/candidate/sign-in', plus.email, TEST_PASSWORD)
+    await signInWithForm(page, ctx.webUrl, '/sign-in', plus.email, TEST_PASSWORD)
     await page.goto(`${ctx.webUrl}/candidate/messages/${thread}`, { waitUntil: 'networkidle0' })
     await page.waitForSelector('[data-reply-suggestions] button', { visible: true, timeout: 60_000 })
     const replies = await page.$$eval('[data-reply-suggestions] button', (buttons) => buttons.map((button) => button.innerText))
@@ -42,22 +42,30 @@ export default {
     await rec.page.waitForSelector('[data-reply-suggestions] button', { visible: true, timeout: 60_000 })
     const layout = await rec.page.evaluate(() => {
       const section = document.querySelector('[data-reply-suggestions]')
-      const chips = [...section.querySelectorAll('li button')]
+      const cards = [...section.querySelectorAll('li button')]
       const draft = document.querySelector('[data-ai-message-draft]')
       const send = document.querySelector('footer form button[type="submit"]')
       const label = document.querySelector('footer form label')
+      const thread = document.querySelector('footer form').closest('section, div[class*="thread"]')
+      const list = document.querySelector('ol[aria-label]').parentElement
       return {
-        sectionHeight: section.getBoundingClientRect().height,
-        chipTops: chips.map((chip) => Math.round(chip.getBoundingClientRect().top)),
-        chipHeights: chips.map((chip) => Math.round(chip.getBoundingClientRect().height)),
-        draftRowWithSend: draft && send ? Math.abs(draft.getBoundingClientRect().top - send.getBoundingClientRect().top) < 6 : null,
+        cardTops: cards.map((card) => Math.round(card.getBoundingClientRect().top)),
+        cardsFull: cards.every((card) => card.scrollHeight <= card.clientHeight + 1),
+        draftRowWithSend: draft && send ? Math.abs(draft.getBoundingClientRect().top - send.getBoundingClientRect().top) < 8 : null,
         labelVisible: label ? label.getBoundingClientRect().width > 1 : null,
+        sendInView: send.getBoundingClientRect().bottom <= window.innerHeight,
+        listScrolls: getComputedStyle(list).overflowY === 'auto',
+        atEnd: list.scrollHeight - list.scrollTop - list.clientHeight < 4,
+        thread: thread?.className,
       }
     })
     console.log('layout', JSON.stringify(layout))
-    ctx.check(new Set(layout.chipTops).size === 1 && layout.chipHeights.every((h) => h <= 34), 'suggestions are one row of one-line chips')
+    const phone = ctx.viewport === 'M'
+    ctx.check(phone || new Set(layout.cardTops).size === 1, 'suggestions are three cards side by side')
+    ctx.check(layout.cardsFull, 'each card shows the whole reply')
     ctx.check(layout.draftRowWithSend === true, 'Draft with AI sits on the Send row')
     ctx.check(layout.labelVisible === false, 'the Message label is for screen readers only')
+    ctx.check(layout.sendInView && layout.listScrolls && layout.atEnd, 'the chat fits the screen, messages scroll inside, opened at the newest')
     await ctx.screenshot(rec.page, '3-recruiter-dark')
     await rec.page.click('[data-reply-suggestions] li:nth-child(1) button')
     ctx.check((await rec.page.$eval('footer textarea', (field) => field.value)).length > 40, 'a picked chip puts the whole reply in the box')
@@ -68,7 +76,7 @@ export default {
     ctx.assertClean(rec.issues, 'recruiter reply suggestions')
 
     const freeHandle = await ctx.newPage()
-    await signInWithForm(freeHandle.page, ctx.webUrl, '/candidate/sign-in', free.email, TEST_PASSWORD)
+    await signInWithForm(freeHandle.page, ctx.webUrl, '/sign-in', free.email, TEST_PASSWORD)
     await freeHandle.page.goto(`${ctx.webUrl}/candidate/messages/${freeThread}`, { waitUntil: 'networkidle0' })
     ctx.check(Boolean(await freeHandle.page.$('[data-upgrade-prompt]')) && !(await freeHandle.page.$('[data-reply-suggestions]')), 'Free candidate: the upgrade prompt, no suggestions requested')
     await ctx.screenshot(freeHandle.page, '2-free')

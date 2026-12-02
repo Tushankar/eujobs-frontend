@@ -49,5 +49,18 @@
     "description": "Le candidat reçoit votre message dans EU Jobs, et par e-mail s’il reste non lu.",
     "template": "Bonjour {{firstName}}, votre profil a retenu notre attention pour notre poste de {{job}}. J’aimerais en savoir plus sur votre travail. Seriez-vous disponible pour un court échange ?",
     "templateNoJob": "Bonjour {{firstName}}, votre profil a retenu notre attention pour un poste que nous recrutons. J’aimerais en savoir plus sur votre travail. Seriez-vous disponible pour un court échange ?"
+  },
+  "context": {
+    "label": "À propos de ce candidat",
+    "skills": "Compétences",
+    "moreSkills_one": "+{{count}} autre",
+    "moreSkills_many": "+{{count}} autres",
+    "moreSkills_other": "+{{count}} autres",
+    "profile": "Voir le profil",
+    "applications_one": "Candidature",
+    "applications_many": "Candidatures",
+    "applications_other": "Candidatures",
+    "stage": "Étape",
+    "applied": "Candidature le"
   }
 }
