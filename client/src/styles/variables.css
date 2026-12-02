@@ -113,8 +113,10 @@
  * blue only for actions. Set by lib/theme.js on <html data-theme="dark">; light stays the default.
  * Body text is at least 4.5:1 on --card. --primary is a lighter blue that reads as text; solid fills with white
  * text use --primary-strong (4.8:1).
+ * 2026-12-02: the interview call (data-call-theme) is always dark, like Meet, in either app theme.
  */
-:root[data-theme='dark'] {
+:root[data-theme='dark'],
+[data-call-theme='dark'] {
   color-scheme: dark;
   --background: #0a0b0e;
   --foreground: #eceef2;
