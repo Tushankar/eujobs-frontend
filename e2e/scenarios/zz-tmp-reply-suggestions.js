@@ -1,9 +1,9 @@
 // TEMPORARY: the message thread's suggested replies (Plus) and the locked chip (Free), with the real OpenAI. Deleted after the run.
-import { completeCandidate } from '../lib/applicants.js'
+import { applyApi, completeCandidate } from '../lib/applicants.js'
 import { signInWithForm } from '../lib/flows.js'
 import { sendApi, startApi } from '../lib/messages.js'
 import { login } from '../lib/recruiters.js'
-import { TEST_PASSWORD } from '../lib/testApi.js'
+import { api, TEST_PASSWORD } from '../lib/testApi.js'
 
 export default {
   name: 'TMP Reply suggestions',
@@ -33,7 +33,9 @@ export default {
     await handle.checkOverflow()
     ctx.assertClean(handle.issues, 'reply suggestions')
 
-    // 2026-12-02 compact layout: the recruiter side, with Draft with AI beside Send, in dark mode.
+    // 2026-12-02 compact layout: the recruiter side, with Draft with AI beside Send, in dark mode; design B side panel.
+    const sarahJob = (await api('/recruiter/jobs', { token: sarahToken })).body.items.find((job) => job.status === 'published')
+    await applyApi(plus.token, sarahJob.id)
     await sendApi(plus.token, thread, 'Thanks Sarah, yes I am open to a chat. What does the role involve and is it remote?')
     const rec = await ctx.newPage()
     await rec.page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }])
@@ -46,7 +48,6 @@ export default {
       const draft = document.querySelector('[data-ai-message-draft]')
       const send = document.querySelector('footer form button[type="submit"]')
       const label = document.querySelector('footer form label')
-      const thread = document.querySelector('footer form').closest('section, div[class*="thread"]')
       const list = document.querySelector('ol[aria-label]').parentElement
       return {
         cardTops: cards.map((card) => Math.round(card.getBoundingClientRect().top)),
@@ -56,7 +57,10 @@ export default {
         sendInView: send.getBoundingClientRect().bottom <= window.innerHeight,
         listScrolls: getComputedStyle(list).overflowY === 'auto',
         atEnd: list.scrollHeight - list.scrollTop - list.clientHeight < 4,
-        thread: thread?.className,
+        panel: Boolean(document.querySelector('[data-thread-context]')),
+        panelText: document.querySelector('[data-thread-context]')?.innerText ?? '',
+        headerActions: Boolean(document.querySelector('header [data-schedule-interview]')),
+        panelActions: Boolean(document.querySelector('[data-thread-context] [data-schedule-interview]')),
       }
     })
     console.log('layout', JSON.stringify(layout))
@@ -66,6 +70,8 @@ export default {
     ctx.check(layout.draftRowWithSend === true, 'Draft with AI sits on the Send row')
     ctx.check(layout.labelVisible === false, 'the Message label is for screen readers only')
     ctx.check(layout.sendInView && layout.listScrolls && layout.atEnd, 'the chat fits the screen, messages scroll inside, opened at the newest')
+    if (phone) ctx.check(!layout.panel && layout.headerActions, 'phone: no side panel, actions stay in the header')
+    else ctx.check(layout.panel && layout.panelActions && !layout.headerActions && layout.panelText.includes(sarahJob.title) && layout.panelText.includes('Product Designer'), 'desktop: side panel with the candidate, the application and the actions')
     await ctx.screenshot(rec.page, '3-recruiter-dark')
     await rec.page.click('[data-reply-suggestions] li:nth-child(1) button')
     ctx.check((await rec.page.$eval('footer textarea', (field) => field.value)).length > 40, 'a picked chip puts the whole reply in the box')

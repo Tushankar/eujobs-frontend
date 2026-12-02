@@ -309,7 +309,8 @@ export default {
 
     // The notes task (real OpenAI) runs on the next tick after the 15-second delay.
     const audio = (await db('interviews', 'find', { filter: { _id: { $oid: offered.id } } }))[0].recording
-    ctx.check(audio.bytes > 20_000, `audio was uploaded (${audio.bytes} bytes)`)
+    // The last recorded part (after the rejoin) can be short: the steps after it run in seconds.
+    ctx.check(audio.bytes > 2_000, `audio of the last part was uploaded (${audio.bytes} bytes)`)
     await api('/_test/scheduler/tick', { method: 'POST', body: { now: new Date(Date.now() + 30_000).toISOString() } })
     await until(() => interviewOf(pair.sarah, offered.id), (item) => item.hasNotes && item.recording.status === 'ready', { timeout: 120_000, label: 'AI notes' })
     const notes = (await api(`/interviews/${offered.id}/notes`, { token: pair.sarah })).body
