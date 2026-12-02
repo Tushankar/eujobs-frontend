@@ -74,9 +74,16 @@ export async function joinCall(ctx, browser, { email, role, interviewId }) {
   handle.page.on('dialog', (dialog) => dialog.accept())
   await signInWithForm(handle.page, ctx.webUrl, role === 'recruiter' ? '/recruiter/sign-in' : '/sign-in', email, seedCredentials.password)
   await handle.page.goto(`${ctx.webUrl}/${role}/interviews/${interviewId}/call`, { waitUntil: 'domcontentloaded' })
-  await handle.page.waitForSelector('[data-call-page]', { timeout: 20_000 })
+  await joinNow(handle.page)
   return handle
 }
 
 /** Waits until the call page shows `status` (waiting, connecting, connected, failed). */
 export const waitForCall = (page, status, timeout = 30_000) => page.waitForSelector(`[data-call-page][data-call-status="${status}"]`, { timeout })
+
+/** 2026-12-02: the call page opens on "Ready to join?"; Join now (once the window is open) enters the call. */
+export async function joinNow(page) {
+  await page.waitForSelector('[data-call-lobby] [data-join-now]:not([disabled])', { timeout: 20_000 })
+  await page.click('[data-join-now]')
+  await page.waitForSelector('[data-call-page]', { timeout: 20_000 })
+}

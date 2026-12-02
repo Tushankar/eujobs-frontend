@@ -16,7 +16,8 @@ import { companyRecruiter, notify } from '../notifications/notifications.service
 import { User } from '../users/users.model.js'
 import { interviewDtos, joinWindow } from './interviews.cards.js'
 import { Interview } from './interviews.model.js'
-import { ownInterview } from './interviews.service.js'
+import { itemLink, sendInterviewEmail } from './interviews.emails.js'
+import { ownInterview, partiesOf } from './interviews.service.js'
 
 /*
  * The in-app video interview (§3.23, P11d-Q2, Q5, Q17, Q18, Q26): the join window, the ICE servers (Google STUN plus
@@ -89,6 +90,7 @@ export async function join(user, id, now = new Date()) {
   const closesAt = openWindow(interview, now)
   const side = sideOf(user)
   if (!interview.joined?.[side]) await Interview.updateOne({ _id: interview._id }, { $set: { [`joined.${side}`]: now } })
+  await tellWaiting(interview, side, now)
   const candidate = await User.findById(interview.candidateId, 'phone')
   const ticket = jwt.sign({ interviewId: String(interview._id), side }, ticketKey(), { expiresIn: Math.ceil(L.ticketTtlMs / 1000), audience: 'interview-signal' })
   return {
@@ -98,6 +100,43 @@ export async function join(user, id, now = new Date()) {
     iceServers: await iceServers(Math.ceil((closesAt - now) / 1000) + 600),
     connectTimeoutMs: L.connectTimeoutMs,
     fallbackPhone: candidate?.phone?.verifiedAt ? candidate.phone.e164 : null,
+  }
+}
+
+/**
+ * 2026-12-02 (owner): the other side is not in the call → "… is waiting for you in the interview" (bell, email and
+ * the in-app pop-up with Join now), at most every 10 minutes to the same person (claimed atomically, so a quick
+ * rejoin or a second tab sends one).
+ */
+async function tellWaiting(interview, side, now) {
+  const otherSide = side === 'candidate' ? 'recruiter' : 'candidate'
+  if (rooms.get(String(interview._id))?.[otherSide]) return
+  const field = `waitingNotifiedAt.${otherSide}`
+  const claimed = await Interview.updateOne(
+    { _id: interview._id, $or: [{ [field]: null }, { [field]: { $lte: new Date(now.getTime() - L.waitingRenotifyMs) } }] },
+    { $set: { [field]: now } },
+  )
+  if (!claimed.modifiedCount) return
+  const { candidate, recruiter, company, job } = await partiesOf(interview)
+  const person = otherSide === 'candidate' ? candidate : recruiter
+  if (!person) return
+  await notify(person, 'interview_waiting', { params: { company, job, candidate: candidate?.fullName ?? '', startAt: interview.startAt }, target: { kind: 'interview', id: interview._id } })
+  await sendInterviewEmail('interview_waiting', person, { interview, company, job, candidateName: candidate?.fullName, link: `${itemLink(person.role, 'interviews', interview._id)}/call` })
+}
+
+/**
+ * 2026-12-02 (owner): the join window of an in-app call closed and someone never joined → both are told (the
+ * recruiter can record "Didn't attend" or offer new times, the candidate can ask for new times).
+ */
+async function tellMissed(interview, payload) {
+  if (!interview || interview.status !== 'confirmed' || interview.mode !== 'video' || interview.sequence !== payload.sequence) return
+  const missed = ['candidate', 'recruiter'].filter((side) => !interview.joined?.[side])
+  if (!missed.length) return
+  const who = missed.length === 2 ? 'both' : missed[0]
+  const { candidate, recruiter, company, job } = await partiesOf(interview)
+  for (const person of [candidate, recruiter].filter(Boolean)) {
+    await notify(person, 'interview_missed', { params: { company, job, candidate: candidate?.fullName ?? '', missed: who, startAt: interview.startAt }, target: { kind: 'interview', id: interview._id } })
+    await sendInterviewEmail('interview_missed', person, { interview, company, job, candidateName: candidate?.fullName, missed: who, link: itemLink(person.role, 'interviews', interview._id) })
   }
 }
 
@@ -274,6 +313,7 @@ export async function getNotes(user, id) {
 taskHandlers['interview.close'] = async (payload, task, now) => {
   const interview = await Interview.findById(payload.interviewId)
   if (interview?.recording.status === 'recording') await stop(interview, 'system', now)
+  await tellMissed(interview, payload)
 }
 
 /** P11d-Q5: transcribe, summarise in the recruiter's language, delete the audio, tell the recruiter. */

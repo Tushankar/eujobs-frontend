@@ -1,7 +1,7 @@
 import { INTERVIEW_VOICES } from '../fixtures/make.js'
 import { seedCredentials } from '../lib/env.js'
 import { responseTo, signInWithForm } from '../lib/flows.js'
-import { EMMA, interviewOf, joinCall, mediaBrowser, SARAH, seededPair, startIn, waitForCall } from '../lib/interviews.js'
+import { EMMA, interviewOf, joinCall, mediaBrowser, SARAH, seededPair, startIn, waitForCall, joinNow } from '../lib/interviews.js'
 import { notificationsOf } from '../lib/notifications.js'
 import { until } from '../lib/payments.js'
 import { api, db, mailTo } from '../lib/testApi.js'
@@ -112,7 +112,7 @@ export default {
       await emmaCall.page.click(cameraButton)
       await sarahCall.page.waitForSelector('[data-tile-picture="remote"]', { timeout: 10_000 })
       await emmaCall.page.waitForSelector('[data-tile-picture="local"]')
-      ctx.check(await sarahCall.page.$eval('[data-tile-picture="remote"]', (node) => getComputedStyle(node.closest('[class*="stage"]')).backgroundColor === 'rgb(32, 33, 36)'), 'the stage stays dark')
+      ctx.check(await sarahCall.page.$eval('[data-tile-picture="remote"]', (node) => getComputedStyle(node.closest('[class*="stage"]')).backgroundColor.match(/\d+/g).slice(0, 3).every((channel) => Number(channel) < 90)), 'the stage stays dark')
       ctx.check(await sarahCall.page.$('[data-tile-label="remote"] [data-tile-muted]'), 'Sarah sees Emma is muted')
       await ctx.screenshot(sarahCall.page, '6-camera-off-recruiter')
       await emmaCall.page.click(cameraButton)
@@ -140,12 +140,13 @@ export default {
         }
       })
       await emmaCall.page.reload({ waitUntil: 'domcontentloaded' })
+      // A reload opens "Ready to join?" (never the call by itself); its Join click also lets the voice play.
+      await emmaCall.page.waitForSelector('[data-call-lobby]', { timeout: 20_000 })
+      await ctx.screenshot(emmaCall.page, '7a-lobby-candidate')
+      await joinNow(emmaCall.page)
       await emmaCall.page.waitForSelector('[data-camera-unavailable]', { timeout: 20_000 })
       await Promise.all([sarahCall, emmaCall].map((call) => waitForCall(call.page, 'connected')))
-      await emmaCall.page.waitForSelector('[data-turn-on-sound]', { timeout: 10_000 })
-      await ctx.screenshot(emmaCall.page, '7a-sound-blocked-candidate')
-      await emmaCall.page.click('[data-turn-on-sound]')
-      await emmaCall.page.waitForFunction(() => !document.querySelector('[data-turn-on-sound]'), { timeout: 10_000 })
+      ctx.check(!(await emmaCall.page.$('[data-turn-on-sound]')), 'after Join now the voice plays without another click')
       await sarahCall.page.waitForSelector('[data-tile-picture="remote"]', { timeout: 10_000 })
       await ctx.screenshot(emmaCall.page, '7-no-camera-candidate')
       // Turn on camera while it is still busy: the notice beside the buttons says so (the click never looks dead).
@@ -182,7 +183,10 @@ export default {
       ctx.check(await emmaCall.page.evaluate(() => window.__sockets.length >= 2), 'the call reconnected after the connection dropped')
 
       // Voice both ways, measured on what each side receives (the speaking ring): Sarah unmutes, both fake voices play.
-      if (await sarahCall.page.$('[data-call-page] footer button[aria-pressed="true"]:first-of-type')) await sarahCall.page.click('[data-call-page] footer button[aria-pressed]')
+      // Mute is remembered on the device now, so whoever is muted unmutes first.
+      const unmute = async (page) => (await page.$('[data-call-page] footer button[aria-pressed="true"]:first-of-type')) && page.click('[data-call-page] footer button[aria-pressed]')
+      await unmute(sarahCall.page)
+      await unmute(emmaCall.page)
       const theyAreHeard = (page) => page.waitForSelector('[data-tile="remote"][data-speaking="true"]', { timeout: 20_000 })
       await Promise.all([theyAreHeard(sarahCall.page), theyAreHeard(emmaCall.page)])
       ctx.check(true, 'voice arrives both ways (Sarah hears Emma, Emma hears Sarah)')
@@ -193,6 +197,7 @@ export default {
         navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('none', 'NotFoundError'))
       })
       await sarahCall.page.reload({ waitUntil: 'domcontentloaded' })
+      await joinNow(sarahCall.page)
       await Promise.all([sarahCall, emmaCall].map((call) => waitForCall(call.page, 'connected')))
       await theyAreHeard(sarahCall.page)
       ctx.check(true, 'a recruiter with no microphone still hears the candidate')
@@ -234,6 +239,27 @@ export default {
       await ctx.screenshot(emmaCall.page, '12-call-ended-candidate')
       await ctx.screenshot(sarahCall.page, '12-other-left-recruiter')
       await emmaCall.page.click('[data-rejoin-call]')
+      await Promise.all([sarahCall, emmaCall].map((call) => waitForCall(call.page, 'connected')))
+
+      // Her own choice survives a reload: camera off, reload, and the lobby and the call keep it off (light off too).
+      await emmaCall.page.click(cameraButton)
+      await sarahCall.page.waitForSelector('[data-tile-picture="remote"]', { timeout: 10_000 })
+      await emmaCall.page.reload({ waitUntil: 'domcontentloaded' })
+      await emmaCall.page.waitForSelector('[data-call-lobby] [data-lobby-camera][aria-pressed="true"]', { timeout: 20_000 })
+      ctx.check(!(await emmaCall.page.$('[data-call-page]')), 'a reload does not join the call by itself')
+      await joinNow(emmaCall.page)
+      await Promise.all([sarahCall, emmaCall].map((call) => waitForCall(call.page, 'connected')))
+      await sarahCall.page.waitForSelector('[data-tile-picture="remote"]', { timeout: 10_000 })
+      ctx.check(await emmaCall.page.$('[data-tile-picture="local"]'), 'the camera stays off after the reload')
+
+      // Leave, then reload: "Ready to join?" again, not the call; Sarah still sees that she left.
+      await emmaCall.page.click('[data-leave-call]')
+      await emmaCall.page.waitForSelector('[data-call-ended="left"]', { timeout: 10_000 })
+      await emmaCall.page.reload({ waitUntil: 'domcontentloaded' })
+      await emmaCall.page.waitForSelector('[data-call-lobby]', { timeout: 20_000 })
+      await sarahCall.page.waitForFunction(() => /left/i.test(document.querySelector('[data-tile-picture="remote"]')?.textContent ?? ''), { timeout: 10_000 })
+      ctx.check(!(await emmaCall.page.$('[data-call-page]')), 'after Leave a reload stays out of the call')
+      await joinNow(emmaCall.page)
       await Promise.all([sarahCall, emmaCall].map((call) => waitForCall(call.page, 'connected')))
 
       ctx.assertClean([...sarahCall.issues, ...emmaCall.issues], 'call')

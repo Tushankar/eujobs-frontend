@@ -165,7 +165,10 @@ export const LIMITS = {
     pickCutoffMs: HOUR,
     joinEarlyMs: 10 * MINUTE,
     joinLateMs: 30 * MINUTE,
-    reminderHours: [24, 1],
+    // 2026-12-02 (owner): and at the start time itself ("starting now", with Join now)
+    reminderHours: [24, 1, 0],
+    // "is waiting for you in the call" goes out again to the same person only after this long
+    waitingRenotifyMs: 10 * MINUTE,
     ticketTtlMs: 2 * MINUTE,
     connectTimeoutMs: 20_000,
     chunkMaxBytes: 2 * MB,

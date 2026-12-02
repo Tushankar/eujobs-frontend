@@ -82,10 +82,13 @@ export function calendarLinks(user, interview, parties) {
  * One email to `user` (a user document). `interview` adds the time and how it happens; `ical` (REQUEST or CANCEL)
  * attaches the invite of the interview's booked time; `items` lists slots or documents.
  */
-export function sendInterviewEmail(type, user, { interview, company, job, candidateName, phone, ical, link, aiNotes, hours, note, reason, items }) {
+export function sendInterviewEmail(type, user, { interview, company, job, candidateName, phone, ical, link, aiNotes, hours, note, reason, items, missed }) {
   const language = user.language ?? 'en'
   const details = interview ? detailsLine(user, interview, { phone, candidateName }) : ''
   const when = interview?.startAt ? formatWhen(user, interview.startAt, interview.minutes) : ''
+  // The other side as this reader names it (the company for a candidate, the candidate for a recruiter).
+  const side = sideOf(user.role)
+  const other = side === 'candidate' ? company : candidateName
   // Optional sentences are whole translated lines; an empty one is left out of the email.
   const params = {
     name: user.fullName,
@@ -103,6 +106,10 @@ export function sendInterviewEmail(type, user, { interview, company, job, candid
     wasBooked: ['interview_cancelled', 'interview_candidate_deleted'].includes(type) && when ? label(language, 'wasBooked', { when }) : '',
     reasonLine: reason ? label(language, 'reasonLine', { reason }) : '',
     noteLine: note ? label(language, 'noteLine', { note }) : '',
+    other,
+    // 2026-12-02: a missed in-app call, said from this reader's side, and what they can do next.
+    missedLine: missed ? label(language, `missed.${missed === 'both' ? 'both' : missed === side ? 'you' : 'them'}`, { other }) : '',
+    nextLine: missed ? label(language, `next.${side}`) : '',
   }
   return sendEmail({
     type,

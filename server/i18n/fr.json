@@ -482,6 +482,37 @@
       ],
       "action": "Ouvrir l’entretien"
     },
+    "interview_starting": {
+      "subject": "Votre entretien commence : {{job}}",
+      "heading": "Votre entretien commence",
+      "body": [
+        "Bonjour {{name}},",
+        "{{intro}} commence maintenant : {{when}}.",
+        "{{details}}"
+      ],
+      "action": "Rejoindre l’entretien"
+    },
+    "interview_waiting": {
+      "subject": "{{other}} vous attend dans l’entretien",
+      "heading": "{{other}} vous attend",
+      "body": [
+        "Bonjour {{name}},",
+        "{{other}} a rejoint l’appel vidéo pour {{job}} et vous attend.",
+        "{{when}}"
+      ],
+      "action": "Rejoindre"
+    },
+    "interview_missed": {
+      "subject": "Entretien manqué : {{job}}",
+      "heading": "L’entretien n’a pas eu lieu",
+      "body": [
+        "Bonjour {{name}},",
+        "{{missedLine}}",
+        "{{when}}",
+        "{{nextLine}}"
+      ],
+      "action": "Ouvrir l’entretien"
+    },
     "document_request": {
       "subject": "{{company}} vous demande des documents",
       "heading": "Documents demandés",
@@ -845,6 +876,15 @@
         "phone_recruiter": "Appel téléphonique : appelez {{candidate}} au {{phone}}.",
         "in_person": "En personne : {{address}}",
         "link": "Réunion en ligne : {{link}}"
+      },
+      "missed": {
+        "you": "Vous n’avez pas rejoint l’appel vidéo.",
+        "them": "{{other}} n’a pas rejoint l’appel vidéo.",
+        "both": "Aucun de vous n’a rejoint l’appel vidéo."
+      },
+      "next": {
+        "recruiter": "Vous pouvez enregistrer le résultat (par exemple Absent) ou proposer de nouveaux horaires depuis la carte de l’entretien.",
+        "candidate": "Si vous souhaitez toujours cet entretien, demandez de nouveaux horaires à l’entreprise depuis la carte de l’entretien."
       }
     },
     "documentKind": {

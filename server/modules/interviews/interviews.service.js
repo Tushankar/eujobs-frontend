@@ -42,7 +42,7 @@ async function dto(user, interview) {
 }
 
 /** The parties and names an event needs: the candidate, the company's recruiter, the company and the job. */
-async function partiesOf(interview) {
+export async function partiesOf(interview) {
   const [candidate, recruiter, company, job] = await Promise.all([
     User.findById(interview.candidateId),
     companyRecruiter(interview.companyId),
@@ -92,7 +92,7 @@ export function scheduleExpiry(interview) {
   return scheduleTask({ type: 'interview.expire', key: taskKey('interview.expire', interview), dueAt: new Date(last - L.pickCutoffMs), payload: { interviewId: String(interview._id), sequence: interview.sequence } })
 }
 
-/** 24 h and 1 h before (only those still ahead), and the end of the join window (an agreed recording stops then). */
+/** 24 h and 1 h before and at the start (only those still ahead), and the end of the join window (an agreed recording stops then). */
 export async function scheduleBooking(interview, now = new Date()) {
   for (const hours of L.reminderHours) {
     const dueAt = new Date(interview.startAt.getTime() - hours * HOUR_MS)
@@ -392,16 +392,19 @@ taskHandlers['interview.reminder'] = async (payload) => {
   const interview = await current(payload, 'confirmed')
   if (!interview) return
   const { candidate, recruiter, company, job } = await partiesOf(interview)
+  // 2026-12-02 (owner): at the start time itself, "starting now" with Join now (the call page for an in-app call).
+  const type = payload.hours === 0 ? 'interview_starting' : 'interview_reminder'
   for (const person of [candidate, recruiter].filter(Boolean)) {
-    await notify(person, 'interview_reminder', { params: { company, job, candidate: candidate?.fullName ?? '', hours: payload.hours, startAt: interview.startAt }, target: target(interview) })
-    await sendInterviewEmail('interview_reminder', person, {
+    await notify(person, type, { params: { company, job, candidate: candidate?.fullName ?? '', hours: payload.hours, startAt: interview.startAt, mode: interview.mode }, target: target(interview) })
+    await sendInterviewEmail(type, person, {
       interview,
       company,
       job,
       candidateName: candidate?.fullName,
       phone: phoneOf(candidate),
       hours: String(payload.hours),
-      link: itemLink(person.role, 'interviews', interview._id),
+      // "Starting now" for an in-app call opens the call ("Ready to join?"); anything else the interview card.
+      link: `${itemLink(person.role, 'interviews', interview._id)}${type === 'interview_starting' && interview.mode === 'video' ? '/call' : ''}`,
     })
   }
 }

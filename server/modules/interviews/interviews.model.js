@@ -37,6 +37,8 @@ const interviewSchema = new Schema(
     confirmedAt: Date,
     cancelledAt: Date,
     joined: { recruiter: Date, candidate: Date },
+    // 2026-12-02: when each side was last told the other is waiting in the call (sent at most every 10 minutes).
+    waitingNotifiedAt: { recruiter: Date, candidate: Date },
     consent: { recruiter: { type: Boolean, default: null }, candidate: { type: Boolean, default: null } },
     recording: {
       status: { type: String, enum: ENUMS.recordingStatus, default: 'off' },

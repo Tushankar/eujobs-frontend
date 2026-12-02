@@ -1,7 +1,7 @@
 import { seedCredentials } from '../lib/env.js'
 import { signInWithForm } from '../lib/flows.js'
 import { checkLayout, findLeftovers, textsFor } from '../lib/i18nChecks.js'
-import { bookedNow, EMMA, offerApi, SARAH, seededPair } from '../lib/interviews.js'
+import { bookedNow, EMMA, offerApi, SARAH, seededPair, joinNow } from '../lib/interviews.js'
 import { api, date, db } from '../lib/testApi.js'
 
 /** No English left and a clean long-text layout in `root`. */
@@ -54,6 +54,7 @@ export default {
         await emma.waitForSelector(`[data-upcoming-interview="${booked.id}"]`)
         await checkTranslated(ctx, emma, candidateLanguage, '[data-upcoming-interviews]', `${candidateLanguage} upcoming`)
         await emma.goto(`${ctx.webUrl}/candidate/interviews/${booked.id}/call`, { waitUntil: 'networkidle0' })
+        await joinNow(emma)
         await emma.waitForSelector('[data-consent-prompt]')
         await checkTranslated(ctx, emma, candidateLanguage, 'main', `${candidateLanguage} call page`)
         await candidate.checkOverflow()

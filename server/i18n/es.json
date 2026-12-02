@@ -482,6 +482,37 @@
       ],
       "action": "Abrir la entrevista"
     },
+    "interview_starting": {
+      "subject": "Tu entrevista está empezando: {{job}}",
+      "heading": "Tu entrevista está empezando",
+      "body": [
+        "Hola, {{name}}:",
+        "{{intro}} empieza ahora: {{when}}.",
+        "{{details}}"
+      ],
+      "action": "Unirse a la entrevista"
+    },
+    "interview_waiting": {
+      "subject": "{{other}} te está esperando en la entrevista",
+      "heading": "{{other}} te está esperando",
+      "body": [
+        "Hola, {{name}}:",
+        "{{other}} se ha unido a la videollamada de {{job}} y te está esperando.",
+        "{{when}}"
+      ],
+      "action": "Unirse ahora"
+    },
+    "interview_missed": {
+      "subject": "Entrevista perdida: {{job}}",
+      "heading": "La entrevista no se celebró",
+      "body": [
+        "Hola, {{name}}:",
+        "{{missedLine}}",
+        "{{when}}",
+        "{{nextLine}}"
+      ],
+      "action": "Abrir la entrevista"
+    },
     "document_request": {
       "subject": "{{company}} te ha solicitado documentos",
       "heading": "Documentos solicitados",
@@ -845,6 +876,15 @@
         "phone_recruiter": "Llamada telefónica: llama a {{candidate}} al {{phone}}.",
         "in_person": "En persona: {{address}}",
         "link": "Reunión en línea: {{link}}"
+      },
+      "missed": {
+        "you": "No te uniste a la videollamada.",
+        "them": "{{other}} no se unió a la videollamada.",
+        "both": "Ninguno de los dos se unió a la videollamada."
+      },
+      "next": {
+        "recruiter": "Puedes registrar el resultado (por ejemplo, No asistió) u ofrecer nuevos horarios en la tarjeta de la entrevista.",
+        "candidate": "Si todavía quieres esta entrevista, pide nuevos horarios a la empresa desde la tarjeta de la entrevista."
       }
     },
     "documentKind": {

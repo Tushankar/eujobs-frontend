@@ -59,6 +59,10 @@ export const EMAIL_TYPES = {
   interview_other_times: 'decision',
   interview_reschedule_request: 'decision',
   interview_reminder: 'non_critical',
+  // 2026-12-02 (owner): the call is starting, the other side is waiting in it, or someone never joined
+  interview_starting: 'non_critical',
+  interview_waiting: 'non_critical',
+  interview_missed: 'non_critical',
   document_request: 'decision',
   documents_received: 'non_critical',
   // 2026-11-13: the newsletter's double opt-in (EU), sent to an address that may have no account
@@ -85,6 +89,9 @@ export const EMAIL_CATEGORY = {
   admin_renewal_failed: 'failed_renewals',
   admin_joined: 'admin_joined',
   interview_reminder: 'interviews',
+  interview_starting: 'interviews',
+  interview_waiting: 'interviews',
+  interview_missed: 'interviews',
   documents_received: 'interviews',
   agency_update: 'agency_updates',
 }
@@ -135,6 +142,9 @@ export const NOTIFICATION_TYPES = {
   interview_expired: { sections: { recruiter: 'applications' } },
   interview_reminder: { sections: { candidate: 'applications', recruiter: 'applications' } },
   interview_notes_ready: { sections: { recruiter: 'applications' } },
+  interview_starting: { sections: { candidate: 'applications', recruiter: 'applications' } },
+  interview_waiting: { sections: { candidate: 'applications', recruiter: 'applications' } },
+  interview_missed: { sections: { candidate: 'applications', recruiter: 'applications' } },
   document_requested: { sections: { candidate: 'applications' } },
   document_answered: { sections: { recruiter: 'applications' } },
   documents_received: { sections: { recruiter: 'applications' } },

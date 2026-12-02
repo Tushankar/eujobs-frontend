@@ -482,6 +482,37 @@
       ],
       "action": "Open the interview"
     },
+    "interview_starting": {
+      "subject": "Your interview is starting: {{job}}",
+      "heading": "Your interview is starting",
+      "body": [
+        "Hi {{name}},",
+        "{{intro}} is starting now: {{when}}.",
+        "{{details}}"
+      ],
+      "action": "Join the interview"
+    },
+    "interview_waiting": {
+      "subject": "{{other}} is waiting for you in the interview",
+      "heading": "{{other}} is waiting for you",
+      "body": [
+        "Hi {{name}},",
+        "{{other}} has joined the video call for {{job}} and is waiting for you.",
+        "{{when}}"
+      ],
+      "action": "Join now"
+    },
+    "interview_missed": {
+      "subject": "Missed interview: {{job}}",
+      "heading": "The interview did not take place",
+      "body": [
+        "Hi {{name}},",
+        "{{missedLine}}",
+        "{{when}}",
+        "{{nextLine}}"
+      ],
+      "action": "Open the interview"
+    },
     "document_request": {
       "subject": "{{company}} requested documents",
       "heading": "Documents requested",
@@ -845,6 +876,15 @@
         "phone_recruiter": "Phone call: call {{candidate}} on {{phone}}.",
         "in_person": "In person: {{address}}",
         "link": "Online meeting: {{link}}"
+      },
+      "missed": {
+        "you": "You did not join the video call.",
+        "them": "{{other}} did not join the video call.",
+        "both": "Neither of you joined the video call."
+      },
+      "next": {
+        "recruiter": "You can record the outcome (for example Didn’t attend) or offer new times on the interview card.",
+        "candidate": "If you still want this interview, ask the company for new times from the interview card."
       }
     },
     "documentKind": {
