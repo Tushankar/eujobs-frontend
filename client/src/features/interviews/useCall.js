@@ -25,7 +25,8 @@ async function localMedia() {
   try {
     return await navigator.mediaDevices.getUserMedia({ audio: true, video: CAMERA })
   } catch {
-    return navigator.mediaDevices.getUserMedia({ audio: true })
+    // Without a microphone either, the person still joins to see and hear the other side.
+    return navigator.mediaDevices.getUserMedia({ audio: true }).catch(() => new MediaStream())
   }
 }
 
@@ -48,7 +49,7 @@ export function useCall({ session, onState }) {
   const [remote, setRemote] = useState(null)
   const [status, setStatus] = useState('waiting')
   const [mediaError, setMediaError] = useState(false)
-  const [cameraError, setCameraError] = useState(false)
+  const [cameraError, setCameraError] = useState(0)
   // What each side sends: `media` mine, `remoteMedia` the other's (told over the signaling socket, so their tile can
   // show their photo when their camera is off and a muted mark).
   const [media, setMedia] = useState({ audio: true, video: false })
@@ -57,6 +58,7 @@ export function useCall({ session, onState }) {
   const pc = useRef(null)
   const ws = useRef(null)
   const timer = useRef(null)
+  const retry = useRef(null)
   const stream = useRef(null)
   const recorder = useRef(null)
   const onStateRef = useRef(onState)
@@ -135,37 +137,64 @@ export function useCall({ session, onState }) {
         const camera = media.getVideoTracks().length > 0
         if (!camera) {
           media.addTrack(blankVideoTrack())
-          setCameraError(true)
+          setCameraError(1)
         }
-        mediaRef.current = { audio: true, video: camera }
+        const microphone = media.getAudioTracks().length > 0
+        if (!microphone) setMediaError(true)
+        mediaRef.current = { audio: microphone, video: camera }
         setMedia(mediaRef.current)
         stream.current = media
         setLocal(media)
-        const socket = new WebSocket(signalUrl(session.ticket))
-        ws.current = socket
         // Signals are applied one at a time, so a candidate never arrives before its offer is set.
         let chain = Promise.resolve()
         const then = (work) => {
           chain = chain.then(work).catch(() => {})
         }
-        socket.onmessage = ({ data }) => {
-          const message = JSON.parse(data)
-          if ((message.type === 'ready' && message.peer && recruiter) || (message.type === 'peer-joined' && recruiter)) then(offer)
-          if (message.type === 'signal') then(() => onSignal(message.data))
-          if (message.type === 'peer-left') {
-            pc.current?.close()
-            window.clearTimeout(timer.current)
-            setRemote(null)
-            setRemoteMedia({ audio: true, video: true })
-            setStatus('waiting')
+        const openSocket = (ticket) => {
+          const socket = new WebSocket(signalUrl(ticket))
+          ws.current = socket
+          socket.onopen = () => {
+            attempts = 0
           }
-          if (message.type === 'state') onStateRef.current(message)
+          socket.onmessage = ({ data }) => {
+            const message = JSON.parse(data)
+            if ((message.type === 'ready' && message.peer && recruiter) || (message.type === 'peer-joined' && recruiter)) then(offer)
+            if (message.type === 'signal') then(() => onSignal(message.data))
+            if (message.type === 'peer-left') {
+              pc.current?.close()
+              window.clearTimeout(timer.current)
+              setRemote(null)
+              setRemoteMedia({ audio: true, video: true })
+              setStatus('waiting')
+            }
+            if (message.type === 'state') onStateRef.current(message)
+          }
+          // 2026-12-02: a dropped signaling socket (network blip, API restart, sleep) left this side "waiting" for
+          // good. It reconnects with a fresh ticket; 4000 is this person opening the call in another tab.
+          socket.onclose = (event) => {
+            if (closed || event.code === 4000 || ws.current !== socket) return
+            attempts += 1
+            retry.current = window.setTimeout(reconnect, Math.min(1000 * 2 ** attempts, 10_000))
+          }
         }
+        let attempts = 0
+        const reconnect = () =>
+          fetch(`${API}/interviews/${session.interview.id}/join`, { method: 'POST', headers: { Authorization: `Bearer ${getToken()}` } })
+            .then((response) => (response.ok ? response.json() : Promise.reject(response.status)))
+            .then((next) => !closed && openSocket(next.ticket))
+            .catch((code) => {
+              // 409: the join window closed; anything else is tried again.
+              if (closed || code === 409) return
+              attempts += 1
+              retry.current = window.setTimeout(reconnect, Math.min(1000 * 2 ** attempts, 10_000))
+            })
+        openSocket(session.ticket)
       })
       .catch(() => setMediaError(true))
 
     return () => {
       closed = true
+      window.clearTimeout(retry.current)
       window.clearTimeout(timer.current)
       ws.current?.close()
       pc.current?.close()
@@ -209,7 +238,7 @@ export function useCall({ session, onState }) {
     try {
       ;[track] = (await navigator.mediaDevices.getUserMedia({ video: CAMERA })).getVideoTracks()
     } catch {
-      setCameraError(true)
+      setCameraError((tries) => tries + 1)
       return
     }
     const blank = stream.current.getVideoTracks()[0]
@@ -221,7 +250,7 @@ export function useCall({ session, onState }) {
       ?.replaceTrack(track)
       .catch(() => {})
     blank?.stop()
-    setCameraError(false)
+    setCameraError(0)
     setLocal(new MediaStream(stream.current.getTracks()))
     shareMedia({ ...mediaRef.current, video: true })
   }, [shareMedia])

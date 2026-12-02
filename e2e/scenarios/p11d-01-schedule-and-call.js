@@ -124,6 +124,14 @@ export default {
         window.__cameraBusy = true
         navigator.mediaDevices.getUserMedia = (constraints) => (constraints?.video && window.__cameraBusy ? Promise.reject(new DOMException('busy', 'NotReadableError')) : real(constraints))
         // Real Chrome's autoplay policy (the e2e Chrome allows sound without a click): sound waits for a click.
+        // Keeps the signaling sockets, so the scenario can drop one like a network blip would.
+        const RealSocket = window.WebSocket
+        window.__sockets = []
+        window.WebSocket = function (...args) {
+          const socket = new RealSocket(...args)
+          window.__sockets.push(socket)
+          return socket
+        }
         let clicked = false
         document.addEventListener('pointerdown', () => (clicked = true), true)
         const play = HTMLMediaElement.prototype.play
@@ -140,6 +148,10 @@ export default {
       await emmaCall.page.waitForFunction(() => !document.querySelector('[data-turn-on-sound]'), { timeout: 10_000 })
       await sarahCall.page.waitForSelector('[data-tile-picture="remote"]', { timeout: 10_000 })
       await ctx.screenshot(emmaCall.page, '7-no-camera-candidate')
+      // Turn on camera while it is still busy: the notice beside the buttons says so (the click never looks dead).
+      await emmaCall.page.click(cameraButton)
+      await emmaCall.page.waitForFunction(() => /still/i.test(document.querySelector('[data-camera-unavailable]')?.textContent ?? ''), { timeout: 10_000 })
+      await ctx.screenshot(emmaCall.page, '7b-camera-still-busy-candidate')
       await emmaCall.page.evaluate(() => {
         window.__cameraBusy = false
       })
@@ -160,6 +172,13 @@ export default {
         )
       await Promise.all([hears(sarahCall.page), hears(emmaCall.page)])
       ctx.check(true, 'both hear each other after Emma rejoined')
+
+      // A dropped signaling socket reconnects by itself with a fresh ticket, and the call comes back.
+      await emmaCall.page.evaluate(() => window.__sockets.at(-1).close())
+      await sarahCall.page.waitForSelector('[data-call-page][data-call-status="waiting"]', { timeout: 10_000 })
+      await Promise.all([sarahCall, emmaCall].map((call) => waitForCall(call.page, 'connected')))
+      await Promise.all([hears(sarahCall.page), hears(emmaCall.page)])
+      ctx.check(await emmaCall.page.evaluate(() => window.__sockets.length >= 2), 'the call reconnected after the connection dropped')
 
       ctx.assertClean([...sarahCall.issues, ...emmaCall.issues], 'call')
       await sarahCall.page.click('[data-leave-call]')

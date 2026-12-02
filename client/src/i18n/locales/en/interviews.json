@@ -203,10 +203,11 @@
     "cameraOn": "Turn on camera",
     "stopRecording": "Stop recording",
     "leave": "Leave",
-    "waitingFor": "Waiting for {{name}} to join",
+    "waitingFor": "Waiting for {{name}} to join. They join from the interview card in Messages.",
     "connecting": "Connecting…",
-    "cameraUnavailable": "Your camera isn’t available. It may be in use by another app or browser window. Close it, then select Turn on camera.",
-    "turnOnSound": "Turn on sound"
+    "cameraUnavailable": "Your camera isn’t available. Another app or browser window may be using it. Close it, then select Turn on camera.",
+    "turnOnSound": "Turn on sound",
+    "cameraStillUnavailable": "Your camera still isn’t available. Close every other app or browser window that uses it (another call, another browser), then try again."
   },
   "move": {
     "title": "Cancel the interview too?",

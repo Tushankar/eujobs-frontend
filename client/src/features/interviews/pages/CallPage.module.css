@@ -263,6 +263,39 @@
   color: #f28b82;
 }
 
+.cameraNotice {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 20px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 19px;
+  text-align: center;
+  color: var(--foreground);
+  animation: flash 0.6s ease-out;
+}
+
+.cameraNotice svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--destructive, light-dark(#c0392b, #dc6c61));
+}
+
+@keyframes flash {
+  from {
+    opacity: 0.2;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cameraNotice {
+    animation: none;
+  }
+}
+
 .controls {
   display: flex;
   flex-wrap: wrap;

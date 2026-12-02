@@ -204,10 +204,11 @@
     "cameraOn": "Encender cámara",
     "stopRecording": "Detener grabación",
     "leave": "Salir",
-    "waitingFor": "Esperando a que {{name}} se una",
+    "waitingFor": "Esperando a que {{name}} se una. Se une desde la tarjeta de la entrevista en Mensajes.",
     "connecting": "Conectando…",
     "cameraUnavailable": "Tu cámara no está disponible. Puede que otra aplicación o ventana del navegador la esté usando. Ciérrala y selecciona Encender cámara.",
-    "turnOnSound": "Activar sonido"
+    "turnOnSound": "Activar sonido",
+    "cameraStillUnavailable": "Tu cámara sigue sin estar disponible. Cierra cualquier otra aplicación o ventana del navegador que la use (otra llamada, otro navegador) y vuelve a intentarlo."
   },
   "move": {
     "title": "¿Cancelar también la entrevista?",

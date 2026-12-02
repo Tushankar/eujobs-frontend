@@ -223,7 +223,6 @@ export default function CallPage() {
           </section>
         )}
         {call.mediaError && <p className={styles.notice}>{t('interviews:call.mediaError')}</p>}
-        {!call.mediaError && call.cameraError && <p className={styles.notice} data-camera-unavailable>{t('interviews:call.cameraUnavailable')}</p>}
 
         <div className={styles.stage}>
           <VideoTile
@@ -238,6 +237,13 @@ export default function CallPage() {
           <VideoTile stream={call.local} local person={you} label={t('interviews:call.you')} showVideo={camera} muted={!mic} className={styles.local} />
         </div>
 
+        {/* Beside the buttons, and announced again on each failed try, so Turn on camera never looks dead. */}
+        {call.cameraError && (
+          <p key={call.cameraError} className={styles.cameraNotice} role="alert" data-camera-unavailable>
+            <Icon as={VideoOff} size={15} />
+            {t(call.cameraError > 1 ? 'interviews:call.cameraStillUnavailable' : 'interviews:call.cameraUnavailable')}
+          </p>
+        )}
         <footer className={styles.controls}>
           <Button variant="outline" leftIcon={<Icon as={mic ? Mic : MicOff} size={16} />} onClick={() => call.toggle('audio')} aria-pressed={!mic}>
             {t(mic ? 'interviews:call.mute' : 'interviews:call.unmute')}
