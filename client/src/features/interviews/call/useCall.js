@@ -64,6 +64,8 @@ function blankVideoTrack() {
  */
 function silentAudioTrack() {
   const context = new AudioContext()
+  // A suspended context sends nothing at all; running, it sends steady silence.
+  context.resume().catch(() => {})
   const track = context.createMediaStreamDestination().stream.getAudioTracks()[0]
   track.silent = true
   track.addEventListener('ended', () => context.close())

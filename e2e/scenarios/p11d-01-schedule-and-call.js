@@ -226,7 +226,8 @@ export default {
       // Another page keeps the call (camera on): the small window shows it, the voice goes on, and it opens full again.
       await emmaCall.page.click('[data-call-back]')
       await emmaCall.page.waitForSelector('[data-mini-call][data-call-status="connected"]', { timeout: 15_000 })
-      await hears(emmaCall.page)
+      // The voice player keeps playing on the other page (Sarah has no microphone here, so only that it plays).
+      await emmaCall.page.waitForFunction(() => { const audio = document.querySelector('[data-audio="remote"]'); return audio && !audio.paused && audio.srcObject?.getAudioTracks()[0]?.readyState === 'live' }, { timeout: 10_000 })
       ctx.check(await sarahCall.page.$('[data-call-page][data-call-status="connected"]'), 'the call goes on while Emma opens another page')
       await ctx.screenshot(emmaCall.page, '11-small-window-candidate')
       await emmaCall.page.click('[data-mini-expand]')
