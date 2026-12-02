@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Mic, MicOff, PhoneOff, Sparkles, Square, Video, VideoOff } from 'lucide-react'
+import { ArrowLeft, Mic, MicOff, PhoneOff, Sparkles, Square, Video, VideoOff, Volume2 } from 'lucide-react'
 import { Avatar, Button, CompanyLogo, Icon, Panel, Skeleton, SkeletonRegion } from '@/components/ui'
 import EmptyState from '@/components/common/EmptyState.jsx'
 import { useErrorText } from '@/lib/forms.js'
@@ -23,13 +23,30 @@ function Picture({ person, size }) {
  * dark stage, with a status line while waiting or connecting. The <video> stays mounted: it also plays their voice.
  */
 function VideoTile({ stream, local, person, label, showVideo, muted, status, className }) {
+  const { t } = useTranslation()
   const ref = useRef(null)
+  // 2026-12-02: Chrome blocks sound that starts without a click (a reload, a new tab, an opened link); the other
+  // person's video then stays paused, so nothing is heard or seen until one click starts it.
+  const [blocked, setBlocked] = useState(false)
+  const play = () =>
+    ref.current
+      ?.play()
+      .then(() => setBlocked(false))
+      .catch((error) => error.name === 'NotAllowedError' && setBlocked(true))
   useEffect(() => {
-    if (ref.current) ref.current.srcObject = stream
+    if (!ref.current) return
+    ref.current.srcObject = stream
+    if (stream) play()
   }, [stream])
   return (
     <div className={className}>
       {stream ? <video ref={ref} autoPlay playsInline muted={local} className={cx(styles.video, local && styles.mirror, !showVideo && styles.hidden)} data-video={local ? 'local' : 'remote'} /> : null}
+      {blocked && (
+        <button type="button" className={styles.unblock} onClick={play} data-turn-on-sound>
+          <Icon as={Volume2} size={18} strokeWidth={2} />
+          {t('interviews:call.turnOnSound')}
+        </button>
+      )}
       {!showVideo && (
         <div className={styles.placeholder} data-tile-picture={local ? 'local' : 'remote'}>
           <Picture person={person} size={local ? 56 : 112} />

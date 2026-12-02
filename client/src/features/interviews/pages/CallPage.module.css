@@ -198,6 +198,37 @@
   text-align: center;
 }
 
+/* Sound blocked by the browser: one click starts the other person's voice and video. */
+.unblock {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: #202124;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.4);
+  cursor: pointer;
+}
+
+.unblock:hover {
+  background: #e8eaed;
+}
+
+.unblock:focus-visible {
+  outline: 3px solid #8ab4f8;
+  outline-offset: 2px;
+}
+
 .status {
   margin: 0;
   max-width: 34ch;

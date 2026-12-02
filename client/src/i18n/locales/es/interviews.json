@@ -206,7 +206,8 @@
     "leave": "Salir",
     "waitingFor": "Esperando a que {{name}} se una",
     "connecting": "Conectando…",
-    "cameraUnavailable": "Tu cámara no está disponible. Puede que otra aplicación o ventana del navegador la esté usando. Ciérrala y selecciona Encender cámara."
+    "cameraUnavailable": "Tu cámara no está disponible. Puede que otra aplicación o ventana del navegador la esté usando. Ciérrala y selecciona Encender cámara.",
+    "turnOnSound": "Activar sonido"
   },
   "move": {
     "title": "¿Cancelar también la entrevista?",

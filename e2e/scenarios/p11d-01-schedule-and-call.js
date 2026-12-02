@@ -123,10 +123,21 @@ export default {
         const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
         window.__cameraBusy = true
         navigator.mediaDevices.getUserMedia = (constraints) => (constraints?.video && window.__cameraBusy ? Promise.reject(new DOMException('busy', 'NotReadableError')) : real(constraints))
+        // Real Chrome's autoplay policy (the e2e Chrome allows sound without a click): sound waits for a click.
+        let clicked = false
+        document.addEventListener('pointerdown', () => (clicked = true), true)
+        const play = HTMLMediaElement.prototype.play
+        HTMLMediaElement.prototype.play = function () {
+          return this.muted || clicked ? play.call(this) : (this.pause(), Promise.reject(new DOMException('blocked', 'NotAllowedError')))
+        }
       })
       await emmaCall.page.reload({ waitUntil: 'domcontentloaded' })
       await emmaCall.page.waitForSelector('[data-camera-unavailable]', { timeout: 20_000 })
       await Promise.all([sarahCall, emmaCall].map((call) => waitForCall(call.page, 'connected')))
+      await emmaCall.page.waitForSelector('[data-turn-on-sound]', { timeout: 10_000 })
+      await ctx.screenshot(emmaCall.page, '7a-sound-blocked-candidate')
+      await emmaCall.page.click('[data-turn-on-sound]')
+      await emmaCall.page.waitForFunction(() => !document.querySelector('[data-turn-on-sound]'), { timeout: 10_000 })
       await sarahCall.page.waitForSelector('[data-tile-picture="remote"]', { timeout: 10_000 })
       await ctx.screenshot(emmaCall.page, '7-no-camera-candidate')
       await emmaCall.page.evaluate(() => {

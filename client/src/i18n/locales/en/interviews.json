@@ -205,7 +205,8 @@
     "leave": "Leave",
     "waitingFor": "Waiting for {{name}} to join",
     "connecting": "Connecting…",
-    "cameraUnavailable": "Your camera isn’t available. It may be in use by another app or browser window. Close it, then select Turn on camera."
+    "cameraUnavailable": "Your camera isn’t available. It may be in use by another app or browser window. Close it, then select Turn on camera.",
+    "turnOnSound": "Turn on sound"
   },
   "move": {
     "title": "Cancel the interview too?",
