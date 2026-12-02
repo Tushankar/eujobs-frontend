@@ -43,7 +43,12 @@
       "recruiter_many": "Votre entretien avec {{candidate}} commence dans {{count}} heures",
       "recruiter_other": "Votre entretien avec {{candidate}} commence dans {{count}} heures"
     },
-    "interview_notes_ready": "Les notes par IA de votre entretien avec {{candidate}} sont prêtes",
+    "interview_notes_ready": {
+      "recruiter": "Les notes IA de votre entretien avec {{candidate}} sont prêtes",
+      "candidate": "Les notes IA de votre entretien avec {{company}} sont prêtes",
+      "recruiter_updated": "Les notes IA de votre entretien avec {{candidate}} ont été mises à jour avec la suite de l’appel",
+      "candidate_updated": "Les notes IA de votre entretien avec {{company}} ont été mises à jour avec la suite de l’appel"
+    },
     "document_requested": "{{company}} vous demande des documents pour {{job}}",
     "document_answered": "{{candidate}} a répondu à votre demande de documents pour {{job}}",
     "documents_received": "{{candidate}} a répondu à tous les documents demandés pour {{job}}",

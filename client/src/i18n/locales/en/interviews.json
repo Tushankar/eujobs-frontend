@@ -95,7 +95,7 @@
   },
   "notes": {
     "title": "AI interview notes",
-    "description": "Made from the recording of your interview with {{name}}. Only your company sees them.",
+    "description": "Made from the recording of your interview with {{name}}. You both see these notes.",
     "summary": "Summary",
     "keyAnswers": "Key answers",
     "strengths": "Strengths",
@@ -183,7 +183,7 @@
     "title": "Interview: {{job}}",
     "recording": "Recording",
     "consentTitle": "AI interview notes",
-    "consentText": "The recruiter would like AI notes of this interview. Only the audio is recorded, and only if you both agree. If either of you declines, the interview goes ahead without notes.",
+    "consentText": "The recruiter would like AI notes of this interview. Only the audio is recorded, and only if you both agree; you both get the notes after the call. If either of you declines, the interview goes ahead without notes.",
     "decline": "Decline",
     "agree": "Agree",
     "notesOff": "AI notes are off for this interview.",

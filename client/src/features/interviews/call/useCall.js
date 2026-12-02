@@ -111,6 +111,24 @@ export function useCall({ session, onState, onChat, onReplaced }) {
   )
 
   /** Stops the recording; its onstop closes the AudioContext and the last chunk still goes up. */
+  // The recording's mixer: both voices into one track; rewired when a voice's stream changes.
+  const mix = useRef(null)
+  const remoteRef = useRef(null)
+  remoteRef.current = remote
+  const wire = useCallback(() => {
+    const current = mix.current
+    if (!current) return
+    current.sources.forEach((node) => node.disconnect())
+    current.sources = [stream.current, remoteRef.current]
+      .map((source) => source?.getAudioTracks().filter((track) => track.readyState === 'live' && !track.silent) ?? [])
+      .filter((tracks) => tracks.length)
+      .map((tracks) => {
+        const node = current.context.createMediaStreamSource(new MediaStream(tracks))
+        node.connect(current.destination)
+        return node
+      })
+  }, [])
+
   const stopRecorder = useCallback(() => {
     if (recorder.current?.state === 'recording') recorder.current.stop()
     recorder.current = null
@@ -290,9 +308,8 @@ export function useCall({ session, onState, onChat, onReplaced }) {
     // Chrome may create it suspended; both voices must reach the recording.
     context.resume().catch(() => {})
     const destination = context.createMediaStreamDestination()
-    for (const source of [stream.current, remote]) {
-      if (source.getAudioTracks().length) context.createMediaStreamSource(new MediaStream(source.getAudioTracks())).connect(destination)
-    }
+    mix.current = { context, destination, sources: [] }
+    wire()
     const recording = new MediaRecorder(destination.stream, { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 24_000 })
     let seq = 0
     let queue = Promise.resolve()
@@ -308,10 +325,19 @@ export function useCall({ session, onState, onChat, onReplaced }) {
         }).catch(() => {}),
       )
     }
-    recording.onstop = () => context.close()
+    recording.onstop = () => {
+      mix.current = null
+      context.close()
+    }
     recording.start(CHUNK_MS)
     recorder.current = recording
-  }, [remote, session])
+  }, [remote, session, wire])
+
+  // The other side reconnected (a new stream) or a microphone was turned on: the running recording takes the new voice
+  // without breaking its file (2026-12-02: after a reconnect it kept recording the dead connection).
+  useEffect(() => {
+    wire()
+  }, [local, remote, wire])
 
   /** Turns the camera on: a real camera replaces the blank track in the stream and on the call's video sender. */
   const startCamera = useCallback(async () => {

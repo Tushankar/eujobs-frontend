@@ -40,7 +40,12 @@
       "recruiter_one": "Your interview with {{candidate}} starts in {{count}} hour",
       "recruiter_other": "Your interview with {{candidate}} starts in {{count}} hours"
     },
-    "interview_notes_ready": "AI notes of your interview with {{candidate}} are ready",
+    "interview_notes_ready": {
+      "recruiter": "AI notes of your interview with {{candidate}} are ready",
+      "candidate": "AI notes of your interview with {{company}} are ready",
+      "recruiter_updated": "AI notes of your interview with {{candidate}} were updated with the rest of the call",
+      "candidate_updated": "AI notes of your interview with {{company}} were updated with the rest of the call"
+    },
     "document_requested": "{{company}} requested documents for {{job}}",
     "document_answered": "{{candidate}} answered your document request for {{job}}",
     "documents_received": "{{candidate}} answered every document you requested for {{job}}",

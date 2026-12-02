@@ -523,6 +523,17 @@
       ],
       "action": "Abrir la entrevista"
     },
+    "interview_notes": {
+      "subject": "Notas de IA de tu entrevista: {{job}}",
+      "heading": "Tus notas de entrevista con IA",
+      "body": [
+        "Hola, {{name}}:",
+        "{{notesIntro}}",
+        "{{summary}}",
+        "Las respuestas clave, los puntos fuertes, los temas a explorar y la transcripción están en la tarjeta de la entrevista."
+      ],
+      "action": "Abrir las notas de IA"
+    },
     "document_request": {
       "subject": "{{company}} te ha solicitado documentos",
       "heading": "Documentos solicitados",
@@ -899,7 +910,9 @@
       "finished": {
         "recruiter": "Tu entrevista con {{other}} ha terminado. Registra el resultado en la tarjeta de la entrevista: oferta, otra ronda, no seleccionado o no asistió.",
         "candidate": "Gracias por tu entrevista con {{other}}. La empresa te indicará el siguiente paso en Mensajes."
-      }
+      },
+      "notesReady": "Las notas de IA de tu entrevista con {{other}} están listas. El resumen:",
+      "notesUpdated": "Las notas de IA de tu entrevista con {{other}} ahora cubren toda la llamada, incluida la parte después de volver a uniros. El resumen:"
     },
     "documentKind": {
       "id": "Documento de identidad",

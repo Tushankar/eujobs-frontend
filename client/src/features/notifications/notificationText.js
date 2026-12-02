@@ -149,6 +149,9 @@ export function useNotificationText() {
         const side = isHiring(me?.role) ? 'recruiter' : 'candidate'
         return t(params.missed === 'both' ? `notifications:types.${type}.both` : `notifications:types.${type}.${side}_${params.missed === side ? 'you' : 'them'}`, values)
       }
+      // 2026-12-02: both sides are told; after a rejoin the notes are "updated". Older rows (recruiter only) read as before.
+      case 'interview_notes_ready':
+        return t(`notifications:types.${type}.${isHiring(me?.role) ? 'recruiter' : 'candidate'}${params.updated ? '_updated' : ''}`, values)
       case 'interview_offered':
         return t(`notifications:types.${type}.${params.rescheduled ? 'rescheduled' : 'new'}`, values)
       // 2026-11-17: an OpenAI or Google Places budget at 80 % (warning) or used up (paused); amounts are USD.

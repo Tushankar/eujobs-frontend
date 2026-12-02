@@ -136,12 +136,20 @@ export function CallProvider({ children }) {
   // The recruiter's browser starts the recording once both agreed and the call is connected (the server checks again).
   const side = session?.side
   const bothAgreed = consent.recruiter === true && consent.candidate === true
+  // 2026-12-02 (owner): once per join, also after a rejoin (a new part, added to the same notes); a Stop pressed in
+  // this join is not undone until the next one.
+  const startedFor = useRef(null)
   useEffect(() => {
-    if (side !== 'recruiter' || !session?.interview.aiNotes || !bothAgreed || call.status !== 'connected' || recording !== 'off') return
+    if (side !== 'recruiter' || !session?.interview.aiNotes || !bothAgreed || call.status !== 'connected') return
+    if (!['off', 'ready', 'failed'].includes(recording) || startedFor.current === session) return
+    startedFor.current = session
     startRecording(session.interview.id)
       .unwrap()
       .then((result) => setRecording(result.recording.status))
-      .catch(() => {})
+      .catch(() => {
+        // Not started (for example the other side dropped a moment ago): tried again on the next change.
+        startedFor.current = null
+      })
   }, [side, session, bothAgreed, call.status, recording, startRecording])
   // P11d-Q18: whoever stops it, the recruiter's recorder stops (its last chunk still goes up).
   const { startRecorder, stopRecorder } = call

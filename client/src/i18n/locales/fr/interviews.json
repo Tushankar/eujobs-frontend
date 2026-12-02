@@ -96,7 +96,7 @@
   },
   "notes": {
     "title": "Notes d’entretien par IA",
-    "description": "Rédigées à partir de l’enregistrement de votre entretien avec {{name}}. Seule votre entreprise les voit.",
+    "description": "Faites à partir de l’enregistrement de votre entretien avec {{name}}. Vous les voyez tous les deux.",
     "summary": "Résumé",
     "keyAnswers": "Réponses clés",
     "strengths": "Points forts",
@@ -184,7 +184,7 @@
     "title": "Entretien : {{job}}",
     "recording": "Enregistrement",
     "consentTitle": "Notes d’entretien par IA",
-    "consentText": "Le recruteur souhaite des notes par IA de cet entretien. Seul l’audio est enregistré, et seulement si vous acceptez tous les deux. Si l’un de vous refuse, l’entretien a lieu sans notes.",
+    "consentText": "Le recruteur souhaite des notes IA de cet entretien. Seul l’audio est enregistré, et seulement si vous êtes tous les deux d’accord ; vous recevez tous les deux les notes après l’appel. Si l’un de vous refuse, l’entretien a lieu sans notes.",
     "decline": "Refuser",
     "agree": "Accepter",
     "notesOff": "Les notes par IA sont désactivées pour cet entretien.",

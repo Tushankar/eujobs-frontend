@@ -82,7 +82,7 @@ export function calendarLinks(user, interview, parties) {
  * One email to `user` (a user document). `interview` adds the time and how it happens; `ical` (REQUEST or CANCEL)
  * attaches the invite of the interview's booked time; `items` lists slots or documents.
  */
-export function sendInterviewEmail(type, user, { interview, company, job, candidateName, phone, ical, link, aiNotes, hours, note, reason, items, missed, finished }) {
+export function sendInterviewEmail(type, user, { interview, company, job, candidateName, phone, ical, link, aiNotes, hours, note, reason, items, missed, finished, summary, notesUpdated }) {
   const language = user.language ?? 'en'
   const details = interview ? detailsLine(user, interview, { phone, candidateName }) : ''
   const when = interview?.startAt ? formatWhen(user, interview.startAt, interview.minutes) : ''
@@ -111,6 +111,9 @@ export function sendInterviewEmail(type, user, { interview, company, job, candid
     missedLine: missed ? label(language, `missed.${missed === 'both' ? 'both' : missed === side ? 'you' : 'them'}`, { other }) : '',
     nextLine: missed ? label(language, `next.${side}`) : '',
     finishedLine: finished ? label(language, `finished.${side}`, { other }) : '',
+    // 2026-12-02: the AI notes email carries the summary (in the language the notes were made in).
+    summary: summary ?? '',
+    notesIntro: summary ? label(language, notesUpdated ? 'notesUpdated' : 'notesReady', { other }) : '',
   }
   return sendEmail({
     type,

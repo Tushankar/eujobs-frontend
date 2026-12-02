@@ -180,7 +180,7 @@ export default function InterviewCard({ interview, counterpartName }) {
           {interview.mode === 'video' && !open && !started && <p className={styles.hint}>{t('interviews:card.joinOpens')}</p>}
           {/* 2026-11-17: the candidate's interview prep (Plus). */}
           {!recruiter && <InterviewPrep interview={interview} />}
-          {interview.recording.status === 'processing' && recruiter && (
+          {interview.recording.status === 'processing' && (
             <p className={styles.recording}>
               <Icon as={Mic} size={14} /> {t('interviews:card.notesPreparing')}
             </p>
@@ -218,7 +218,8 @@ export default function InterviewCard({ interview, counterpartName }) {
             {t('interviews:card.recordOutcome')}
           </Button>
         )}
-        {recruiter && interview.hasNotes && (
+        {/* 2026-12-02 (owner): both sides read the AI notes. */}
+        {interview.hasNotes && (
           <Button variant="outline" leftIcon={<Icon as={Sparkles} size={14} />} onClick={() => setDialog('notes')} data-open-notes>
             {t('interviews:card.notes')}
           </Button>

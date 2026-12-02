@@ -104,6 +104,12 @@ export default {
       await sarahCall.page.click('[data-stop-recording]')
       await stopped
       await emmaCall.page.waitForFunction(() => !document.querySelector('[data-recording-indicator]'), { timeout: 15_000 })
+      // 2026-12-02: the notes of this first part are made now (real OpenAI); a Stop pressed in this join is not undone.
+      await api('/_test/scheduler/tick', { method: 'POST', body: { now: new Date(Date.now() + 30_000).toISOString() } })
+      await until(() => interviewOf(pair.sarah, offered.id), (item) => item.hasNotes, { timeout: 120_000, label: 'AI notes of part 1' })
+      ctx.check((await interviewOf(pair.emma, offered.id)).hasNotes, 'Emma has the notes of part 1 too')
+      await pause(3000)
+      ctx.check(!(await sarahCall.page.$('[data-recording-indicator]')), 'Stop is not undone in the same join')
       await pause(3000)
 
       // 2026-12-02: camera off shows the person's picture on the dark stage (not a white box), mute shows a mark.
@@ -201,6 +207,9 @@ export default {
       await Promise.all([sarahCall, emmaCall].map((call) => waitForCall(call.page, 'connected')))
       await theyAreHeard(sarahCall.page)
       ctx.check(true, 'a recruiter with no microphone still hears the candidate')
+      // Her rejoin records a second part by itself (both agreed earlier); it is added to the same notes.
+      await sarahCall.page.waitForSelector('[data-recording-indicator]', { timeout: 20_000 })
+      ctx.check(true, 'a rejoin starts the next recorded part')
 
       // No microphone: the notice beside the buttons says so, and Unmute asks for it again (and says it still failed).
       await sarahCall.page.waitForSelector('[data-mic-unavailable]', { timeout: 10_000 })
@@ -293,9 +302,18 @@ export default {
     const transcript = notes.transcript.toLowerCase()
     ctx.note(`transcript: ${notes.transcript}`)
     ctx.check(transcript.includes(INTERVIEW_VOICES.recruiter.keyword) && transcript.includes(INTERVIEW_VOICES.candidate.keyword), 'the transcript holds both voices')
+    const finalRecording = (await db('interviews', 'find', { filter: { _id: { $oid: offered.id } } }))[0].recording
+    ctx.check(finalRecording.parts === 2 && notes.transcript.includes('- - -'), `both recorded parts are in one transcript (parts ${finalRecording.parts})`)
     ctx.check(notes.summary.length > 20 && Array.isArray(notes.followUps), 'summary and lists')
     ctx.check((await db('files', 'count', { filter: { purpose: 'interview_audio' } })) === 0, 'the audio file is deleted')
-    ctx.check((await api(`/interviews/${offered.id}/notes`, { token: pair.emma })).status === 403, 'Emma cannot read the notes')
+    // 2026-12-02 (owner): the candidate reads the notes too, and both were told (one notice each, updated after part 2).
+    ctx.check((await api(`/interviews/${offered.id}/notes`, { token: pair.emma })).status === 200, 'Emma can read the notes')
+    for (const [token, label] of [[pair.sarah, 'Sarah'], [pair.emma, 'Emma']]) {
+      const { items } = await notificationsOf(token)
+      const ready = items.filter((item) => item.type === 'interview_notes_ready')
+      ctx.check(ready.length === 1 && ready[0].params.updated === true, `${label}: one "AI notes updated" notice`)
+    }
+    ctx.check((await mailTo(EMMA(), 'interview_notes')).length >= 1, 'Emma got the summary by email')
 
     await sarahPage.goto(`${ctx.webUrl}/recruiter/messages/${pair.threadId}?card=${offered.id}`, { waitUntil: 'networkidle0' })
     await sarahPage.click(`${card} [data-open-notes]`)
@@ -303,7 +321,9 @@ export default {
     await ctx.screenshot(sarahPage, '6-notes')
     await emmaPage.goto(`${ctx.webUrl}/candidate/messages/${pair.threadId}`, { waitUntil: 'networkidle0' })
     await emmaPage.waitForSelector(card)
-    ctx.check(!(await emmaPage.$(`${card} [data-open-notes]`)), 'Emma’s card has no notes')
+    await emmaPage.click(`${card} [data-open-notes]`)
+    await emmaPage.waitForSelector('[data-notes-summary]')
+    await ctx.screenshot(emmaPage, '7-notes-candidate')
     ctx.assertClean([...recruiterPage.issues, ...candidatePage.issues], 'notes')
   },
 }

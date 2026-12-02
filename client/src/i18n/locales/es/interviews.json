@@ -96,7 +96,7 @@
   },
   "notes": {
     "title": "Notas de entrevista con IA",
-    "description": "Hechas a partir de la grabación de tu entrevista con {{name}}. Solo tu empresa las ve.",
+    "description": "Hechas a partir de la grabación de tu entrevista con {{name}}. Las veis los dos.",
     "summary": "Resumen",
     "keyAnswers": "Respuestas clave",
     "strengths": "Puntos fuertes",
@@ -184,7 +184,7 @@
     "title": "Entrevista: {{job}}",
     "recording": "Grabando",
     "consentTitle": "Notas de entrevista con IA",
-    "consentText": "El reclutador quiere notas con IA de esta entrevista. Solo se graba el audio, y solo si ambos aceptáis. Si alguno lo rechaza, la entrevista sigue sin notas.",
+    "consentText": "El reclutador quiere notas de IA de esta entrevista. Solo se graba el audio, y solo si los dos aceptáis; los dos recibís las notas después de la llamada. Si alguno no acepta, la entrevista sigue sin notas.",
     "decline": "Rechazar",
     "agree": "Aceptar",
     "notesOff": "Las notas con IA están desactivadas en esta entrevista.",

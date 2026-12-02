@@ -523,6 +523,17 @@
       ],
       "action": "Ouvrir l’entretien"
     },
+    "interview_notes": {
+      "subject": "Notes IA de votre entretien : {{job}}",
+      "heading": "Vos notes d’entretien par IA",
+      "body": [
+        "Bonjour {{name}},",
+        "{{notesIntro}}",
+        "{{summary}}",
+        "Les réponses clés, les points forts, les points à approfondir et la transcription sont sur la carte de l’entretien."
+      ],
+      "action": "Ouvrir les notes IA"
+    },
     "document_request": {
       "subject": "{{company}} vous demande des documents",
       "heading": "Documents demandés",
@@ -899,7 +910,9 @@
       "finished": {
         "recruiter": "Votre entretien avec {{other}} est terminé. Enregistrez le résultat sur la carte de l’entretien : offre, autre tour, non retenu ou absent.",
         "candidate": "Merci pour votre entretien avec {{other}}. L’entreprise vous indiquera la prochaine étape dans Messages."
-      }
+      },
+      "notesReady": "Les notes IA de votre entretien avec {{other}} sont prêtes. Le résumé :",
+      "notesUpdated": "Les notes IA de votre entretien avec {{other}} couvrent maintenant tout l’appel, y compris la partie après que vous l’avez rejoint de nouveau. Le résumé :"
     },
     "documentKind": {
       "id": "Pièce d’identité",

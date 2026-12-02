@@ -43,7 +43,12 @@
       "recruiter_many": "Tu entrevista con {{candidate}} empieza dentro de {{count}} horas",
       "recruiter_other": "Tu entrevista con {{candidate}} empieza dentro de {{count}} horas"
     },
-    "interview_notes_ready": "Ya están listas las notas con IA de tu entrevista con {{candidate}}",
+    "interview_notes_ready": {
+      "recruiter": "Las notas de IA de tu entrevista con {{candidate}} están listas",
+      "candidate": "Las notas de IA de tu entrevista con {{company}} están listas",
+      "recruiter_updated": "Las notas de IA de tu entrevista con {{candidate}} se han actualizado con el resto de la llamada",
+      "candidate_updated": "Las notas de IA de tu entrevista con {{company}} se han actualizado con el resto de la llamada"
+    },
     "document_requested": "{{company}} te ha solicitado documentos para {{job}}",
     "document_answered": "{{candidate}} ha respondido a tu solicitud de documentos para {{job}}",
     "documents_received": "{{candidate}} ha respondido a todos los documentos que pediste para {{job}}",

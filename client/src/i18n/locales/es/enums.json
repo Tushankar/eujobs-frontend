@@ -372,6 +372,7 @@
     "interview_waiting": "Esperando en la llamada",
     "interview_missed": "Entrevista perdida",
     "interview_finished": "Entrevista terminada",
+    "interview_notes": "Notas de entrevista con IA",
     "document_request": "Documentos solicitados",
     "documents_received": "Documentos recibidos",
     "verify_email": "Confirmación del correo",

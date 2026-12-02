@@ -264,8 +264,19 @@ export async function startRecording(user, id, now = new Date()) {
   if (current.consent.recruiter !== true || current.consent.candidate !== true) throw conflict('no_consent')
   if (!bothConnected(current._id)) throw conflict('not_connected')
   if (!(await hasEntitlement(user, 'interviews'))) throw planRequired('interviews')
-  const interview = await Interview.findOneAndUpdate({ _id: current._id, 'recording.status': 'off' }, { $set: { 'recording.status': 'recording', 'recording.startedAt': now } }, { returnDocument: 'after' })
+  // 2026-12-02 (owner): after a rejoin a new part starts (the notes of the earlier parts stay and are rewritten with it).
+  const interview = await Interview.findOneAndUpdate(
+    { _id: current._id, 'recording.status': { $in: ['off', 'ready', 'failed'] } },
+    {
+      $set: { 'recording.status': 'recording', 'recording.startedAt': now, 'recording.nextSeq': 0, 'recording.bytes': 0, 'recording.fileId': null },
+      $unset: { 'recording.partTranscript': 1, 'recording.stoppedAt': 1, 'recording.stoppedBy': 1 },
+      $inc: { 'recording.parts': 1 },
+    },
+    { returnDocument: 'after' },
+  )
   if (!interview) throw conflict('recording_' + current.recording.status)
+  // The audio of a part that failed is not kept.
+  if (current.recording.status === 'failed' && current.recording.fileId) await removeFiles([current.recording.fileId])
   broadcast(interview._id, state(interview))
   return dto(user, interview)
 }
@@ -329,6 +340,19 @@ export async function getNotes(user, id) {
 
 /* ---------- tasks ---------- */
 
+// Between the parts of a recording (a rejoin), in the transcript the notes are made from.
+const PART_BREAK = '\n\n- - -\n\n'
+
+/** Both sides: "AI notes are ready" (or updated, after a later part), one notice per interview, and the summary by email. */
+async function tellNotes(interview, notes) {
+  const { candidate, recruiter, company, job } = await partiesOf(interview)
+  const updated = (interview.recording.parts ?? 1) > 1
+  for (const person of [recruiter, candidate].filter(Boolean)) {
+    await notify(person, 'interview_notes_ready', { params: { candidate: candidate?.fullName ?? '', company, job, updated }, target: { kind: 'interview', id: interview._id }, groupKey: `interview_notes_ready:${interview._id}` })
+    await sendInterviewEmail('interview_notes', person, { interview, company, job, candidateName: candidate?.fullName, summary: notes.summary, notesUpdated: updated, link: itemLink(person.role, 'interviews', interview._id) })
+  }
+}
+
 // P11d-Q26: the window closes; an agreed recording stops with it.
 taskHandlers['interview.close'] = async (payload, task, now) => {
   const interview = await Interview.findById(payload.interviewId)
@@ -346,7 +370,11 @@ taskHandlers['interview.finished'] = async (payload, task, now) => {
   await tellFinished(interview, now)
 }
 
-/** P11d-Q5: transcribe, summarise in the recruiter's language, delete the audio, tell the recruiter. */
+/**
+ * P11d-Q5: transcribe, summarise in the recruiter's language, delete the audio. 2026-12-02 (owner): each part (a rejoin
+ * records again) is added to the transcript and the notes are rewritten from the whole interview; both sides are told
+ * and get the summary by email, and both read the notes.
+ */
 taskHandlers['interview.notes'] = async (payload, task) => {
   const interview = await Interview.findById(payload.interviewId)
   if (interview?.recording.status !== 'processing') return
@@ -359,23 +387,32 @@ taskHandlers['interview.notes'] = async (payload, task) => {
     // nothing), a background job is never burst-limited, and a transcript from an earlier attempt is reused.
     const reserved = recruiter.role === 'admin' ? null : await reserveCredits(recruiter, PROMPTS.interviewNotes.kind, { burst: false })
     let notes
-    let transcript = interview.transcript
+    // This part's text is kept on its own until the notes are made, so a retry does not transcribe (and pay) again.
+    let part = interview.recording.partTranscript
+    let transcript
     try {
-      if (!transcript) {
-        transcript = (await transcribe(absolutePath(file), recruiter)).trim()
-        await Interview.updateOne({ _id: interview._id }, { $set: { transcript } })
+      if (!part) {
+        part = (await transcribe(absolutePath(file), recruiter)).trim()
+        await Interview.updateOne({ _id: interview._id }, { $set: { 'recording.partTranscript': part } })
       }
+      transcript = [interview.transcript, part].filter(Boolean).join(PART_BREAK)
       notes = await write(PROMPTS.interviewNotes, { user: recruiter, input: { transcript }, subjectId: interview.candidateId, model: 'main', cache: false, charge: false })
     } catch (error) {
       if (reserved) await releaseCredits(recruiter, reserved)
       throw error
     }
-    await Interview.updateOne(
+    const ready = await Interview.findOneAndUpdate(
       { _id: interview._id },
-      { $set: { transcript, notes: { ...notes, language: recruiter.language, generatedAt: new Date() }, 'recording.status': 'ready', 'recording.fileId': null } },
+      {
+        $set: { transcript, notes: { ...notes, language: recruiter.language, generatedAt: new Date() }, 'recording.status': 'ready', 'recording.fileId': null },
+        $unset: { 'recording.partTranscript': 1 },
+      },
+      { returnDocument: 'after' },
     )
     await removeFiles([file._id])
-    await notify(recruiter, 'interview_notes_ready', { params: { candidate: (await User.findById(interview.candidateId, 'fullName'))?.fullName ?? '' }, target: { kind: 'interview', id: interview._id } })
+    // Still in the call: the recruiter's browser may start the next part (and both see the recording has stopped).
+    broadcast(ready._id, state(ready))
+    await tellNotes(ready, notes)
   } catch (error) {
     if (task.attempts >= 3) await fail()
     throw error
