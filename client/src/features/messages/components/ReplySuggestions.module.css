@@ -32,6 +32,10 @@
 }
 
 .hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   font-weight: 400;
@@ -59,8 +63,34 @@
   min-width: 0;
 }
 
+/* A loading card: the outline of a reply with shimmering text lines (owner 2026-12-02: never an empty box). */
 .bone {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
   min-width: 0;
+  min-height: 72px;
+  padding: 12px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.spinner {
+  flex: none;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
 }
 
 /* The whole reply always shows (owner 2026-12-02: no cut-off text, small type, text from the top of the card). */

@@ -29,7 +29,8 @@
     "suggestions": "Réponses suggérées",
     "suggestionsHint": "Rédigées par l’IA. Choisissez-en une pour la modifier avant l’envoi.",
     "suggestionsHide": "Masquer les réponses suggérées",
-    "closed": "Cette conversation est fermée : l’autre partie a supprimé son compte."
+    "closed": "Cette conversation est fermée : l’autre partie a supprimé son compte.",
+    "suggestionsLoading": "Rédaction des réponses…"
   },
   "form": {
     "label": "Message",

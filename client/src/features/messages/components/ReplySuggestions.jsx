@@ -1,7 +1,7 @@
 import { HIRING_ROLES } from '@/app/roles.js'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Sparkles, X } from 'lucide-react'
+import { LoaderCircle, Sparkles, X } from 'lucide-react'
 import { Icon, IconButton, Skeleton, SkeletonRegion } from '@/components/ui'
 import AiButton from '@/features/ai/components/AiButton.jsx'
 import { lacksEntitlement } from '@/features/candidate/billing/usePlan.js'
@@ -10,7 +10,12 @@ import { useGetReplySuggestionsQuery } from '../api.js'
 import styles from './ReplySuggestions.module.css'
 
 const ROLES = ['candidate', ...HIRING_ROLES]
-const BONES = [1, 2, 3]
+// The loading cards: the widths (%) of their text lines, so they look like replies being written.
+const BONES = [
+  [100, 94, 88, 56],
+  [100, 90, 72],
+  [96, 100, 84, 44],
+]
 
 /**
  * The AI replies to the latest message as three side-by-side cards with the whole text (owner 2026-12-02; phones swipe);
@@ -19,8 +24,10 @@ const BONES = [1, 2, 3]
  */
 function Suggestions({ conversationId, messageId, onPick }) {
   const { t } = useTranslation()
-  const { data, isFetching, isError } = useGetReplySuggestionsQuery({ id: conversationId, messageId })
+  // `currentData`: only this message's replies, so a new message shows the loading cards, never the last message's replies.
+  const { currentData: data, isError } = useGetReplySuggestionsQuery({ id: conversationId, messageId })
   const [hiddenFor, setHiddenFor] = useState(null)
+  const loading = !data
   // A failure or the daily limit only hides the row; writing by hand still works.
   if (hiddenFor === messageId || isError || (data && !data.replies.length)) return null
   return (
@@ -29,14 +36,25 @@ function Suggestions({ conversationId, messageId, onPick }) {
         <p className={styles.title}>
           <Icon as={Sparkles} size={13} />
           {t('messages:thread.suggestions')}
-          <span className={styles.hint}>{t('messages:thread.suggestionsHint')}</span>
+          {loading ? (
+            <span className={styles.hint} aria-live="polite">
+              <Icon as={LoaderCircle} size={12} className={styles.spinner} />
+              {t('messages:thread.suggestionsLoading')}
+            </span>
+          ) : (
+            <span className={styles.hint}>{t('messages:thread.suggestionsHint')}</span>
+          )}
         </p>
         <IconButton icon={X} iconSize={14} label={t('messages:thread.suggestionsHide')} className={styles.close} onClick={() => setHiddenFor(messageId)} />
       </div>
-      {isFetching || !data ? (
+      {loading ? (
         <SkeletonRegion className={styles.list}>
-          {BONES.map((bone) => (
-            <Skeleton key={bone} shape="block" height={76} className={styles.bone} />
+          {BONES.map((lines, index) => (
+            <div key={index} className={styles.bone}>
+              {lines.map((width, line) => (
+                <Skeleton key={line} width={`${width}%`} height={8} />
+              ))}
+            </div>
           ))}
         </SkeletonRegion>
       ) : (
