@@ -330,7 +330,7 @@
       },
       "social": {
         "title": "Redes sociales",
-        "hint": "Se muestran como iconos bajo los botones de la cabecera y en el pie de página; cada uno se abre en una pestaña nueva. Deja un enlace vacío para ocultar su icono. Los enlaces empiezan por https://",
+        "hint": "Se muestran como logotipos junto a los botones de la cabecera y en el pie de página; cada uno se abre en una pestaña nueva. Deja un enlace vacío para ocultar su icono. Los enlaces empiezan por https://",
         "save": "Guardar redes sociales",
         "saved": "Redes sociales guardadas."
       },

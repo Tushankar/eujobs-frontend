@@ -330,7 +330,7 @@
       },
       "social": {
         "title": "Réseaux sociaux",
-        "hint": "Affichés en icônes sous les boutons de l’en-tête et dans le pied de page ; chacun s’ouvre dans un nouvel onglet. Laissez un lien vide pour masquer son icône. Les liens commencent par https://",
+        "hint": "Affichés en logos à côté des boutons de l’en-tête et dans le pied de page ; chacun s’ouvre dans un nouvel onglet. Laissez un lien vide pour masquer son icône. Les liens commencent par https://",
         "save": "Enregistrer les réseaux sociaux",
         "saved": "Réseaux sociaux enregistrés."
       },
