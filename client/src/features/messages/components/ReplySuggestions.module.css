@@ -63,12 +63,9 @@
   min-width: 0;
 }
 
+/* The whole reply always shows (owner 2026-12-02: no cut-off text). */
 .reply {
   flex: 1;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 6;
-  overflow: hidden;
   padding: 10px 12px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);

@@ -122,6 +122,37 @@ async function hiringContext(user, company, conversation) {
   }
 }
 
+/** The candidate's side panel (owner 2026-12-02): the company and their applications to it (withdrawn ones left out). */
+async function candidateContext(user, conversation) {
+  const [company, applications] = await Promise.all([
+    Company.findById(conversation.companyId, 'displayName website industry size location logoFileId'),
+    Application.find({ companyId: conversation.companyId, candidateId: user._id, status: { $ne: 'withdrawn' } }, 'jobId status appliedAt').sort({ appliedAt: -1 }),
+  ])
+  const [logos, jobs] = await Promise.all([
+    company ? logoUrls([company], user._id) : new Map(),
+    Job.find({ _id: { $in: applications.map((application) => application.jobId) } }, 'title'),
+  ])
+  const titles = new Map(jobs.map((job) => [String(job._id), job.title]))
+  const location = company?.location?.placeId ? { city: company.location.city, countryCode: company.location.countryCode } : null
+  return {
+    company: company && {
+      id: String(company._id),
+      name: company.displayName,
+      logoUrl: logos.get(String(company._id)) ?? null,
+      industry: company.industry ?? '',
+      size: company.size ?? null,
+      location,
+      website: company.website ?? '',
+    },
+    applications: applications.map((application) => ({
+      id: String(application._id),
+      job: { id: String(application.jobId), title: titles.get(String(application.jobId)) ?? null },
+      status: application.status,
+      appliedAt: application.appliedAt,
+    })),
+  }
+}
+
 /** The thread and every message, oldest first (threads are short; §2.3 all rows), with the live interview and request cards (§3.23). */
 export async function getMessages(user, company, id) {
   const conversation = await ownConversation(user, company, id)
@@ -129,9 +160,9 @@ export async function getMessages(user, company, id) {
     Message.find({ conversationId: conversation._id }).sort({ createdAt: 1 }),
     conversationDtos(user, [conversation]),
     cardsFor(user, conversation),
-    isHiring(user.role) ? hiringContext(user, company, conversation) : null,
+    isHiring(user.role) ? hiringContext(user, company, conversation) : candidateContext(user, conversation),
   ])
-  return { conversation: dto, items: messages.map((message) => messageDto(message, sideOf(user.role))), cards, ...(context && { context }) }
+  return { conversation: dto, items: messages.map((message) => messageDto(message, sideOf(user.role))), cards, context }
 }
 
 /**

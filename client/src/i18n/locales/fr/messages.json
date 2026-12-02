@@ -61,6 +61,12 @@
     "applications_many": "Candidatures",
     "applications_other": "Candidatures",
     "stage": "Étape",
-    "applied": "Candidature le"
+    "applied": "Candidature le",
+    "companyLabel": "À propos de cette entreprise",
+    "website": "Site de l’entreprise",
+    "yourApplications_one": "Votre candidature",
+    "yourApplications_many": "Vos candidatures",
+    "yourApplications_other": "Vos candidatures",
+    "status": "Statut"
   }
 }

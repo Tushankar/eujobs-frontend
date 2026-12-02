@@ -12,11 +12,12 @@
   color: var(--foreground);
 }
 
-/* 2026-12-02: the thread fills the screen below Back; the messages scroll inside, the header and composer stay. */
+/* 2026-12-02: the thread fills the screen below Back; the messages scroll inside, the header and composer stay.
+   The floor keeps ~300 px for the messages under the suggested replies and composer; shorter windows scroll the page. */
 .layout,
 .thread {
   height: calc(100dvh - var(--header-height) - 28px - 38px - 24px);
-  min-height: 460px;
+  min-height: 760px;
 }
 
 .thread {

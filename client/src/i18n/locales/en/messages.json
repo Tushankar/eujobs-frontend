@@ -58,6 +58,11 @@
     "applications_one": "Application",
     "applications_other": "Applications",
     "stage": "Stage",
-    "applied": "Applied"
+    "applied": "Applied",
+    "companyLabel": "About this company",
+    "website": "Company website",
+    "yourApplications_one": "Your application",
+    "yourApplications_other": "Your applications",
+    "status": "Status"
   }
 }

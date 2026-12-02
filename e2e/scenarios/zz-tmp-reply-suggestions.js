@@ -20,8 +20,8 @@ export default {
     const { page } = handle
     await signInWithForm(page, ctx.webUrl, '/sign-in', plus.email, TEST_PASSWORD)
     await page.goto(`${ctx.webUrl}/candidate/messages/${thread}`, { waitUntil: 'networkidle0' })
-    await page.waitForSelector('[data-reply-suggestions] button', { visible: true, timeout: 60_000 })
-    const replies = await page.$$eval('[data-reply-suggestions] button', (buttons) => buttons.map((button) => button.innerText))
+    await page.waitForSelector('[data-reply-suggestions] li button', { visible: true, timeout: 60_000 })
+    const replies = await page.$$eval('[data-reply-suggestions] li button', (buttons) => buttons.map((button) => button.innerText))
     console.log('replies', JSON.stringify(replies))
     ctx.check(replies.length === 3 && replies.every((reply) => reply.length > 10 && !/\[|\]/.test(reply)), `three replies without placeholders (${replies.length})`)
     await ctx.screenshot(page, '0-suggestions')
@@ -41,7 +41,7 @@ export default {
     await rec.page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }])
     await signInWithForm(rec.page, ctx.webUrl, '/recruiter/sign-in', ctx.seedCredentials.email('sarah'), ctx.seedCredentials.password)
     await rec.page.goto(`${ctx.webUrl}/recruiter/messages/${thread}`, { waitUntil: 'networkidle0' })
-    await rec.page.waitForSelector('[data-reply-suggestions] button', { visible: true, timeout: 60_000 })
+    await rec.page.waitForSelector('[data-reply-suggestions] li button', { visible: true, timeout: 60_000 })
     const layout = await rec.page.evaluate(() => {
       const section = document.querySelector('[data-reply-suggestions]')
       const cards = [...section.querySelectorAll('li button')]

@@ -74,6 +74,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   height: 36px;
   border: 1px solid var(--primary);
   border-radius: var(--radius-full);
@@ -105,7 +106,8 @@
   border-top: 1px solid var(--border);
 }
 
-.job {
+.job,
+.jobLink {
   font-size: 13px;
   font-weight: 600;
   line-height: 18px;
@@ -135,6 +137,14 @@
 .row dd {
   color: var(--foreground);
   text-align: right;
+}
+
+.jobLink {
+  color: var(--primary);
+}
+
+.jobLink:hover {
+  text-decoration: underline;
 }
 
 /* Schedule interview and Request documents stacked, full width. */
