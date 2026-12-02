@@ -90,7 +90,9 @@ export default function LandingPreview({ language, draftValues, euBanner, social
 
   return (
     <div ref={frameRef} className={styles.viewport} data-cms-preview>
+      {/* data-motion-whole: the page reveal animates this stage as one block, never the iframe, whose scale it would clear. */}
       <div
+        data-motion-whole
         className={cx(styles.stage, viewport === 'mobile' && styles.stageMobile)}
         style={{
           width: targetWidth * scale,

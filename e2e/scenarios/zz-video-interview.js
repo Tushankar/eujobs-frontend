@@ -1,9 +1,10 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
-import { INTERVIEW_VOICES } from '../fixtures/make.js'
+import { FIXTURES_DIR } from '../fixtures/make.js'
 import { openPage } from '../lib/browser.js'
-import { seedCredentials } from '../lib/env.js'
+import { openaiApiKey, SERVER_DIR, seedCredentials } from '../lib/env.js'
 import { responseTo, signInWithForm } from '../lib/flows.js'
 import { EMMA, mediaBrowser, SARAH, seededPair, startIn, waitForCall } from '../lib/interviews.js'
 import { api } from '../lib/testApi.js'
@@ -15,6 +16,25 @@ import { api } from '../lib/testApi.js'
  *   node e2e/run.js zz-video-interview
  * The finished video is written to VIDEO_OUT (default: the run folder) as interview-demo.mp4.
  */
+// Two spoken lines for the test microphones (OpenAI text-to-speech, made once): a real question and a real answer,
+// so the AI notes summarise an interview. Each ends with a short silence before Chrome loops it.
+const DEMO_VOICES = {
+  recruiter: { file: 'demo-recruiter.wav', voice: 'onyx', text: 'Hi Emma, thanks for joining. Could you tell me about a design system you have led, and how the product teams adopted it?' },
+  candidate: { file: 'demo-candidate.wav', voice: 'coral', text: 'Of course. I led the design system at a fintech start-up: forty components used by six product teams. Adoption came from weekly office hours, and it cut our design review time in half.' },
+}
+async function makeDemoVoices() {
+  const OpenAI = createRequire(join(SERVER_DIR, 'package.json'))('openai')
+  const client = new (OpenAI.default ?? OpenAI)({ apiKey: openaiApiKey })
+  for (const { file, voice, text } of Object.values(DEMO_VOICES)) {
+    const wav = join(FIXTURES_DIR, file)
+    if (existsSync(wav)) continue
+    const speech = await client.audio.speech.create({ model: 'gpt-4o-mini-tts', voice, input: text, response_format: 'mp3' })
+    const mp3 = join(FIXTURES_DIR, file.replace('.wav', '.mp3'))
+    writeFileSync(mp3, Buffer.from(await speech.arrayBuffer()))
+    execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', mp3, '-af', 'apad=pad_dur=2', '-ar', '48000', '-ac', '1', '-c:a', 'pcm_s16le', wav])
+  }
+}
+
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 const beat = (ms = 2200) => pause(ms)
 
@@ -55,7 +75,8 @@ export default {
     const pair = await seededPair()
     const outDir = process.env.VIDEO_OUT || join(ctx.runDir, 'video')
     mkdirSync(outDir, { recursive: true })
-    const browsers = await Promise.all([mediaBrowser(INTERVIEW_VOICES.recruiter.file), mediaBrowser(INTERVIEW_VOICES.candidate.file)])
+    await makeDemoVoices()
+    const browsers = await Promise.all([mediaBrowser(DEMO_VOICES.recruiter.file), mediaBrowser(DEMO_VOICES.candidate.file)])
     const recorders = []
     try {
       const [sarahHandle, emmaHandle] = await Promise.all(browsers.map((browser) => openPage(browser.defaultBrowserContext(), 'D', { celebrations: true })))
@@ -119,7 +140,8 @@ export default {
       await beat()
 
       step('4. Interview day: both open the interview from the card')
-      await startIn(offered.id, 4 * 60 * 1000)
+      // A minute past the start: the join window is open and, after the call, the outcome can be recorded.
+      await startIn(offered.id, -60 * 1000)
       await Promise.all([sarah.reload({ waitUntil: 'networkidle0' }), emma.reload({ waitUntil: 'networkidle0' })])
       for (const page of [sarah, emma]) await page.waitForSelector(`${card} [data-join-interview]:not([disabled])`)
       await beat()
@@ -145,8 +167,14 @@ export default {
       await beat(1500)
       await emma.click('[data-consent="agree"]')
       await Promise.all([sarah, emma].map((page) => page.waitForSelector('[data-recording-indicator]', { timeout: 30_000 })))
-      step('8. The interview: names, mute marks and a ring on whoever is speaking')
-      await beat(9000)
+      step('8. The interview: they take turns; a ring shows who speaks, a mark who is muted')
+      const mic = '[data-call-page] footer button[aria-pressed]'
+      await emma.click(mic)
+      await beat(10_000)
+      await emma.click(mic)
+      await sarah.click(mic)
+      await beat(13_000)
+      await sarah.click(mic)
 
       step('9. Messages in the call are the same conversation as in Messages')
       await emma.click('[data-chat-toggle]')
@@ -193,8 +221,9 @@ export default {
       step('14. Next: the recruiter records the outcome')
       for (const page of [sarah, emma]) await page.keyboard.press('Escape')
       await beat(1000)
-      await sarah.click(`${card} [data-record-outcome]`).catch(() => {})
-      await beat(5000)
+      await sarah.click(`${card} [data-record-outcome]`)
+      await sarah.waitForSelector('[role="dialog"]')
+      await beat(6000)
 
       for (const recorder of recorders.splice(0)) await recorder.stop()
       const duration = (Date.now() - started) / 1000
@@ -233,5 +262,5 @@ function compose(outDir, captions) {
   ].join(';')
   const script = join(outDir, 'filter.txt')
   writeFileSync(script, graph)
-  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', join(outDir, 'recruiter.webm'), '-i', join(outDir, 'candidate.webm'), '-filter_complex_script', script, '-map', '[out]', '-c:v', 'libx264', '-preset', 'medium', '-crf', '22', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', join(outDir, 'interview-demo.mp4')])
+  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', join(outDir, 'recruiter.webm'), '-i', join(outDir, 'candidate.webm'), '-/filter_complex', script, '-map', '[out]', '-c:v', 'libx264', '-preset', 'medium', '-crf', '22', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', join(outDir, 'interview-demo.mp4')])
 }

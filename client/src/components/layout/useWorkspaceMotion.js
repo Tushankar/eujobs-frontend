@@ -19,7 +19,9 @@ function blocksBelow(parent, fold, out, depth = 0) {
   for (const child of parent.children) {
     const box = child.getBoundingClientRect()
     if (!box.height || box.bottom <= fold) continue
-    const splittable = child.children.length > 0 && depth < MAX_DEPTH
+    // `data-motion-whole` keeps a block in one piece: its children carry their own inline transforms (the Homepage
+    // CMS preview's scaled iframe) that the reveal's clearProps would wipe.
+    const splittable = child.children.length > 0 && depth < MAX_DEPTH && !child.hasAttribute('data-motion-whole')
     if (box.height <= MAX_BLOCK || !splittable) out.push(child)
     else blocksBelow(child, fold, out, depth + 1)
   }
@@ -91,7 +93,7 @@ export function useWorkspaceMotion(content, pathname) {
             if (isSeen(node)) continue
             const box = node.getBoundingClientRect()
             if (box.top >= bottom) {
-              if (box.height <= MAX_BLOCK || !node.children.length) later.push(node)
+              if (box.height <= MAX_BLOCK || !node.children.length || node.hasAttribute('data-motion-whole')) later.push(node)
               else blocksBelow(node, bottom, later)
             } else {
               // Starts on screen (e.g. a whole list replacing its skeleton): its cards animate now, its parts
