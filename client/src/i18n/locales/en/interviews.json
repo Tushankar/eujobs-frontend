@@ -199,10 +199,13 @@
     "you": "You",
     "mute": "Mute",
     "unmute": "Unmute",
-    "cameraOff": "Camera off",
-    "cameraOn": "Camera on",
+    "cameraOff": "Turn off camera",
+    "cameraOn": "Turn on camera",
     "stopRecording": "Stop recording",
-    "leave": "Leave"
+    "leave": "Leave",
+    "waitingFor": "Waiting for {{name}} to join",
+    "connecting": "Connecting…",
+    "cameraUnavailable": "Your camera isn’t available. It may be in use by another app or browser window. Close it, then select Turn on camera."
   },
   "move": {
     "title": "Cancel the interview too?",

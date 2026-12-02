@@ -105,6 +105,39 @@ export default {
       await stopped
       await emmaCall.page.waitForFunction(() => !document.querySelector('[data-recording-indicator]'), { timeout: 15_000 })
       await pause(3000)
+
+      // 2026-12-02: camera off shows the person's picture on the dark stage (not a white box), mute shows a mark.
+      const cameraButton = '[data-call-page] footer button[aria-pressed]:nth-of-type(2)'
+      await emmaCall.page.click('[data-call-page] footer button[aria-pressed]')
+      await emmaCall.page.click(cameraButton)
+      await sarahCall.page.waitForSelector('[data-tile-picture="remote"]', { timeout: 10_000 })
+      await emmaCall.page.waitForSelector('[data-tile-picture="local"]')
+      ctx.check(await sarahCall.page.$eval('[data-tile-picture="remote"]', (node) => getComputedStyle(node.closest('[class*="stage"]')).backgroundColor === 'rgb(32, 33, 36)'), 'the stage stays dark')
+      ctx.check(await sarahCall.page.$('[data-tile-label="remote"] [data-tile-muted]'), 'Sarah sees Emma is muted')
+      await ctx.screenshot(sarahCall.page, '6-camera-off-recruiter')
+      await emmaCall.page.click(cameraButton)
+      await sarahCall.page.waitForFunction(() => !document.querySelector('[data-tile-picture="remote"]'), { timeout: 10_000 })
+
+      // No camera (busy in another app): audio-only, a notice, then Turn on camera reaches Sarah without a reconnect.
+      await emmaCall.page.evaluateOnNewDocument(() => {
+        const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+        window.__cameraBusy = true
+        navigator.mediaDevices.getUserMedia = (constraints) => (constraints?.video && window.__cameraBusy ? Promise.reject(new DOMException('busy', 'NotReadableError')) : real(constraints))
+      })
+      await emmaCall.page.reload({ waitUntil: 'domcontentloaded' })
+      await emmaCall.page.waitForSelector('[data-camera-unavailable]', { timeout: 20_000 })
+      await Promise.all([sarahCall, emmaCall].map((call) => waitForCall(call.page, 'connected')))
+      await sarahCall.page.waitForSelector('[data-tile-picture="remote"]', { timeout: 10_000 })
+      await ctx.screenshot(emmaCall.page, '7-no-camera-candidate')
+      await emmaCall.page.evaluate(() => {
+        window.__cameraBusy = false
+      })
+      await emmaCall.page.click(cameraButton)
+      await emmaCall.page.waitForFunction(() => !document.querySelector('[data-camera-unavailable]'), { timeout: 10_000 })
+      await sarahCall.page.waitForFunction(() => !document.querySelector('[data-tile-picture="remote"]') && document.querySelector('[data-video="remote"]')?.videoWidth > 0, { timeout: 15_000 })
+      ctx.check(await sarahCall.page.evaluate(() => document.querySelector('[data-call-page]').dataset.callStatus === 'connected'), 'camera turned on later reaches Sarah on the same call')
+      await ctx.screenshot(sarahCall.page, '8-camera-on-later-recruiter')
+
       ctx.assertClean([...sarahCall.issues, ...emmaCall.issues], 'call')
       await sarahCall.page.click('[data-leave-call]')
       await emmaCall.page.click('[data-leave-call]')

@@ -203,7 +203,10 @@
     "cameraOff": "Couper la caméra",
     "cameraOn": "Activer la caméra",
     "stopRecording": "Arrêter l’enregistrement",
-    "leave": "Quitter"
+    "leave": "Quitter",
+    "waitingFor": "En attente de {{name}}",
+    "connecting": "Connexion…",
+    "cameraUnavailable": "Votre caméra n’est pas disponible. Une autre application ou fenêtre du navigateur l’utilise peut-être. Fermez-la, puis sélectionnez Activer la caméra."
   },
   "move": {
     "title": "Annuler aussi l’entretien ?",

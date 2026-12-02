@@ -2,24 +2,44 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Mic, MicOff, PhoneOff, Sparkles, Square, Video, VideoOff } from 'lucide-react'
-import { Button, Icon, Panel, Skeleton, SkeletonRegion } from '@/components/ui'
+import { Avatar, Button, CompanyLogo, Icon, Panel, Skeleton, SkeletonRegion } from '@/components/ui'
 import EmptyState from '@/components/common/EmptyState.jsx'
 import { useErrorText } from '@/lib/forms.js'
 import { usePreferences } from '@/lib/preferences.js'
+import { cx } from '@/utils/cx.js'
+import { messagesApi } from '@/features/messages/api.js'
 import { useJoinInterviewMutation, useSetConsentMutation, useStartRecordingMutation, useStopRecordingMutation } from '../api.js'
 import { useWhen } from '../useWhen.js'
 import { useCall } from '../useCall.js'
 import styles from './CallPage.module.css'
 
-function VideoTile({ stream, muted, label, className }) {
+/** A person's picture: the company's logo for a company, else the photo or initials. */
+function Picture({ person, size }) {
+  return person.company ? <CompanyLogo name={person.name} id={person.id ?? person.name} src={person.imageUrl ?? undefined} size={size} /> : <Avatar name={person.name} src={person.imageUrl ?? undefined} size={size} />
+}
+
+/*
+ * One side of the call (2026-12-02, Meet-like): the video when the camera is on; otherwise the person's picture on the
+ * dark stage, with a status line while waiting or connecting. The <video> stays mounted: it also plays their voice.
+ */
+function VideoTile({ stream, local, person, label, showVideo, muted, status, className }) {
   const ref = useRef(null)
   useEffect(() => {
     if (ref.current) ref.current.srcObject = stream
   }, [stream])
   return (
     <div className={className}>
-      {stream ? <video ref={ref} autoPlay playsInline muted={muted} className={styles.video} data-video={muted ? 'local' : 'remote'} /> : null}
-      <span className={styles.tileLabel}>{label}</span>
+      {stream ? <video ref={ref} autoPlay playsInline muted={local} className={cx(styles.video, local && styles.mirror, !showVideo && styles.hidden)} data-video={local ? 'local' : 'remote'} /> : null}
+      {!showVideo && (
+        <div className={styles.placeholder} data-tile-picture={local ? 'local' : 'remote'}>
+          <Picture person={person} size={local ? 56 : 112} />
+          {status && <p className={styles.status}>{status}</p>}
+        </div>
+      )}
+      <span className={styles.tileLabel} data-tile-label={local ? 'local' : 'remote'}>
+        {muted && <Icon as={MicOff} size={13} strokeWidth={2.2} aria-hidden="true" data-tile-muted />}
+        {label}
+      </span>
     </div>
   )
 }
@@ -43,8 +63,6 @@ export default function CallPage() {
   const [session, setSession] = useState(null)
   const [consent, setConsentState] = useState({ recruiter: null, candidate: null })
   const [recording, setRecording] = useState('off')
-  const [mic, setMic] = useState(true)
-  const [camera, setCamera] = useState(true)
   const side = me.role === 'candidate' ? 'candidate' : 'recruiter'
   const other = side === 'candidate' ? 'recruiter' : 'candidate'
   const call = useCall({
@@ -54,6 +72,18 @@ export default function CallPage() {
       setRecording(state.recording)
     },
   })
+
+  // The other side's name and picture come from the thread (the company for a candidate, the candidate for a recruiter).
+  const conversationId = session?.interview.conversationId
+  const { data: thread } = messagesApi.useGetThreadQuery(conversationId, { skip: !conversationId })
+  const counterpart = thread?.conversation.counterpart
+  const them = { id: counterpart?.id, name: counterpart?.name ?? t('interviews:call.them'), imageUrl: counterpart?.imageUrl, company: side === 'candidate' }
+  const you = { id: me.id, name: me.fullName ?? t('interviews:call.you'), imageUrl: me.photoUrl ?? me.company?.logoUrl }
+  const remoteStatus = !call.remote
+    ? t(call.status === 'connecting' ? 'interviews:call.connecting' : 'interviews:call.waitingFor', { name: them.name })
+    : call.status === 'connecting'
+      ? t('interviews:call.connecting')
+      : null
 
   useEffect(() => {
     join(interviewId)
@@ -115,6 +145,8 @@ export default function CallPage() {
   }
 
   const { interview } = session
+  const mic = call.media.audio
+  const camera = call.media.video
   const myConsent = consent[side]
   const otherConsent = consent[other]
   const leave = () => {
@@ -174,17 +206,26 @@ export default function CallPage() {
           </section>
         )}
         {call.mediaError && <p className={styles.notice}>{t('interviews:call.mediaError')}</p>}
+        {!call.mediaError && call.cameraError && <p className={styles.notice} data-camera-unavailable>{t('interviews:call.cameraUnavailable')}</p>}
 
         <div className={styles.stage}>
-          <VideoTile stream={call.remote} label={call.remote ? t('interviews:call.them') : t('interviews:call.waiting')} className={styles.remote} />
-          <VideoTile stream={call.local} muted label={t('interviews:call.you')} className={styles.local} />
+          <VideoTile
+            stream={call.remote}
+            person={them}
+            label={them.name}
+            showVideo={Boolean(call.remote) && call.remoteMedia.video}
+            muted={Boolean(call.remote) && !call.remoteMedia.audio}
+            status={remoteStatus}
+            className={styles.remote}
+          />
+          <VideoTile stream={call.local} local person={you} label={t('interviews:call.you')} showVideo={camera} muted={!mic} className={styles.local} />
         </div>
 
         <footer className={styles.controls}>
-          <Button variant="outline" leftIcon={<Icon as={mic ? Mic : MicOff} size={16} />} onClick={() => setMic(call.toggle('audio'))} aria-pressed={!mic}>
+          <Button variant="outline" leftIcon={<Icon as={mic ? Mic : MicOff} size={16} />} onClick={() => call.toggle('audio')} aria-pressed={!mic}>
             {t(mic ? 'interviews:call.mute' : 'interviews:call.unmute')}
           </Button>
-          <Button variant="outline" leftIcon={<Icon as={camera ? Video : VideoOff} size={16} />} onClick={() => setCamera(call.toggle('video'))} aria-pressed={!camera}>
+          <Button variant="outline" leftIcon={<Icon as={camera ? Video : VideoOff} size={16} />} onClick={() => call.toggle('video')} aria-pressed={!camera} disabled={!call.local}>
             {t(camera ? 'interviews:call.cameraOff' : 'interviews:call.cameraOn')}
           </Button>
           {recording === 'recording' && (

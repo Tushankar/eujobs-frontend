@@ -18,13 +18,29 @@ function signalUrl(ticket) {
   return base.toString()
 }
 
-/** Camera and microphone; audio only when there is no camera. */
+const CAMERA = { width: 1280, height: 720 }
+
+/** Camera and microphone; audio only when there is no camera (busy in another app or browser, or none). */
 async function localMedia() {
   try {
-    return await navigator.mediaDevices.getUserMedia({ audio: true, video: { width: 1280, height: 720 } })
+    return await navigator.mediaDevices.getUserMedia({ audio: true, video: CAMERA })
   } catch {
     return navigator.mediaDevices.getUserMedia({ audio: true })
   }
+}
+
+/*
+ * 2026-12-02: without a camera the call still sends a black video track, so a camera turned on later replaces it on
+ * the same sender (no renegotiation) and the other side starts seeing it.
+ */
+function blankVideoTrack() {
+  const canvas = Object.assign(document.createElement('canvas'), { width: 640, height: 360 })
+  const context = canvas.getContext('2d')
+  context.fillStyle = '#000'
+  context.fillRect(0, 0, canvas.width, canvas.height)
+  const track = canvas.captureStream(1).getVideoTracks()[0]
+  track.blank = true
+  return track
 }
 
 export function useCall({ session, onState }) {
@@ -32,6 +48,12 @@ export function useCall({ session, onState }) {
   const [remote, setRemote] = useState(null)
   const [status, setStatus] = useState('waiting')
   const [mediaError, setMediaError] = useState(false)
+  const [cameraError, setCameraError] = useState(false)
+  // What each side sends: `media` mine, `remoteMedia` the other's (told over the signaling socket, so their tile can
+  // show their photo when their camera is off and a muted mark).
+  const [media, setMedia] = useState({ audio: true, video: false })
+  const [remoteMedia, setRemoteMedia] = useState({ audio: true, video: true })
+  const mediaRef = useRef(media)
   const pc = useRef(null)
   const ws = useRef(null)
   const timer = useRef(null)
@@ -43,6 +65,11 @@ export function useCall({ session, onState }) {
   }, [onState])
 
   const send = (message) => ws.current?.readyState === 1 && ws.current.send(JSON.stringify(message))
+  const shareMedia = useCallback((next) => {
+    mediaRef.current = next
+    setMedia(next)
+    send({ type: 'signal', data: { media: next } })
+  }, [])
 
   /** Stops the recording; its onstop closes the AudioContext and the last chunk still goes up. */
   const stopRecorder = useCallback(() => {
@@ -65,6 +92,7 @@ export function useCall({ session, onState }) {
       if (peer.connectionState === 'connected') {
         window.clearTimeout(timer.current)
         setStatus('connected')
+        send({ type: 'signal', data: { media: mediaRef.current } })
       }
       if (peer.connectionState === 'failed') setStatus('failed')
     }
@@ -87,8 +115,9 @@ export function useCall({ session, onState }) {
       send({ type: 'signal', data: { sdp: peer.localDescription } })
     }
 
-    async function onSignal({ sdp, candidate }) {
-      if (sdp?.type === 'offer') {
+    async function onSignal({ sdp, candidate, media: theirs }) {
+      if (theirs) setRemoteMedia({ audio: theirs.audio !== false, video: theirs.video !== false })
+      else if (sdp?.type === 'offer') {
         const peer = newPeer()
         await peer.setRemoteDescription(sdp)
         await peer.setLocalDescription(await peer.createAnswer())
@@ -103,6 +132,13 @@ export function useCall({ session, onState }) {
     localMedia()
       .then((media) => {
         if (closed) return media.getTracks().forEach((track) => track.stop())
+        const camera = media.getVideoTracks().length > 0
+        if (!camera) {
+          media.addTrack(blankVideoTrack())
+          setCameraError(true)
+        }
+        mediaRef.current = { audio: true, video: camera }
+        setMedia(mediaRef.current)
         stream.current = media
         setLocal(media)
         const socket = new WebSocket(signalUrl(session.ticket))
@@ -120,6 +156,7 @@ export function useCall({ session, onState }) {
             pc.current?.close()
             window.clearTimeout(timer.current)
             setRemote(null)
+            setRemoteMedia({ audio: true, video: true })
             setStatus('waiting')
           }
           if (message.type === 'state') onStateRef.current(message)
@@ -166,13 +203,40 @@ export function useCall({ session, onState }) {
     recorder.current = media
   }, [remote, session])
 
-  const toggle = useCallback((kind) => {
-    const tracks = kind === 'audio' ? stream.current?.getAudioTracks() : stream.current?.getVideoTracks()
-    tracks?.forEach((track) => {
-      track.enabled = !track.enabled
-    })
-    return tracks?.[0]?.enabled ?? false
-  }, [])
+  /** Turns the camera on: a real camera replaces the blank track in the stream and on the call's video sender. */
+  const startCamera = useCallback(async () => {
+    let track
+    try {
+      ;[track] = (await navigator.mediaDevices.getUserMedia({ video: CAMERA })).getVideoTracks()
+    } catch {
+      setCameraError(true)
+      return
+    }
+    const blank = stream.current.getVideoTracks()[0]
+    if (blank) stream.current.removeTrack(blank)
+    stream.current.addTrack(track)
+    await pc.current
+      ?.getSenders()
+      .find((sender) => sender.track === blank || sender.track?.kind === 'video')
+      ?.replaceTrack(track)
+      .catch(() => {})
+    blank?.stop()
+    setCameraError(false)
+    setLocal(new MediaStream(stream.current.getTracks()))
+    shareMedia({ ...mediaRef.current, video: true })
+  }, [shareMedia])
 
-  return { local, remote, status, mediaError, startRecorder, stopRecorder, toggle }
+  const toggle = useCallback(
+    (kind) => {
+      if (!stream.current) return
+      const [track] = kind === 'audio' ? stream.current.getAudioTracks() : stream.current.getVideoTracks()
+      if (kind === 'video' && (!track || track.blank)) return startCamera()
+      if (!track) return
+      track.enabled = !track.enabled
+      shareMedia({ ...mediaRef.current, [kind]: track.enabled })
+    },
+    [shareMedia, startCamera],
+  )
+
+  return { local, remote, status, media, remoteMedia, mediaError, cameraError, startRecorder, stopRecorder, toggle }
 }

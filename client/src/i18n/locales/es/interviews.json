@@ -203,7 +203,10 @@
     "cameraOff": "Apagar cámara",
     "cameraOn": "Encender cámara",
     "stopRecording": "Detener grabación",
-    "leave": "Salir"
+    "leave": "Salir",
+    "waitingFor": "Esperando a que {{name}} se una",
+    "connecting": "Conectando…",
+    "cameraUnavailable": "Tu cámara no está disponible. Puede que otra aplicación o ventana del navegador la esté usando. Ciérrala y selecciona Encender cámara."
   },
   "move": {
     "title": "¿Cancelar también la entrevista?",
