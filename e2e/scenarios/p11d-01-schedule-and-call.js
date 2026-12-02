@@ -137,6 +137,18 @@ export default {
       await sarahCall.page.waitForFunction(() => !document.querySelector('[data-tile-picture="remote"]') && document.querySelector('[data-video="remote"]')?.videoWidth > 0, { timeout: 15_000 })
       ctx.check(await sarahCall.page.evaluate(() => document.querySelector('[data-call-page]').dataset.callStatus === 'connected'), 'camera turned on later reaches Sarah on the same call')
       await ctx.screenshot(sarahCall.page, '8-camera-on-later-recruiter')
+      // After Emma left and joined again, each side still plays the other's voice (a live, unmuted audio track).
+      const hears = (page) =>
+        page.waitForFunction(
+          () => {
+            const video = document.querySelector('[data-video="remote"]')
+            const [audio] = video?.srcObject?.getAudioTracks() ?? []
+            return video && !video.paused && !video.muted && audio?.readyState === 'live' && !audio.muted
+          },
+          { timeout: 10_000 },
+        )
+      await Promise.all([hears(sarahCall.page), hears(emmaCall.page)])
+      ctx.check(true, 'both hear each other after Emma rejoined')
 
       ctx.assertClean([...sarahCall.issues, ...emmaCall.issues], 'call')
       await sarahCall.page.click('[data-leave-call]')
