@@ -8,7 +8,7 @@ import { useSetConsentMutation, useStopRecordingMutation } from '../api.js'
 import { useWhen } from '../useWhen.js'
 import CallChat from './CallChat.jsx'
 import { threadPath, useActiveCall } from './CallProvider.jsx'
-import { RoundButton, VideoTile } from './Tiles.jsx'
+import { RoundButton, VideoTile, useNoPageScroll } from './Tiles.jsx'
 import styles from './Call.module.css'
 
 /** Minutes and seconds since the call connected (its own clock, so only this re-renders every second). */
@@ -55,14 +55,7 @@ export default function CallView() {
   }, [call.status, connectedAt])
 
   // The call covers the page: the window behind it does not scroll.
-  useEffect(() => {
-    const root = document.documentElement
-    const before = root.style.overflow
-    root.style.overflow = 'hidden'
-    return () => {
-      root.style.overflow = before
-    }
-  }, [])
+  useNoPageScroll()
 
   const answer = (agree) => setConsent({ id: interview.id, agree }).unwrap().then((result) => active.setConsent({ [side]: result.consent.mine, [other]: result.consent.other }))
   const remoteStatus = !call.remote

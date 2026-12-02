@@ -52,3 +52,15 @@ export function RoundButton({ icon, label, off, danger, badge, className, ...res
     </button>
   )
 }
+
+/** While a full-screen call layer is shown, the page behind it does not scroll (it lagged under live video). */
+export function useNoPageScroll() {
+  useEffect(() => {
+    const root = document.documentElement
+    const before = root.style.overflow
+    root.style.overflow = 'hidden'
+    return () => {
+      root.style.overflow = before
+    }
+  }, [])
+}
