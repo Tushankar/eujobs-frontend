@@ -262,6 +262,20 @@ export default {
       await joinNow(emmaCall.page)
       await Promise.all([sarahCall, emmaCall].map((call) => waitForCall(call.page, 'connected')))
 
+      // "… is waiting for you": Emma is out of the call when Sarah joins again; a pop-up with Join now reaches her
+      // anywhere in the app (the bell count is polled every 15 s) and takes her to "Ready to join?".
+      await emmaCall.page.click('[data-leave-call]')
+      await emmaCall.page.waitForSelector('[data-call-ended="left"]', { timeout: 10_000 })
+      await db('interviews', 'updateMany', { filter: { _id: { $oid: offered.id } }, update: { $unset: { waitingNotifiedAt: '' } } })
+      await sarahCall.page.click('[data-leave-call]')
+      await sarahCall.page.click('[data-call-ended="left"] [data-rejoin-call]')
+      await emmaCall.page.waitForSelector('[data-toast="interview_waiting"] [data-toast-join]', { timeout: 40_000 })
+      await ctx.screenshot(emmaCall.page, '13-waiting-popup-candidate')
+      await emmaCall.page.click('[data-toast="interview_waiting"] [data-toast-join]')
+      await joinNow(emmaCall.page)
+      await Promise.all([sarahCall, emmaCall].map((call) => waitForCall(call.page, 'connected')))
+      ctx.check(true, 'the "waiting for you" pop-up brings Emma back into the call')
+
       ctx.assertClean([...sarahCall.issues, ...emmaCall.issues], 'call')
       await sarahCall.page.click('[data-leave-call]')
       await emmaCall.page.click('[data-leave-call]')

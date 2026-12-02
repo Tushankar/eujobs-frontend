@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useParams } from 'react-router-dom'
+import { useLocation, useParams } from 'react-router-dom'
 import CallEnded from '../call/CallEnded.jsx'
 import CallLobby from '../call/CallLobby.jsx'
 import { useActiveCall } from '../call/CallProvider.jsx'
@@ -13,6 +13,8 @@ import CallView from '../call/CallView.jsx'
  */
 export default function CallPage() {
   const { interviewId } = useParams()
+  // Each visit counts, also one to the same address (Join now in a pop-up while this page shows the end screen).
+  const { key } = useLocation()
   const { session, ended, joining, joinError, start, clearEnded } = useActiveCall()
 
   // A fresh visit shows the lobby, not an old "call ended"; leaving the page forgets the end screen too.
@@ -20,7 +22,7 @@ export default function CallPage() {
     clearEnded()
     return clearEnded
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [interviewId])
+  }, [interviewId, key])
 
   if (session?.interview.id === interviewId) return <CallView />
   if (ended?.interviewId === interviewId) return <CallEnded ended={ended} onRejoin={() => start(interviewId)} />
