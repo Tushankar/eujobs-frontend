@@ -91,6 +91,16 @@ export default {
     else ctx.check(candidateSide.panel?.includes(sarahJob.title) && /Your application/.test(candidateSide.panel), 'desktop: candidate panel with the company and the application')
     ctx.check(!candidateSide.back, 'no Back link above the thread')
     await ctx.screenshot(page, '5-candidate-panel')
+    // A short window opens with the message box in view (2026-12-02).
+    const size = page.viewport()
+    await page.setViewport({ ...size, height: 600 })
+    await page.goto(`${ctx.webUrl}/candidate/messages/${thread}`, { waitUntil: 'networkidle0' })
+    await page.waitForSelector('footer textarea', { visible: true })
+    const box = await page.$eval('footer textarea', (field) => { const r = field.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, height: innerHeight, scrolled: scrollY } })
+    console.log('short window', JSON.stringify(box))
+    ctx.check(box.top >= 0 && box.bottom <= box.height, 'short window: the message box is in view on open')
+    await ctx.screenshot(page, '6-short-window')
+    await page.setViewport(size)
 
     const freeHandle = await ctx.newPage()
     await signInWithForm(freeHandle.page, ctx.webUrl, '/sign-in', free.email, TEST_PASSWORD)

@@ -67,9 +67,9 @@
 .bone {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 8px;
   min-width: 0;
-  min-height: 72px;
+  min-height: 64px;
   padding: 12px 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -102,8 +102,8 @@
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
   background: var(--card);
-  font-size: 12px;
-  line-height: 17px;
+  font-size: 11px;
+  line-height: 16px;
   color: var(--foreground);
   text-align: left;
   overflow-wrap: anywhere;
