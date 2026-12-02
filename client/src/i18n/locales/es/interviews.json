@@ -208,7 +208,36 @@
     "connecting": "Conectando…",
     "cameraUnavailable": "Tu cámara no está disponible. Puede que otra aplicación o ventana del navegador la esté usando. Ciérrala y selecciona Encender cámara.",
     "turnOnSound": "Activar sonido",
-    "cameraStillUnavailable": "Tu cámara sigue sin estar disponible. Cierra cualquier otra aplicación o ventana del navegador que la use (otra llamada, otro navegador) y vuelve a intentarlo."
+    "cameraStillUnavailable": "Tu cámara sigue sin estar disponible. Cierra cualquier otra aplicación o ventana del navegador que la use (otra llamada, otro navegador) y vuelve a intentarlo.",
+    "backHint": "La llamada sigue en una ventana pequeña mientras usas otras páginas.",
+    "leftCall": "{{name}} ha salido de la llamada. Puede volver a unirse desde la tarjeta de la entrevista.",
+    "endsSoon": "Se cierra en {{minutes}} min",
+    "chat": "Mensajes",
+    "chatOpen": "Mostrar mensajes",
+    "chatClose": "Ocultar mensajes",
+    "chatHint": "Son tus mensajes con {{name}}. Se quedan en la conversación después de la llamada.",
+    "openCall": "Abrir la llamada",
+    "close": "Cerrar",
+    "micUnavailable": "Tu micrófono no funciona, así que nadie te oye. Permítelo en la configuración del sitio del navegador (o cierra otras aplicaciones que lo usen) y selecciona Activar micrófono.",
+    "micStillUnavailable": "Tu micrófono sigue sin estar disponible. Revisa la configuración del sitio del navegador y otras aplicaciones que lo usen, y vuelve a seleccionar Activar micrófono.",
+    "ended": {
+      "left": {
+        "title": "Has salido de la entrevista",
+        "text": "Ya ha pasado el plazo para unirse a esta entrevista."
+      },
+      "time": {
+        "title": "La entrevista ha terminado",
+        "text": "El tiempo de esta llamada ha terminado."
+      },
+      "replaced": {
+        "title": "La llamada se ha movido a otra pestaña o dispositivo",
+        "text": "Te has unido a esta entrevista en otro lugar, así que aquí ha terminado."
+      },
+      "rejoinUntil": "Puedes volver a unirte hasta el {{time}}.",
+      "candidateNext": "La empresa te indicará el siguiente paso en Mensajes.",
+      "rejoin": "Volver a unirse",
+      "recordOutcome": "Registrar el resultado"
+    }
   },
   "move": {
     "title": "¿Cancelar también la entrevista?",

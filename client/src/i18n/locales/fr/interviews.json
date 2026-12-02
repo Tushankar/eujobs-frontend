@@ -208,7 +208,36 @@
     "connecting": "Connexion…",
     "cameraUnavailable": "Votre caméra n’est pas disponible. Une autre application ou fenêtre du navigateur l’utilise peut-être. Fermez-la, puis sélectionnez Activer la caméra.",
     "turnOnSound": "Activer le son",
-    "cameraStillUnavailable": "Votre caméra n’est toujours pas disponible. Fermez toute autre application ou fenêtre du navigateur qui l’utilise (un autre appel, un autre navigateur), puis réessayez."
+    "cameraStillUnavailable": "Votre caméra n’est toujours pas disponible. Fermez toute autre application ou fenêtre du navigateur qui l’utilise (un autre appel, un autre navigateur), puis réessayez.",
+    "backHint": "L’appel continue dans une petite fenêtre pendant que vous utilisez d’autres pages.",
+    "leftCall": "{{name}} a quitté l’appel. La personne peut revenir depuis la carte de l’entretien.",
+    "endsSoon": "Fermeture dans {{minutes}} min",
+    "chat": "Messages",
+    "chatOpen": "Afficher les messages",
+    "chatClose": "Masquer les messages",
+    "chatHint": "Ce sont vos messages avec {{name}}. Ils restent dans la conversation après l’appel.",
+    "openCall": "Ouvrir l’appel",
+    "close": "Fermer",
+    "micUnavailable": "Votre micro ne fonctionne pas, personne ne vous entend. Autorisez-le dans les paramètres du site du navigateur (ou fermez les applications qui l’utilisent), puis sélectionnez Activer le micro.",
+    "micStillUnavailable": "Votre micro n’est toujours pas disponible. Vérifiez les paramètres du site du navigateur et les autres applications qui l’utilisent, puis sélectionnez de nouveau Activer le micro.",
+    "ended": {
+      "left": {
+        "title": "Vous avez quitté l’entretien",
+        "text": "Le délai pour rejoindre cet entretien est passé."
+      },
+      "time": {
+        "title": "L’entretien est terminé",
+        "text": "Le temps de cet appel est écoulé."
+      },
+      "replaced": {
+        "title": "L’appel est passé dans un autre onglet ou appareil",
+        "text": "Vous avez rejoint cet entretien ailleurs, il s’est donc terminé ici."
+      },
+      "rejoinUntil": "Vous pouvez revenir jusqu’au {{time}}.",
+      "candidateNext": "L’entreprise vous indiquera la prochaine étape dans Messages.",
+      "rejoin": "Revenir",
+      "recordOutcome": "Enregistrer le résultat"
+    }
   },
   "move": {
     "title": "Annuler aussi l’entretien ?",

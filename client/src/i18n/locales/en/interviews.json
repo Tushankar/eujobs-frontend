@@ -207,7 +207,36 @@
     "connecting": "Connecting…",
     "cameraUnavailable": "Your camera isn’t available. Another app or browser window may be using it. Close it, then select Turn on camera.",
     "turnOnSound": "Turn on sound",
-    "cameraStillUnavailable": "Your camera still isn’t available. Close every other app or browser window that uses it (another call, another browser), then try again."
+    "cameraStillUnavailable": "Your camera still isn’t available. Close every other app or browser window that uses it (another call, another browser), then try again.",
+    "backHint": "The call goes on in a small window while you use other pages.",
+    "leftCall": "{{name}} left the call. They can rejoin from the interview card.",
+    "endsSoon": "Closes in {{minutes}} min",
+    "chat": "Messages",
+    "chatOpen": "Show messages",
+    "chatClose": "Hide messages",
+    "chatHint": "These are your messages with {{name}}. They stay in the conversation after the call.",
+    "openCall": "Open the call",
+    "close": "Close",
+    "micUnavailable": "Your microphone isn’t working, so nobody can hear you. Allow it in the browser’s site settings (or close other apps using it), then select Unmute.",
+    "micStillUnavailable": "Your microphone still isn’t available. Check the browser’s site settings and other apps using it, then select Unmute again.",
+    "ended": {
+      "left": {
+        "title": "You left the interview",
+        "text": "The time to join this interview has passed."
+      },
+      "time": {
+        "title": "The interview has ended",
+        "text": "The time for this call is over."
+      },
+      "replaced": {
+        "title": "The call moved to another tab or device",
+        "text": "You joined this interview somewhere else, so it ended here."
+      },
+      "rejoinUntil": "You can rejoin until {{time}}.",
+      "candidateNext": "The company will tell you the next step in Messages.",
+      "rejoin": "Rejoin",
+      "recordOutcome": "Record the outcome"
+    }
   },
   "move": {
     "title": "Cancel the interview too?",
