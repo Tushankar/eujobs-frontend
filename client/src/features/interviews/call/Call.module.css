@@ -800,6 +800,87 @@
   color: var(--foreground);
 }
 
+/* ---------- "Ready to join?" ---------- */
+
+.lobby {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 48px;
+  min-height: 0;
+  padding: 24px;
+  overflow-y: auto;
+}
+
+.lobbyPreview {
+  flex: 0 1 640px;
+  min-width: 0;
+}
+
+.lobbyTile {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  background: #3c4043;
+  overflow: hidden;
+}
+
+.lobbyButtons {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 16px;
+  display: flex;
+  gap: 12px;
+  transform: translateX(-50%);
+}
+
+.lobbyText {
+  display: flex;
+  flex: 0 1 320px;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.lobbyTitle {
+  margin: 0;
+  font-family: var(--font-heading, inherit);
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 36px;
+  color: #e8eaed;
+}
+
+.lobbyJob {
+  margin: 0;
+  font-size: 14px;
+  line-height: 21px;
+  color: #bdc1c6;
+}
+
+.lobbyNote {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: #fdd663;
+}
+
+.joinNow {
+  min-width: 180px;
+  min-height: 48px;
+  font-size: 15px;
+}
+
+.lobbyHint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 17px;
+  color: #9aa0a6;
+}
+
 /* ---------- phones ---------- */
 
 @media (max-width: 767px) {
@@ -853,6 +934,37 @@
 
   .mini {
     width: 220px;
+  }
+
+  .lobby {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 20px;
+    padding: 12px;
+  }
+
+  .lobbyPreview,
+  .lobbyText {
+    flex: none;
+    width: 100%;
+  }
+
+  .lobbyTile {
+    aspect-ratio: 3 / 4;
+    max-height: 56vh;
+    margin: 0 auto;
+  }
+
+  .lobbyTitle {
+    font-size: 24px;
+    line-height: 32px;
+  }
+}
+
+/* Short wide screens (a laptop with the browser's bars): the preview and text sit side by side, smaller. */
+@media (min-width: 768px) and (max-height: 640px) {
+  .lobbyPreview {
+    flex-basis: 480px;
   }
 }
 

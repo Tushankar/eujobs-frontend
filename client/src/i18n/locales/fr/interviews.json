@@ -237,6 +237,15 @@
       "candidateNext": "L’entreprise vous indiquera la prochaine étape dans Messages.",
       "rejoin": "Revenir",
       "recordOutcome": "Enregistrer le résultat"
+    },
+    "lobby": {
+      "title": "Prêt à rejoindre ?",
+      "join": "Rejoindre",
+      "hint": "Votre choix de micro et de caméra est mémorisé sur cet appareil.",
+      "cameraOff": "Votre caméra est coupée",
+      "cameraFailed": "Votre caméra n’est pas disponible. Une autre application ou fenêtre du navigateur l’utilise peut-être.",
+      "opensAt": "Vous pouvez rejoindre à partir du {{time}}.",
+      "unavailable": "Cet entretien n’a pas d’appel vidéo à rejoindre pour le moment."
     }
   },
   "move": {

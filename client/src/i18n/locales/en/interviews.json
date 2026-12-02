@@ -236,6 +236,15 @@
       "candidateNext": "The company will tell you the next step in Messages.",
       "rejoin": "Rejoin",
       "recordOutcome": "Record the outcome"
+    },
+    "lobby": {
+      "title": "Ready to join?",
+      "join": "Join now",
+      "hint": "Your mic and camera choice is remembered on this device.",
+      "cameraOff": "Your camera is off",
+      "cameraFailed": "Your camera isn’t available. Another app or browser window may be using it.",
+      "opensAt": "You can join from {{time}}.",
+      "unavailable": "This interview has no video call to join right now."
     }
   },
   "move": {

@@ -237,6 +237,15 @@
       "candidateNext": "La empresa te indicará el siguiente paso en Mensajes.",
       "rejoin": "Volver a unirse",
       "recordOutcome": "Registrar el resultado"
+    },
+    "lobby": {
+      "title": "¿Listo para unirte?",
+      "join": "Unirse ahora",
+      "hint": "Tu elección de micrófono y cámara se recuerda en este dispositivo.",
+      "cameraOff": "Tu cámara está apagada",
+      "cameraFailed": "Tu cámara no está disponible. Puede que otra aplicación o ventana del navegador la esté usando.",
+      "opensAt": "Puedes unirte a partir del {{time}}.",
+      "unavailable": "Esta entrevista no tiene una videollamada a la que unirse ahora."
     }
   },
   "move": {
