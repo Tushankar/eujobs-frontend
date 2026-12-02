@@ -106,6 +106,11 @@ export default function NotificationToasts() {
       .catch(() => {})
   }, [unread, latest, inCall])
 
+  // Once the person is in that call, its "waiting" / "starting now" pop-ups go (one covered the call's AI-notes Agree).
+  useEffect(() => {
+    if (inCall) setToasts((current) => current.filter((item) => !(JOIN_TYPES.has(item.type) && item.path.endsWith(`/interviews/${inCall}`))))
+  }, [inCall])
+
   if (!toasts.length) return null
   return (
     <div className={styles.stack} aria-live="polite">
