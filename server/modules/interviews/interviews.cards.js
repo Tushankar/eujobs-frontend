@@ -50,10 +50,11 @@ export function interviewDto(user, interview, { jobTitle, phone, otherTimeZone }
     otherTimeZone: otherTimeZone ?? null,
     consent: { mine: interview.consent?.[side] ?? null, other: interview.consent?.[other(side)] ?? null },
     recording: { status: interview.recording?.status ?? 'off' },
+    // 2026-12-02 (owner): both sides read the AI notes.
+    hasNotes: Boolean(interview.notes?.generatedAt) && !interview.purgedAt,
     ...(recruiter && {
       phone: interview.mode === 'phone' && interview.status === 'confirmed' ? (phone ?? null) : null,
       outcome: interview.outcome?.result ? { result: interview.outcome.result, note: interview.outcome.note ?? '', at: interview.outcome.at } : null,
-      hasNotes: Boolean(interview.notes?.generatedAt) && !interview.purgedAt,
     }),
   }
 }

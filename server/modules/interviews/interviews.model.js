@@ -50,6 +50,9 @@ const interviewSchema = new Schema(
       fileId: { type: ObjectId, ref: 'File' },
       bytes: { type: Number, default: 0 },
       nextSeq: { type: Number, default: 0 },
+      // 2026-12-02 (owner): a recording starts again on each rejoin in the window; parts are added to one transcript.
+      parts: { type: Number, default: 0 },
+      partTranscript: String,
     },
     notes: {
       language: String,

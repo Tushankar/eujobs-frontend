@@ -69,7 +69,8 @@ interviewsRouter.post('/:id/outcome', idParams, recruiter, validate({ body: sche
   res.json(await interviews.recordOutcome(req.user, req.company, req.params.id, req.body))
 })
 
-interviewsRouter.get('/:id/notes', idParams, recruiter, async (req, res) => {
+// 2026-12-02 (owner): the candidate reads the AI notes too.
+interviewsRouter.get('/:id/notes', idParams, async (req, res) => {
   res.json(await call.getNotes(req.user, req.params.id))
 })
 

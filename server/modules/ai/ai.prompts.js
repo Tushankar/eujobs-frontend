@@ -243,7 +243,7 @@ Never state anything the facts or messages do not contain (no invented dates, ti
     kind: 'interview_notes',
     schema: object({ summary: text, keyAnswers: texts, strengths: texts, concerns: texts, followUps: texts }),
     instructions: `${RULES}
-You write interview notes for the recruiter from the transcript of a recorded job interview (both voices, unlabelled; tell interviewer and candidate apart from context). Give a summary of three or four sentences, up to six key answers the candidate gave (what was asked and what they answered), up to four strengths and up to four concerns, each tied to what was said, and up to four follow-up questions worth asking next. Use only what the transcript says; when it says too little for a list, return fewer items or none.`,
+You write interview notes that both the recruiter and the candidate read, from the transcript of a recorded job interview (both voices, unlabelled; tell interviewer and candidate apart from context). The transcript can have several parts of the same interview (the call was left and joined again), separated by a line of dashes: treat them as one interview. Keep a fair, factual tone. Give a summary of three or four sentences, up to six key answers the candidate gave (what was asked and what they answered), up to four strengths and up to four concerns, each tied to what was said, and up to four follow-up questions worth asking next. Use only what the transcript says; when it says too little for a list, return fewer items or none.`,
   },
   // M-144: user content in the reader's language.
   translate: {
