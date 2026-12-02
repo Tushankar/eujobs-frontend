@@ -236,13 +236,13 @@ export const CMS_FIELD_KEYS = new Set(Object.keys(DEFAULTS.en))
 export const EU_CAREERS_URL = 'https://eu-careers.europa.eu/en'
 
 /** 2026-12-02: the social networks shown in the hero and footer, in display order, with placeholder links until an admin sets
- *  the real pages (LinkedIn starts empty, so hidden). */
+ *  the real pages. */
 export const SOCIAL_DEFAULTS = {
   facebook: 'https://www.facebook.com/',
   youtube: 'https://www.youtube.com/',
   instagram: 'https://www.instagram.com/',
   x: 'https://x.com/',
-  linkedin: '',
+  linkedin: 'https://www.linkedin.com/',
 }
 
 export const defaultMasterFields = () => ({ ...DEFAULTS.en })

@@ -1686,7 +1686,7 @@
   color: var(--primary);
 }
 
-/* 2026-12-02: the brand logos of the hero and footer; neutral round buttons, each network's own colour on hover. */
+/* 2026-12-02: the brand logos of the hero and footer, in their own colours on round buttons (owner: "proper color logos"). */
 .socials {
   display: flex;
   flex-wrap: wrap;
@@ -1705,19 +1705,26 @@
   border: 1px solid light-dark(#e1e4e9, var(--border));
   border-radius: 50%;
   background: var(--card);
-  color: light-dark(#5f646b, var(--muted-foreground));
-  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+  color: var(--network);
+  transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .socialLink[data-network='facebook'] { --network: #0866ff; }
 .socialLink[data-network='youtube'] { --network: #ff0000; }
 .socialLink[data-network='instagram'] { --network: #e4405f; }
+.socialLink[data-network='x'] { --network: light-dark(#000, #fff); }
 .socialLink[data-network='linkedin'] { --network: #0a66c2; }
 
 .socialLink:hover {
+  transform: translateY(-1px);
   border-color: var(--network);
   background: light-dark(color-mix(in srgb, var(--network) 6%, #fff), color-mix(in srgb, var(--network) 14%, var(--card)));
-  color: var(--network);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .socialLink:hover {
+    transform: none;
+  }
 }
 
 .socialLink:focus-visible {

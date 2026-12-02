@@ -8,7 +8,7 @@ import { seedCatalog } from '../seed/catalog.js'
 import { api, auth, createUser, useTestDb } from './helpers/index.js'
 
 /*
- * 2026-12-02: the hero's and footer's social links. Placeholder links (LinkedIn empty) until an admin with content.manage
+ * 2026-12-02: the hero's and footer's social links. Placeholder links until an admin with content.manage
  * saves real https links in Website › Homepage; an empty link hides that icon.
  */
 useTestDb([User, Faq, HomepageContent, HomepageTranslation, AuditEvent])
@@ -20,7 +20,7 @@ const placeholders = {
   youtube: 'https://www.youtube.com/',
   instagram: 'https://www.instagram.com/',
   x: 'https://x.com/',
-  linkedin: '',
+  linkedin: 'https://www.linkedin.com/',
 }
 
 describe('social links', () => {

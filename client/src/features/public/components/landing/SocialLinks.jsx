@@ -1,10 +1,11 @@
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cx } from '@/utils/cx.js'
 import styles from './Landing.module.css'
 
 /*
- * 2026-12-02: the official brand marks (Simple Icons, 24 × 24), in the order the hero and footer show them.
- * Neutral at rest, each network's own colour on hover; the links come from Admin › Website › Homepage.
+ * 2026-12-02: the official brand marks (Simple Icons, 24 × 24) in their own colours (owner: "proper color logos"), in the
+ * order the hero and footer show them; Instagram keeps its gradient. The links come from Admin › Website › Homepage.
  */
 const MARKS = {
   facebook:
@@ -24,6 +25,8 @@ export const socialKeys = (links) => Object.keys(MARKS).filter((key) => links?.[
 /** Round logo buttons, one per network with a link; renders nothing while none has one. */
 export default function SocialLinks({ links, className }) {
   const { t } = useTranslation()
+  // The hero and footer both draw Instagram's gradient, so each list names its own.
+  const gradient = `ig${useId().replace(/\W/g, '')}`
   const keys = socialKeys(links)
   if (!keys.length) return null
   return (
@@ -31,8 +34,19 @@ export default function SocialLinks({ links, className }) {
       {keys.map((key) => (
         <li key={key}>
           <a href={links[key]} target="_blank" rel="noopener noreferrer" className={styles.socialLink} data-network={key} aria-label={t(`landing:footer.${key}`)} title={t(`landing:footer.${key}`)}>
-            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
-              <path d={MARKS[key]} fill="currentColor" />
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+              {key === 'instagram' && (
+                <defs>
+                  <radialGradient id={gradient} cx="0.3" cy="1.07" r="1.3">
+                    <stop offset="0" stopColor="#fdf497" />
+                    <stop offset="0.1" stopColor="#fdf497" />
+                    <stop offset="0.5" stopColor="#fd5949" />
+                    <stop offset="0.68" stopColor="#d6249f" />
+                    <stop offset="1" stopColor="#285aeb" />
+                  </radialGradient>
+                </defs>
+              )}
+              <path d={MARKS[key]} fill={key === 'instagram' ? `url(#${gradient})` : 'currentColor'} />
             </svg>
           </a>
         </li>
