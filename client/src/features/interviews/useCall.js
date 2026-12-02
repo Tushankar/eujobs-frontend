@@ -44,6 +44,50 @@ function blankVideoTrack() {
   return track
 }
 
+/*
+ * Same for the microphone: without one, a silent audio track keeps the call's audio channel. The recruiter's offer
+ * builds the channels from its own tracks, so a recruiter without a microphone would otherwise hear nobody either.
+ */
+function silentAudioTrack() {
+  const context = new AudioContext()
+  const track = context.createMediaStreamDestination().stream.getAudioTracks()[0]
+  track.silent = true
+  track.addEventListener('ended', () => context.close())
+  return track
+}
+
+/**
+ * Whether sound is coming through `stream` right now (the tile's speaking ring, like Meet). For the other person it
+ * is measured on what actually arrives, so a ring that never lights means their voice is not reaching this browser.
+ */
+export function useSpeaking(stream) {
+  const [speaking, setSpeaking] = useState(false)
+  useEffect(() => {
+    const [track] = stream?.getAudioTracks() ?? []
+    if (!track || track.silent) return undefined
+    const context = new AudioContext()
+    context.resume().catch(() => {})
+    const analyser = context.createAnalyser()
+    analyser.fftSize = 512
+    context.createMediaStreamSource(new MediaStream([track])).connect(analyser)
+    const samples = new Uint8Array(analyser.fftSize)
+    let last = false
+    const id = window.setInterval(() => {
+      analyser.getByteTimeDomainData(samples)
+      let peak = 0
+      for (const sample of samples) peak = Math.max(peak, Math.abs(sample - 128))
+      const now = track.enabled && track.readyState === 'live' && peak > 6
+      if (now !== last) setSpeaking((last = now))
+    }, 150)
+    return () => {
+      window.clearInterval(id)
+      setSpeaking(false)
+      context.close().catch(() => {})
+    }
+  }, [stream])
+  return speaking
+}
+
 export function useCall({ session, onState }) {
   const [local, setLocal] = useState(null)
   const [remote, setRemote] = useState(null)
@@ -140,7 +184,10 @@ export function useCall({ session, onState }) {
           setCameraError(1)
         }
         const microphone = media.getAudioTracks().length > 0
-        if (!microphone) setMediaError(true)
+        if (!microphone) {
+          media.addTrack(silentAudioTrack())
+          setMediaError(true)
+        }
         mediaRef.current = { audio: microphone, video: camera }
         setMedia(mediaRef.current)
         stream.current = media
@@ -260,7 +307,7 @@ export function useCall({ session, onState }) {
       if (!stream.current) return
       const [track] = kind === 'audio' ? stream.current.getAudioTracks() : stream.current.getVideoTracks()
       if (kind === 'video' && (!track || track.blank)) return startCamera()
-      if (!track) return
+      if (!track || track.silent) return
       track.enabled = !track.enabled
       shareMedia({ ...mediaRef.current, [kind]: track.enabled })
     },
