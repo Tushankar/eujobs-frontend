@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux'
 import { matchPath, useLocation } from 'react-router-dom'
 import { messagesApi } from '@/features/messages/api.js'
 import { usePreferences } from '@/lib/preferences.js'
-import { useJoinInterviewMutation, useStartRecordingMutation } from '../api.js'
+import { useJoinInterviewMutation, useStartRecordingMutation, useStopRecordingMutation } from '../api.js'
 import { useCall } from './useCall.js'
 import MiniCall from './MiniCall.jsx'
 
@@ -33,6 +33,7 @@ export function CallProvider({ children }) {
   const { me } = usePreferences()
   const [join] = useJoinInterviewMutation()
   const [startRecording] = useStartRecordingMutation()
+  const [stopRecording] = useStopRecordingMutation()
   const [session, setSession] = useState(null)
   const [joining, setJoining] = useState(null)
   const [joinError, setJoinError] = useState(null)
@@ -45,6 +46,8 @@ export function CallProvider({ children }) {
   const target = useRef(null)
   const sessionRef = useRef(null)
   sessionRef.current = session
+  const recordingRef = useRef(recording)
+  recordingRef.current = recording
 
   const conversationId = session?.interview.conversationId
   const thread = messagesApi.useGetThreadQuery(conversationId, { skip: !conversationId, pollingInterval: 5000 })
@@ -52,13 +55,15 @@ export function CallProvider({ children }) {
   /** Ends the call here. `quiet`: no "call ended" screen (Leave from the small window, signing out). */
   const leave = useCallback((reason = 'left', { quiet = false } = {}) => {
     const current = sessionRef.current
+    // The recording runs in the recruiter's browser: their leaving stops it, so the AI notes follow the call at once.
+    if (current?.side === 'recruiter' && recordingRef.current === 'recording') stopRecording(current.interview.id).catch(() => {})
     target.current = null
     setSession(null)
     setJoining(null)
     setChatOpen(false)
     setRecording('off')
     if (current && !quiet) setEnded({ interviewId: current.interview.id, reason, interview: current.interview, side: current.side })
-  }, [])
+  }, [stopRecording])
 
   const call = useCall({
     session,

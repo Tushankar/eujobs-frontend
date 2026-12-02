@@ -340,7 +340,10 @@ taskHandlers['interview.close'] = async (payload, task, now) => {
 taskHandlers['interview.finished'] = async (payload, task, now) => {
   // Someone is back in the call: not finished yet (their next leave schedules it again).
   if (rooms.get(payload.interviewId)) return
-  await tellFinished(await Interview.findById(payload.interviewId), now)
+  const interview = await Interview.findById(payload.interviewId)
+  // Both left with the recording still on (a closed tab): it stops now, so the AI notes follow the call.
+  if (interview?.recording.status === 'recording') await stop(interview, 'system', now)
+  await tellFinished(interview, now)
 }
 
 /** P11d-Q5: transcribe, summarise in the recruiter's language, delete the audio, tell the recruiter. */
