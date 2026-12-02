@@ -46,6 +46,7 @@ import { sectorIcon, useSectors } from '@/lib/sectors.js'
 import { useSubscribeNewsletterMutation } from '../../api.js'
 import { ArrowPill, AvatarStack } from './LandingHero.jsx'
 import InlineSvg from './InlineSvg.jsx'
+import SocialLinks from './SocialLinks.jsx'
 import { useCountUp } from './useLandingMotion.js'
 import styles from './Landing.module.css'
 
@@ -462,7 +463,6 @@ const FOOTER_GROUPS = [
   { title: 'account', links: [['/sign-in', 'signIn'], ['/sign-up', 'signUp'], ['/recruiter/sign-in', 'recruiters'], ['/agencies/login', 'agencySignIn']] },
   { title: 'legal', links: [['/legal/privacy', 'privacy'], ['/legal/terms', 'terms'], ['/legal/imprint', 'imprint']] },
 ]
-const SOCIALS = ['facebook', 'linkedin', 'instagram']
 const toTop = () => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
 
 /** Figma 396:14866: the newsletter double opt-in (2026-11-13); the answer never says whether the address was listed. */
@@ -527,12 +527,11 @@ function Newsletter() {
 /**
  * Figma 396:14865, filled out (owner 2026-11-11: no bare lists or empty space): the newsletter, then a brand column
  * with the live open-job count, the contact details and a sign-up pill, three labelled link groups, copyright, social
- * links and back-to-top. Contact details and social links come from the server config and stay out while empty.
+ * logos and back-to-top. Contact details come from the server config, social links from the Homepage CMS; each stays out while empty.
  */
 export function Footer({ total, contact }) {
   const { t } = useTranslation()
   const [year] = useState(() => new Date().getFullYear())
-  const socials = SOCIALS.filter((key) => contact?.social[key])
   return (
     <footer id="contact" className={`${styles.card} ${styles.footer} ${styles.anchor}`}>
       <Newsletter />
@@ -585,17 +584,7 @@ export function Footer({ total, contact }) {
       </div>
       <div className={styles.footerBottom}>
         <span>{t('landing:footer.copyright', { year, brand: BRAND.name })}</span>
-        {socials.length > 0 && (
-          <ul className={styles.socials} aria-label={t('landing:footer.social')}>
-            {socials.map((key) => (
-              <li key={key}>
-                <a href={contact.social[key]} target="_blank" rel="noopener noreferrer">
-                  {t(`landing:footer.${key}`)}
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
+        <SocialLinks links={contact?.social} />
         <button type="button" className={styles.backToTop} onClick={toTop}>
           {t('landing:footer.backToTop')} ↑
         </button>

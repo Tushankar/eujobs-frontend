@@ -42,6 +42,11 @@ export const websiteApi = api.injectEndpoints({
       query: (body) => ({ url: '/admin/content/homepage/eu-banner', method: 'PATCH', body }),
       invalidatesTags: ['AdminHomepage', 'Landing'],
     }),
+    // 2026-12-02: the hero's and footer's social links.
+    updateAdminSocialLinks: build.mutation({
+      query: (body) => ({ url: '/admin/content/homepage/social-links', method: 'PATCH', body }),
+      invalidatesTags: ['AdminHomepage', 'Landing'],
+    }),
     getSubscribers: build.query({
       query: ({ status, page }) => ({ url: '/admin/content/subscribers', params: { status, page } }),
       providesTags: ['Subscribers'],
@@ -96,6 +101,7 @@ export const {
   useUpdateAdminHomepageTranslationMutation,
   useTranslateAdminHomepageMutation,
   useUpdateAdminEuBannerMutation,
+  useUpdateAdminSocialLinksMutation,
   useGetSubscribersQuery,
   useGetNewsletterIssuesQuery,
   useGetNewsletterIssueQuery,

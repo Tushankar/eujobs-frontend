@@ -9,7 +9,7 @@ import styles from './LandingPreview.module.css'
  * Uses a real same-origin iframe (`/?cmsPreview=1`) so Desktop (1200px) and Mobile (390px) viewports
  * trigger genuine CSS media queries and responsive navigation at full height.
  */
-export default function LandingPreview({ language, draftValues, euBanner, selectedSection, scrollTick, onSelectSection, viewport = 'desktop' }) {
+export default function LandingPreview({ language, draftValues, euBanner, socialLinks, selectedSection, scrollTick, onSelectSection, viewport = 'desktop' }) {
   const { t } = useTranslation()
   const { theme } = useTheme()
   const frameRef = useRef(null)
@@ -30,11 +30,12 @@ export default function LandingPreview({ language, draftValues, euBanner, select
         theme,
         draftValues,
         euBanner,
+        socialLinks,
         selectedSection,
       },
       window.location.origin,
     )
-  }, [language, theme, draftValues, euBanner, selectedSection])
+  }, [language, theme, draftValues, euBanner, socialLinks, selectedSection])
 
   useEffect(() => {
     if (iframeReady) syncIframe()

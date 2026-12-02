@@ -27,6 +27,7 @@ import {
   useUpdateAdminHomepageTranslationMutation,
 } from '../api.js'
 import EuBannerSettings from './EuBannerSettings.jsx'
+import SocialLinksSettings from './SocialLinksSettings.jsx'
 import LandingPreview from './LandingPreview.jsx'
 import styles from './HomepageTab.module.css'
 
@@ -374,6 +375,7 @@ export default function HomepageTab({ manage, onNotice }) {
             language={language}
             draftValues={draftValues}
             euBanner={data?.euBanner}
+            socialLinks={data?.socialLinks}
             selectedSection={activeSection?.id ?? 'hero'}
             scrollTick={scrollTick}
             onSelectSection={setSelectedSection}
@@ -527,6 +529,9 @@ export default function HomepageTab({ manage, onNotice }) {
                     manage={manage}
                     onNotice={onNotice}
                   />
+                )}
+                {(activeSection.id === 'hero' || activeSection.id === 'footer') && data?.socialLinks && (
+                  <SocialLinksSettings key={JSON.stringify(data.socialLinks)} links={data.socialLinks} manage={manage} onNotice={onNotice} />
                 )}
               </div>
             </div>

@@ -1682,23 +1682,63 @@
   color: light-dark(#161719, var(--foreground));
 }
 
-.footerContact a:hover,
-.socials a:hover {
+.footerContact a:hover {
   color: var(--primary);
 }
 
+/* 2026-12-02: the brand logos of the hero and footer; neutral round buttons, each network's own colour on hover. */
 .socials {
   display: flex;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
-.socials a {
+.socialLink {
+  --network: var(--foreground);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid light-dark(#e1e4e9, var(--border));
+  border-radius: 50%;
+  background: var(--card);
   color: light-dark(#5f646b, var(--muted-foreground));
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.socialLink[data-network='facebook'] { --network: #0866ff; }
+.socialLink[data-network='youtube'] { --network: #ff0000; }
+.socialLink[data-network='instagram'] { --network: #e4405f; }
+.socialLink[data-network='linkedin'] { --network: #0a66c2; }
+
+.socialLink:hover {
+  border-color: var(--network);
+  background: light-dark(color-mix(in srgb, var(--network) 6%, #fff), color-mix(in srgb, var(--network) 14%, var(--card)));
+  color: var(--network);
+}
+
+.socialLink:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.heroFollow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid light-dark(#e9ebef, var(--border));
+  max-width: 560px;
+}
+
+.heroFollowLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: light-dark(#545960, var(--muted-foreground));
 }
 
 /* ---------- Narrower screens ---------- */
@@ -1904,6 +1944,11 @@
   .heroActions {
     gap: 14px;
     margin-top: 24px;
+  }
+
+  .heroFollow {
+    margin-top: 24px;
+    padding-top: 16px;
   }
 
   .sectionTitle {
@@ -2311,8 +2356,7 @@
 /* Touch screens (perf 2026-11-24): footer and social links get a 26px tap height; the negative margin keeps the
    layout exactly as it was. */
 @media (pointer: coarse) {
-  .footerColumn a,
-  .socials a {
+  .footerColumn a {
     display: inline-block;
     margin-block: -4px;
     padding-block: 4px;

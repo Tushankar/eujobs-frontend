@@ -97,10 +97,11 @@ export default function LandingPage() {
   useHiddenScrollbar()
   const root = useRef(null)
   const ready = Boolean(data) || isError
-  const euBannerRef = useRef(data?.euBanner)
+  // Admin preview: the saved settings this page shows (EU banner, social links), to refetch when the admin saves new ones.
+  const settingsRef = useRef(null)
   useEffect(() => {
-    euBannerRef.current = data?.euBanner
-  }, [data?.euBanner])
+    settingsRef.current = data ? JSON.stringify({ euBanner: data.euBanner, socialLinks: data.contact?.social }) : null
+  }, [data])
   useLandingMotion(root, !cmsPreview && ready)
 
   useEffect(() => {
@@ -120,11 +121,9 @@ export default function LandingPage() {
       if (event.data.theme) applyTheme(event.data.theme)
       if (event.data.language) setPreviewLang(event.data.language)
       if (event.data.draftValues) setPreviewDraft(event.data.draftValues)
-      if (event.data.euBanner && euBannerRef.current) {
-        const next = event.data.euBanner
-        if (next.enabled !== euBannerRef.current.enabled || next.url !== euBannerRef.current.url) {
-          refetch()
-        }
+      if (event.data.euBanner && event.data.socialLinks && settingsRef.current) {
+        const next = JSON.stringify({ euBanner: event.data.euBanner, socialLinks: event.data.socialLinks })
+        if (next !== settingsRef.current) refetch()
       }
     }
     window.addEventListener('message', onMessage)
@@ -187,7 +186,7 @@ export default function LandingPage() {
       {!cmsPreview && <StickyNav />}
       <main className={styles.column}>
         <PreviewBlock enabled={cmsPreview} id="hero" label={labelOf('hero')} selected={selectedSection === 'nav' ? 'hero' : selectedSection} onSelect={selectPreviewSection}>
-          <LandingHero siteCopy={data?.siteCopy} />
+          <LandingHero siteCopy={data?.siteCopy} social={data?.contact?.social} />
         </PreviewBlock>
         <PreviewBlock enabled={cmsPreview} id="trusted" label={labelOf('trusted')} selected={selectedSection} onSelect={selectPreviewSection}>
           <TrustedStrip />

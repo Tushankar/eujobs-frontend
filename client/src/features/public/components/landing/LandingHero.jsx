@@ -26,6 +26,7 @@ import InlineSvg from './InlineSvg.jsx'
 import JobSearchForm from './JobSearchForm.jsx'
 import styles from './Landing.module.css'
 import { NavMore, usePriorityNav } from './PriorityNav.jsx'
+import SocialLinks, { socialKeys } from './SocialLinks.jsx'
 import { NAV, navItemOf } from './siteNav.js'
 import { useSite } from '@/app/site.js'
 
@@ -162,7 +163,7 @@ function HeroArt() {
 }
 
 /** Header, search and photo cards (Figma 396:549). The search opens the public job list (/jobs, owner 2026-11-16). */
-export default function LandingHero({ siteCopy }) {
+export default function LandingHero({ siteCopy, social }) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   // 2026-11-24: a sector site has its own first line and intro (admin › Website › Sites).
@@ -204,6 +205,14 @@ export default function LandingHero({ siteCopy }) {
             <ArrowPill to="/sign-up">{t('landing:hero.start')}</ArrowPill>
             <AvatarStack to="/sign-up" label={t('landing:hero.join')} />
           </div>
+
+          {/* 2026-12-02: the brand logos, links set in Admin › Website › Homepage. */}
+          {socialKeys(social).length > 0 && (
+            <div className={styles.heroFollow} data-hero-fade>
+              <span className={styles.heroFollowLabel}>{t('landing:hero.follow')}</span>
+              <SocialLinks links={social} />
+            </div>
+          )}
         </div>
         <HeroArt />
       </div>
