@@ -1,0 +1,864 @@
+/*
+ * The interview call (2026-12-02, owner: "like Meet"). Always dark ([data-call-theme] takes the dark tokens), full
+ * screen and never scrolling: live video under the blurred sticky header made scrolling lag, worst on phones.
+ */
+
+/* ---------- full screen ---------- */
+
+.screen {
+  position: fixed;
+  z-index: 90;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #202124;
+  color: #e8eaed;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px 0;
+  padding-top: max(12px, env(safe-area-inset-top));
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 999px;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: #e8eaed;
+  cursor: pointer;
+}
+
+.back:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+
+.topRight {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.chip,
+.recording {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+}
+
+.chip {
+  background: #3c4043;
+  color: #fdd663;
+}
+
+/* P11d-Q5: always visible while audio is recorded. */
+.recording {
+  background: rgb(234 67 53 / 0.16);
+  color: #f28b82;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f28b82;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.notices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 16px;
+}
+
+.notices:not(:empty) {
+  padding-top: 12px;
+}
+
+.consent,
+.fallback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 12px;
+  background: #2d2f31;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.consent > svg {
+  flex: none;
+  margin-top: 2px;
+  color: #bdc1c6;
+}
+
+.fallback {
+  flex-direction: column;
+  gap: 4px;
+  border-color: #f28b82;
+}
+
+.consentText {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.consentText p,
+.fallback p {
+  margin: 0;
+}
+
+.consentTitle {
+  margin: 0;
+  font-weight: 700;
+}
+
+.consentActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.notice {
+  margin: 0;
+  font-size: 13px;
+  line-height: 19px;
+  color: #bdc1c6;
+}
+
+.body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  gap: 12px;
+  min-height: 0;
+  padding: 12px 16px 0;
+}
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  border-radius: 12px;
+  background: #3c4043;
+  overflow: hidden;
+}
+
+/* ---------- tiles ---------- */
+
+.tile {
+  position: relative;
+  overflow: hidden;
+  background: #3c4043;
+}
+
+.remote {
+  position: absolute;
+  inset: 0;
+}
+
+.local {
+  position: absolute;
+  z-index: 1;
+  right: 12px;
+  bottom: 12px;
+  width: min(240px, 30%);
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  background: #5f6368;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.4);
+}
+
+.video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #000;
+}
+
+/* The other person whole (no cropped heads); your own view fills its small tile. */
+.remote .video {
+  object-fit: contain;
+}
+
+/* Your own view is mirrored, as in a mirror (what the other side sees is not). */
+.mirror {
+  transform: scaleX(-1);
+}
+
+/* Camera off: the picture shows instead of the video. */
+.hidden {
+  visibility: hidden;
+}
+
+.placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 16px;
+  text-align: center;
+}
+
+.status {
+  margin: 0;
+  max-width: 34ch;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: #e8eaed;
+}
+
+.tileLabel {
+  position: absolute;
+  z-index: 2;
+  left: 10px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: calc(100% - 20px);
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.55);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tileLabel svg {
+  flex: none;
+  color: #f28b82;
+}
+
+/* Sound is coming through this side (Meet's speaking ring): a flat blue ring, no glow. */
+.speaking::after {
+  content: '';
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  border: 3px solid #8ab4f8;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* Sound blocked by the browser: one click starts the other person's voice. */
+.unblock {
+  position: absolute;
+  z-index: 4;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #202124;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.4);
+  cursor: pointer;
+}
+
+.unblock:hover {
+  background: #e8eaed;
+}
+
+/* ---------- controls ---------- */
+
+.cameraNotice {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  margin: 10px 16px 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 19px;
+  text-align: center;
+  color: #e8eaed;
+  animation: flash 0.6s ease-out;
+}
+
+.cameraNotice svg {
+  flex: none;
+  margin-top: 2px;
+  color: #f28b82;
+}
+
+@keyframes flash {
+  from {
+    opacity: 0.2;
+    transform: translateY(4px);
+  }
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px 16px;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.elapsed {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.metaTitle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.metaWhen {
+  flex: none;
+  font-size: 13px;
+  color: #9aa0a6;
+}
+
+.buttons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.round,
+.leave,
+.iconButton,
+.miniExpand,
+.sendButton {
+  display: grid;
+  place-items: center;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.round {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #3c4043;
+  color: #e8eaed;
+}
+
+.round:hover {
+  background: #4a4e51;
+}
+
+.off {
+  background: #ea4335;
+  color: #fff;
+}
+
+.off:hover {
+  background: #d93025;
+}
+
+.selected,
+.selected:hover {
+  background: #8ab4f8;
+  color: #202124;
+}
+
+.round:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #8ab4f8;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  color: #202124;
+}
+
+.leave {
+  width: 64px;
+  height: 48px;
+  border-radius: 999px;
+  background: #ea4335;
+  color: #fff;
+}
+
+.leave:hover {
+  background: #d93025;
+}
+
+.round:focus-visible,
+.leave:focus-visible,
+.back:focus-visible,
+.iconButton:focus-visible,
+.miniExpand:focus-visible,
+.sendButton:focus-visible,
+.unblock:focus-visible {
+  outline: 2px solid #8ab4f8;
+  outline-offset: 2px;
+}
+
+/* ---------- messages in the call ---------- */
+
+.chat {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 360px;
+  min-height: 0;
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--foreground);
+  overflow: hidden;
+}
+
+.chatHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 12px 4px 16px;
+}
+
+.chatTitle {
+  margin: 0;
+  font-family: var(--font-heading, inherit);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.iconButton {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+}
+
+.iconButton:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+
+.chatHint {
+  margin: 0 16px 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.05);
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--muted-foreground);
+}
+
+.chatList {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  margin: 0;
+  padding: 8px 16px;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.chatMessage {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.chatMine {
+  align-items: flex-end;
+}
+
+.chatMeta {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+.chatMeta strong {
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.chatBubble {
+  max-width: 100%;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.07);
+  font-size: 14px;
+  line-height: 20px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chatMine .chatBubble {
+  background: var(--primary-strong);
+  color: #fff;
+}
+
+.chatEvent {
+  font-size: 12px;
+}
+
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--border);
+}
+
+.composerInput {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  max-height: 120px;
+  padding: 9px 14px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--background);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground);
+  resize: none;
+}
+
+.composerInput:focus {
+  outline: 2px solid #8ab4f8;
+  outline-offset: 0;
+}
+
+.sendButton {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--primary-strong);
+  color: #fff;
+}
+
+.sendButton:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.chatLocked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--muted-foreground);
+}
+
+/* ---------- small window on other pages ---------- */
+
+.mini,
+.miniEnded {
+  position: fixed;
+  z-index: 95;
+  right: 16px;
+  bottom: 16px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  border-radius: 14px;
+  background: #202124;
+  color: #e8eaed;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.35);
+}
+
+.mini {
+  width: 320px;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.miniStage {
+  position: relative;
+  aspect-ratio: 16 / 9;
+}
+
+.miniTile {
+  position: absolute;
+  inset: 0;
+}
+
+.miniTile .status {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.miniTile .placeholder {
+  gap: 6px;
+}
+
+.miniExpand {
+  position: absolute;
+  z-index: 4;
+  top: 8px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+}
+
+.miniExpand:hover {
+  background: rgb(0 0 0 / 0.75);
+}
+
+.miniControls {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px;
+}
+
+.small {
+  width: 40px;
+  height: 40px;
+}
+
+.leave.small {
+  width: 52px;
+}
+
+.mini .unblock {
+  padding: 8px 14px;
+  font-size: 13px;
+}
+
+.miniEnded {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: min(340px, calc(100vw - 32px));
+  padding: 14px 8px 14px 16px;
+}
+
+.miniEnded > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.miniEndedTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.miniEndedText {
+  margin: 2px 0 8px;
+  font-size: 13px;
+  color: #bdc1c6;
+}
+
+.miniEndedLink {
+  font-size: 13px;
+  font-weight: 600;
+  color: #8ab4f8;
+}
+
+/* ---------- after the call (a normal page) ---------- */
+
+.endedPanel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 600px;
+  margin: 24px auto;
+  padding: 36px 28px !important;
+  text-align: center;
+}
+
+.endedIcon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: var(--muted-foreground);
+}
+
+.endedTitle {
+  margin: 8px 0 0;
+  font-family: var(--font-heading, inherit);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 32px;
+  color: var(--foreground);
+}
+
+.endedJob {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+
+.endedText {
+  max-width: 48ch;
+  margin: 0;
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--foreground);
+}
+
+.endedActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.pageBack {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 20px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+
+.pageBack:hover {
+  color: var(--foreground);
+}
+
+/* ---------- phones ---------- */
+
+@media (max-width: 767px) {
+  .top,
+  .notices,
+  .body {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .back span {
+    display: none;
+  }
+
+  .back {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .local {
+    width: 34%;
+    aspect-ratio: 3 / 4;
+  }
+
+  .controls {
+    grid-template-columns: 1fr;
+  }
+
+  .meta {
+    display: none;
+  }
+
+  .round {
+    width: 44px;
+    height: 44px;
+  }
+
+  .leave {
+    width: 56px;
+    height: 44px;
+  }
+
+  /* Messages cover the call on a phone; the call keeps going under them. */
+  .chat {
+    position: absolute;
+    z-index: 5;
+    inset: 12px 12px 0;
+    width: auto;
+  }
+
+  .mini {
+    width: 220px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot,
+  .cameraNotice {
+    animation: none;
+  }
+}
