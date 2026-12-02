@@ -164,6 +164,17 @@
   overflow: hidden;
 }
 
+/* Sound is coming through this side (Meet's speaking ring): a flat blue ring, no glow. */
+.speaking::after {
+  content: '';
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  border: 3px solid #8ab4f8;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
 .video {
   display: block;
   width: 100%;

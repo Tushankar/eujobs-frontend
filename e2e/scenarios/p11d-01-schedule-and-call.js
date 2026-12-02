@@ -180,6 +180,22 @@ export default {
       await Promise.all([hears(sarahCall.page), hears(emmaCall.page)])
       ctx.check(await emmaCall.page.evaluate(() => window.__sockets.length >= 2), 'the call reconnected after the connection dropped')
 
+      // Voice both ways, measured on what each side receives (the speaking ring): Sarah unmutes, both fake voices play.
+      if (await sarahCall.page.$('[data-call-page] footer button[aria-pressed="true"]:first-of-type')) await sarahCall.page.click('[data-call-page] footer button[aria-pressed]')
+      const theyAreHeard = (page) => page.waitForSelector('[data-tile="remote"][data-speaking="true"]', { timeout: 20_000 })
+      await Promise.all([theyAreHeard(sarahCall.page), theyAreHeard(emmaCall.page)])
+      ctx.check(true, 'voice arrives both ways (Sarah hears Emma, Emma hears Sarah)')
+      await ctx.screenshot(emmaCall.page, '9-speaking-ring-candidate')
+
+      // The recruiter (who makes the offer) without any microphone or camera still hears the candidate.
+      await sarahCall.page.evaluateOnNewDocument(() => {
+        navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('none', 'NotFoundError'))
+      })
+      await sarahCall.page.reload({ waitUntil: 'domcontentloaded' })
+      await Promise.all([sarahCall, emmaCall].map((call) => waitForCall(call.page, 'connected')))
+      await theyAreHeard(sarahCall.page)
+      ctx.check(true, 'a recruiter with no microphone still hears the candidate')
+
       ctx.assertClean([...sarahCall.issues, ...emmaCall.issues], 'call')
       await sarahCall.page.click('[data-leave-call]')
       await emmaCall.page.click('[data-leave-call]')

@@ -10,7 +10,7 @@ import { cx } from '@/utils/cx.js'
 import { messagesApi } from '@/features/messages/api.js'
 import { useJoinInterviewMutation, useSetConsentMutation, useStartRecordingMutation, useStopRecordingMutation } from '../api.js'
 import { useWhen } from '../useWhen.js'
-import { useCall } from '../useCall.js'
+import { useCall, useSpeaking } from '../useCall.js'
 import styles from './CallPage.module.css'
 
 /** A person's picture: the company's logo for a company, else the photo or initials. */
@@ -28,6 +28,7 @@ function VideoTile({ stream, local, person, label, showVideo, muted, status, cla
   // 2026-12-02: Chrome blocks sound that starts without a click (a reload, a new tab, an opened link); the other
   // person's video then stays paused, so nothing is heard or seen until one click starts it.
   const [blocked, setBlocked] = useState(false)
+  const speaking = useSpeaking(stream)
   const play = () =>
     ref.current
       ?.play()
@@ -39,7 +40,7 @@ function VideoTile({ stream, local, person, label, showVideo, muted, status, cla
     if (stream) play()
   }, [stream])
   return (
-    <div className={className}>
+    <div className={cx(className, speaking && styles.speaking)} data-tile={local ? 'local' : 'remote'} data-speaking={speaking}>
       {stream ? <video ref={ref} autoPlay playsInline muted={local} className={cx(styles.video, local && styles.mirror, !showVideo && styles.hidden)} data-video={local ? 'local' : 'remote'} /> : null}
       {blocked && (
         <button type="button" className={styles.unblock} onClick={play} data-turn-on-sound>
