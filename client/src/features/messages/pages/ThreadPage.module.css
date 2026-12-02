@@ -115,6 +115,12 @@
 }
 
 @media (max-width: 767px) {
+  /* A phone is shorter than the desktop floor: the thread fits the screen with a smaller one. */
+  .layout,
+  .thread {
+    min-height: 520px;
+  }
+
   .messages,
   .header {
     padding: 16px;

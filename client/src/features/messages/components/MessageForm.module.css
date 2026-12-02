@@ -21,9 +21,17 @@
   gap: 8px;
 }
 
+/* The thread composer keeps Draft with AI, the count and Send on one row, even on a phone (the count gives way). */
+.form:has(.compact) .actions {
+  flex-wrap: nowrap;
+}
+
 .count {
+  min-width: 0;
   margin-left: auto;
   align-self: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 12px;
   line-height: 18px;
   color: var(--muted-foreground);
