@@ -63,15 +63,17 @@
   min-width: 0;
 }
 
-/* The whole reply always shows (owner 2026-12-02: no cut-off text). */
+/* The whole reply always shows (owner 2026-12-02: no cut-off text, small type, text from the top of the card). */
 .reply {
   flex: 1;
-  padding: 10px 12px;
+  display: flex;
+  align-items: flex-start;
+  padding: 8px 10px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
   background: var(--card);
-  font-size: 13px;
-  line-height: 19px;
+  font-size: 12px;
+  line-height: 17px;
   color: var(--foreground);
   text-align: left;
   overflow-wrap: anywhere;
