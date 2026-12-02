@@ -1706,7 +1706,7 @@
   border-radius: 50%;
   background: var(--card);
   color: var(--network);
-  transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+  transition: border-color 0.15s ease;
 }
 
 .socialLink[data-network='facebook'] { --network: #0866ff; }
@@ -1716,15 +1716,7 @@
 .socialLink[data-network='linkedin'] { --network: #0a66c2; }
 
 .socialLink:hover {
-  transform: translateY(-1px);
   border-color: var(--network);
-  background: light-dark(color-mix(in srgb, var(--network) 6%, #fff), color-mix(in srgb, var(--network) 14%, var(--card)));
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .socialLink:hover {
-    transform: none;
-  }
 }
 
 .socialLink:focus-visible {
