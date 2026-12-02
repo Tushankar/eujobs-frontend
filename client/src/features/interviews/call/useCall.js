@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getToken } from '@/app/token.js'
+import { readDevicePrefs, writeDevicePrefs } from './devicePrefs.js'
 
 /*
  * One-to-one WebRTC call of an interview (§3.23, P11d-Q2, Q5, Q18): the camera and microphone, the signaling socket
@@ -28,13 +29,19 @@ function signalUrl(ticket) {
 
 const CAMERA = { width: 1280, height: 720 }
 
-/** Camera and microphone; audio only when there is no camera; nothing when there is neither (still joins). */
-async function localMedia() {
-  try {
-    return await navigator.mediaDevices.getUserMedia({ audio: true, video: CAMERA })
-  } catch {
-    return navigator.mediaDevices.getUserMedia({ audio: true }).catch(() => new MediaStream())
+/**
+ * Microphone, and the camera when the person wants it on (a camera left off is not opened at all: its light stays
+ * off). Audio only when the camera fails; nothing when there is neither (the person still joins).
+ */
+async function localMedia(withCamera) {
+  if (withCamera) {
+    try {
+      return await navigator.mediaDevices.getUserMedia({ audio: true, video: CAMERA })
+    } catch {
+      // Falls through to audio only; the call says the camera is unavailable.
+    }
   }
+  return navigator.mediaDevices.getUserMedia({ audio: true }).catch(() => new MediaStream())
 }
 
 /*
@@ -95,6 +102,8 @@ export function useCall({ session, onState, onChat, onReplaced }) {
       mediaRef.current = next
       setMedia(next)
       signal({ media: next })
+      // Only the person's own changes come here: remembered for the next call or reload on this device.
+      writeDevicePrefs(next)
     },
     [signal],
   )
@@ -155,20 +164,24 @@ export function useCall({ session, onState, onChat, onReplaced }) {
       }
     }
 
-    localMedia()
+    // The person's last choice on this device (the lobby's or the call's buttons): off stays off after a reload.
+    const wanted = readDevicePrefs()
+    localMedia(wanted.video)
       .then((media) => {
         if (closed) return media.getTracks().forEach((track) => track.stop())
         const camera = media.getVideoTracks().length > 0
         if (!camera) {
           media.addTrack(blankVideoTrack())
-          setCameraError(1)
+          if (wanted.video) setCameraError(1)
         }
         const microphone = media.getAudioTracks().length > 0
         if (!microphone) {
           media.addTrack(silentAudioTrack())
           setMediaError(1)
+        } else if (!wanted.audio) {
+          media.getAudioTracks()[0].enabled = false
         }
-        mediaRef.current = { audio: microphone, video: camera }
+        mediaRef.current = { audio: microphone && wanted.audio, video: camera }
         setMedia(mediaRef.current)
         stream.current = media
         setLocal(media)
@@ -349,17 +362,34 @@ export function useCall({ session, onState, onChat, onReplaced }) {
     shareMedia({ ...mediaRef.current, audio: true })
   }, [shareMedia])
 
+  /** Turns the camera off like Meet: the camera is released (its light goes off) and the call sends black again. */
+  const stopCamera = useCallback(
+    async (track) => {
+      const blank = blankVideoTrack()
+      stream.current.removeTrack(track)
+      stream.current.addTrack(blank)
+      await pc.current
+        ?.getSenders()
+        .find((sender) => sender.track === track || sender.track?.kind === 'video')
+        ?.replaceTrack(blank)
+        .catch(() => {})
+      track.stop()
+      setLocal(new MediaStream(stream.current.getTracks()))
+      shareMedia({ ...mediaRef.current, video: false })
+    },
+    [shareMedia],
+  )
+
   const toggle = useCallback(
     (kind) => {
       if (!stream.current) return
       const [track] = kind === 'audio' ? stream.current.getAudioTracks() : stream.current.getVideoTracks()
-      if (kind === 'video' && (!track || track.blank)) return startCamera()
-      if (kind === 'audio' && (!track || track.silent)) return startMic()
-      if (!track) return
+      if (kind === 'video') return !track || track.blank ? startCamera() : stopCamera(track)
+      if (!track || track.silent) return startMic()
       track.enabled = !track.enabled
-      shareMedia({ ...mediaRef.current, [kind]: track.enabled })
+      shareMedia({ ...mediaRef.current, audio: track.enabled })
     },
-    [shareMedia, startCamera, startMic],
+    [shareMedia, startCamera, stopCamera, startMic],
   )
 
   return { local, remote, status, media, remoteMedia, speaking, peerLeft, mediaError, cameraError, startRecorder, stopRecorder, toggle, signal }
