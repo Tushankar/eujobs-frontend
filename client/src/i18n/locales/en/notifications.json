@@ -127,6 +127,21 @@
       "fits_one": "{{candidate}}'s placement as {{job}} ends on {{date}}: {{count}} of your jobs fits next",
       "fits_other": "{{candidate}}'s placement as {{job}} ends on {{date}}: {{count}} of your jobs fit next",
       "none": "{{candidate}}'s placement as {{job}} ends on {{date}}: none of your open jobs fits next yet"
+    },
+    "interview_starting": {
+      "candidate": "Your interview with {{company}} is starting now",
+      "recruiter": "Your interview with {{candidate}} is starting now"
+    },
+    "interview_waiting": {
+      "candidate": "{{company}} is waiting for you in the interview",
+      "recruiter": "{{candidate}} is waiting for you in the interview"
+    },
+    "interview_missed": {
+      "candidate_you": "You missed your interview with {{company}} for {{job}}",
+      "candidate_them": "{{company}} did not join your interview for {{job}}",
+      "recruiter_you": "You missed the interview with {{candidate}} for {{job}}",
+      "recruiter_them": "{{candidate}} did not join the interview for {{job}}",
+      "both": "Nobody joined the interview for {{job}}"
     }
   },
   "settings": {
@@ -153,5 +168,10 @@
       "agency_updates": "People asking to join your books, agreeing or leaving, answers to re-hire offers and notice given.",
       "agencyUpdatesCandidate": "Agencies inviting you or answering your request, new agreement versions, placements confirmed or ended early, re-hire offers and reminders before a placement starts or ends."
     }
+  },
+  "toast": {
+    "join": "Join now",
+    "open": "Open",
+    "dismiss": "Dismiss"
   }
 }

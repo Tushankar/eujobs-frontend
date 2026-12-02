@@ -134,6 +134,21 @@
       "fits_many": "Le placement de {{candidate}} comme {{job}} se termine le {{date}} : {{count}} de vos offres lui conviennent ensuite",
       "fits_other": "Le placement de {{candidate}} comme {{job}} se termine le {{date}} : {{count}} de vos offres lui conviennent ensuite",
       "none": "Le placement de {{candidate}} comme {{job}} se termine le {{date}} : aucune de vos offres ouvertes ne lui convient encore"
+    },
+    "interview_starting": {
+      "candidate": "Votre entretien avec {{company}} commence",
+      "recruiter": "Votre entretien avec {{candidate}} commence"
+    },
+    "interview_waiting": {
+      "candidate": "{{company}} vous attend dans l’entretien",
+      "recruiter": "{{candidate}} vous attend dans l’entretien"
+    },
+    "interview_missed": {
+      "candidate_you": "Vous avez manqué votre entretien avec {{company}} pour {{job}}",
+      "candidate_them": "{{company}} n’a pas rejoint votre entretien pour {{job}}",
+      "recruiter_you": "Vous avez manqué l’entretien avec {{candidate}} pour {{job}}",
+      "recruiter_them": "{{candidate}} n’a pas rejoint l’entretien pour {{job}}",
+      "both": "Personne n’a rejoint l’entretien pour {{job}}"
     }
   },
   "settings": {
@@ -160,5 +175,10 @@
       "agency_updates": "Personnes qui demandent à rejoindre votre vivier, l’acceptent ou le quittent, réponses aux offres de réembauche et préavis donnés.",
       "agencyUpdatesCandidate": "Agences qui vous invitent ou répondent à votre demande, nouvelles versions d’accord, placements confirmés ou terminés plus tôt, offres de réembauche et rappels avant le début ou la fin d’un placement."
     }
+  },
+  "toast": {
+    "join": "Rejoindre",
+    "open": "Ouvrir",
+    "dismiss": "Fermer"
   }
 }

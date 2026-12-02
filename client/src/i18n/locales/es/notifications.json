@@ -134,6 +134,21 @@
       "fits_many": "La colocación de {{candidate}} como {{job}} termina el {{date}}: {{count}} de tus empleos le encajan después",
       "fits_other": "La colocación de {{candidate}} como {{job}} termina el {{date}}: {{count}} de tus empleos le encajan después",
       "none": "La colocación de {{candidate}} como {{job}} termina el {{date}}: ninguno de tus empleos abiertos le encaja todavía"
+    },
+    "interview_starting": {
+      "candidate": "Tu entrevista con {{company}} está empezando",
+      "recruiter": "Tu entrevista con {{candidate}} está empezando"
+    },
+    "interview_waiting": {
+      "candidate": "{{company}} te está esperando en la entrevista",
+      "recruiter": "{{candidate}} te está esperando en la entrevista"
+    },
+    "interview_missed": {
+      "candidate_you": "No te uniste a tu entrevista con {{company}} para {{job}}",
+      "candidate_them": "{{company}} no se unió a tu entrevista para {{job}}",
+      "recruiter_you": "No te uniste a la entrevista con {{candidate}} para {{job}}",
+      "recruiter_them": "{{candidate}} no se unió a la entrevista para {{job}}",
+      "both": "Nadie se unió a la entrevista para {{job}}"
     }
   },
   "settings": {
@@ -160,5 +175,10 @@
       "agency_updates": "Personas que piden unirse a tu cartera, aceptan o se van, respuestas a ofertas de recontratación y preavisos.",
       "agencyUpdatesCandidate": "Agencias que te invitan o responden a tu solicitud, nuevas versiones de acuerdos, colocaciones confirmadas o terminadas antes, ofertas de recontratación y recordatorios antes de que una colocación empiece o termine."
     }
+  },
+  "toast": {
+    "join": "Unirse ahora",
+    "open": "Abrir",
+    "dismiss": "Cerrar"
   }
 }

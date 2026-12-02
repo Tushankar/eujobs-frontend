@@ -16,6 +16,7 @@ import {
   TriangleAlert,
   UserPlus,
   Users,
+  Video,
 } from 'lucide-react'
 import { useFormat, usePreferences } from '@/lib/preferences.js'
 
@@ -57,6 +58,9 @@ export const NOTIFICATION_ICONS = {
   interview_expired: CalendarClock,
   interview_reminder: CalendarClock,
   interview_notes_ready: CalendarClock,
+  interview_starting: Video,
+  interview_waiting: Video,
+  interview_missed: CalendarClock,
   document_requested: FileText,
   document_answered: FileText,
   documents_received: FileText,
@@ -135,6 +139,14 @@ export function useNotificationText() {
         return t(`notifications:types.${type}.${isHiring(me?.role) ? 'recruiter' : 'candidate'}`, values)
       case 'interview_reminder':
         return t(`notifications:types.${type}.${isHiring(me?.role) ? 'recruiter' : 'candidate'}`, { ...values, count: params.hours })
+      // 2026-12-02: the call is starting, the other side is waiting in it, or someone never joined (said from the reader's side).
+      case 'interview_starting':
+      case 'interview_waiting':
+        return t(`notifications:types.${type}.${isHiring(me?.role) ? 'recruiter' : 'candidate'}`, values)
+      case 'interview_missed': {
+        const side = isHiring(me?.role) ? 'recruiter' : 'candidate'
+        return t(params.missed === 'both' ? `notifications:types.${type}.both` : `notifications:types.${type}.${side}_${params.missed === side ? 'you' : 'them'}`, values)
+      }
       case 'interview_offered':
         return t(`notifications:types.${type}.${params.rescheduled ? 'rescheduled' : 'new'}`, values)
       // 2026-11-17: an OpenAI or Google Places budget at 80 % (warning) or used up (paused); amounts are USD.

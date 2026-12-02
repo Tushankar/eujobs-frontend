@@ -168,7 +168,8 @@ describe('Offer and pick (P11d-Q3, Q4, Q13)', () => {
     assert.equal((await PipelineStage.findById(moved.stageId)).category, 'interview')
     assert.ok(await RecruiterActivity.exists({ type: 'interview_confirmed', candidateId: candidate._id }))
     const keys = (await ScheduledTask.find({ status: 'pending', key: new RegExp(id) })).map((task) => task.key).sort()
-    assert.deepEqual(keys, [`interview.close:${id}`, `interview.reminder:${id}:1`, `interview.reminder:${id}:24`])
+    // 2026-12-02: and "starting now" at the start time (:0)
+    assert.deepEqual(keys, [`interview.close:${id}`, `interview.reminder:${id}:0`, `interview.reminder:${id}:1`, `interview.reminder:${id}:24`])
 
     // P11d-A6: the recruiter's rows carry the latest interview, under way until it starts.
     const [row] = (await get(recruiter, '/recruiter/applications')).body.items
