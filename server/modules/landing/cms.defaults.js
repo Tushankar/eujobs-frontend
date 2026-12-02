@@ -235,6 +235,16 @@ export const CMS_FIELD_KEYS = new Set(Object.keys(DEFAULTS.en))
 /** 2026-11-30: where the EU banner points until an admin sets another link (EPSO's EU Careers, English home). */
 export const EU_CAREERS_URL = 'https://eu-careers.europa.eu/en'
 
+/** 2026-12-02: the social networks shown in the hero and footer, in display order, with placeholder links until an admin sets
+ *  the real pages (LinkedIn starts empty, so hidden). */
+export const SOCIAL_DEFAULTS = {
+  facebook: 'https://www.facebook.com/',
+  youtube: 'https://www.youtube.com/',
+  instagram: 'https://www.instagram.com/',
+  x: 'https://x.com/',
+  linkedin: '',
+}
+
 export const defaultMasterFields = () => ({ ...DEFAULTS.en })
 export const defaultTranslation = (language, key) => DEFAULTS[language]?.[key] ?? null
 export const defaultHash = (key) => DEFAULT_HASHES[key] ?? null

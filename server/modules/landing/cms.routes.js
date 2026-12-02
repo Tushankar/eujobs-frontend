@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { siteLanguage, validate } from '../../lib/validate.js'
 import { requireAuth, requireRole } from '../../middleware/auth.js'
 import { requirePermission } from '../../middleware/permissions.js'
+import { SOCIAL_DEFAULTS } from './cms.defaults.js'
 import * as cms from './cms.service.js'
 import { warmLandingTranslations } from './landing.service.js'
 
@@ -29,6 +30,13 @@ const httpsUrl = z.string().trim().max(500).url().refine((value) => value.starts
 
 adminRouter.patch('/eu-banner', manage, validate({ body: z.object({ enabled: z.boolean(), url: httpsUrl }) }), async (req, res) => {
   res.json(await cms.adminUpdateEuBanner(req.user, req.body))
+})
+
+// 2026-12-02: the social links of the hero and footer; each one an https link, or '' to hide that icon.
+const socialLinks = z.object(Object.fromEntries(Object.keys(SOCIAL_DEFAULTS).map((key) => [key, z.union([z.literal(''), httpsUrl])])))
+
+adminRouter.patch('/social-links', manage, validate({ body: socialLinks }), async (req, res) => {
+  res.json(await cms.adminUpdateSocialLinks(req.user, req.body))
 })
 
 adminRouter.patch(

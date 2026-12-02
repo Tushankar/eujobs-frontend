@@ -201,7 +201,7 @@ describe('public pricing and footer contact', () => {
   it('sends the contact block with the landing data', async () => {
     const { contact } = (await landing()).body
     assert.deepEqual(Object.keys(contact), ['email', 'phone', 'social'])
-    assert.deepEqual(Object.keys(contact.social), ['facebook', 'linkedin', 'instagram'])
+    assert.deepEqual(Object.keys(contact.social), ['facebook', 'youtube', 'instagram', 'x', 'linkedin'])
   })
 })
 

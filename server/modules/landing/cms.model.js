@@ -18,6 +18,8 @@ const homepageContentSchema = new Schema(
       enabled: { type: Boolean, default: true },
       url: { type: String, default: null },
     },
+    // 2026-12-02: the hero's and footer's social links; a missing key falls back to SOCIAL_DEFAULTS, '' hides that icon.
+    socialLinks: { facebook: String, youtube: String, instagram: String, x: String, linkedin: String },
     updatedBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
   },
   { timestamps: true },

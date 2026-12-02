@@ -16,7 +16,7 @@ import { sectorNames } from '../meta/sectors.service.js'
 import { landingReviews } from '../reviews/reviews.service.js'
 import { User } from '../users/users.model.js'
 import { activeSites, homeHost, jobOnSite, siteByHost } from '../meta/sites.service.js'
-import { euBannerSettings, resolveHomepage } from './cms.service.js'
+import { euBannerSettings, resolveHomepage, socialLinks } from './cms.service.js'
 
 /*
  * The public landing page (no session): the newest visible jobs, live counts per work mode and employment type, the
@@ -131,7 +131,7 @@ async function landingData(language, site, { background = true } = {}) {
     }
   }
 
-  const [{ cms, values, stats }, euBanner] = await Promise.all([resolveHomepage(language, extraEntries, { background }), euBannerSettings()])
+  const [{ cms, values, stats }, euBanner, social] = await Promise.all([resolveHomepage(language, extraEntries, { background }), euBannerSettings(), socialLinks()])
   const faqs = rawFaqs.map((faq) => ({
     ...faq,
     question: values.get(`faq:${faq.id}:q`) ?? faq.question,
@@ -179,7 +179,8 @@ async function landingData(language, site, { background = true } = {}) {
     faqs,
     reviews,
     posts,
-    contact: config.contact,
+    // 2026-12-02: the social links come from Admin › Website › Homepage, the email and phone from .env.
+    contact: { ...config.contact, social },
     cms,
     // 2026-11-30: some copy is still English while its translation runs; the page asks again shortly.
     translating: stats.pending,

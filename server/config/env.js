@@ -40,12 +40,9 @@ const schema = z.object({
   // P11d-Q29: Cloudflare Realtime TURN; without both values interview calls use STUN only.
   CLOUDFLARE_TURN_KEY_ID: z.string().trim().optional(),
   CLOUDFLARE_TURN_API_TOKEN: z.string().trim().optional(),
-  // 2026-11-13: the public footer's contact details and social links; each is hidden while empty.
+  // 2026-11-13: the public footer's contact details; each is hidden while empty (social links: Admin › Website › Homepage).
   CONTACT_EMAIL: z.union([z.literal(''), z.email()]).optional(),
   CONTACT_PHONE: z.string().trim().optional(),
-  SOCIAL_FACEBOOK_URL: z.union([z.literal(''), z.url()]).optional(),
-  SOCIAL_LINKEDIN_URL: z.union([z.literal(''), z.url()]).optional(),
-  SOCIAL_INSTAGRAM_URL: z.union([z.literal(''), z.url()]).optional(),
   // 2026-11-13: the operator named in the legal texts (Terms, Privacy, Imprint); shown "to be completed" while empty.
   COMPANY_NAME: z.string().trim().optional(),
   COMPANY_ADDRESS: z.string().trim().optional(),
@@ -90,11 +87,7 @@ export const config = {
   loginVerificationOff: env.LOGIN_VERIFICATION_OFF === 'true',
   // Server only, like the Places key.
   // Public: shown in the landing page footer (null while empty).
-  contact: {
-    email: env.CONTACT_EMAIL || null,
-    phone: env.CONTACT_PHONE || null,
-    social: { facebook: env.SOCIAL_FACEBOOK_URL || null, linkedin: env.SOCIAL_LINKEDIN_URL || null, instagram: env.SOCIAL_INSTAGRAM_URL || null },
-  },
+  contact: { email: env.CONTACT_EMAIL || null, phone: env.CONTACT_PHONE || null },
   // Public: the company details the legal texts name (null while empty). `email` is the contact address above.
   company: {
     name: env.COMPANY_NAME || null,

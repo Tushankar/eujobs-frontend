@@ -1,7 +1,7 @@
 import { actorFor, recordAudit } from '../../lib/audit.js'
 import { generate, hashOf } from '../../lib/ai.js'
 import { fieldError } from '../../lib/errors.js'
-import { CMS_FIELD_KEYS, CMS_SECTIONS, defaultHash, defaultMasterFields, defaultTranslation, EU_CAREERS_URL, unflattenCms } from './cms.defaults.js'
+import { CMS_FIELD_KEYS, CMS_SECTIONS, defaultHash, defaultMasterFields, defaultTranslation, EU_CAREERS_URL, SOCIAL_DEFAULTS, unflattenCms } from './cms.defaults.js'
 import { HomepageContent, HomepageTranslation } from './cms.model.js'
 
 /*
@@ -227,6 +227,12 @@ export async function euBannerSettings(scope = DEFAULT_SCOPE) {
   return { enabled: doc?.euBanner?.enabled ?? true, url: doc?.euBanner?.url || EU_CAREERS_URL }
 }
 
+/** 2026-12-02: every social network's link ('' = hidden), placeholders until an admin saves real ones. */
+export async function socialLinks(scope = DEFAULT_SCOPE) {
+  const doc = await HomepageContent.findOne({ scope }, 'socialLinks').lean()
+  return Object.fromEntries(Object.entries(SOCIAL_DEFAULTS).map(([key, fallback]) => [key, doc?.socialLinks?.[key] ?? fallback]))
+}
+
 /* ---------- Admin › Website › Homepage ---------- */
 
 const MAX_CMS_VALUE = 2000
@@ -273,6 +279,7 @@ export async function adminGetCms({ scope = DEFAULT_SCOPE, language = 'en' } = {
     scope,
     language,
     euBanner: await euBannerSettings(scope),
+    socialLinks: await socialLinks(scope),
     sections: CMS_SECTIONS,
     master,
     values: valuesObj,
@@ -317,6 +324,19 @@ export async function adminUpdateEuBanner(admin, { enabled, url }, scope = DEFAU
     params: { count: 1 },
   })
   return euBannerSettings(scope)
+}
+
+/** Saves the social links (2026-12-02); an empty link hides that network's icon. */
+export async function adminUpdateSocialLinks(admin, links, scope = DEFAULT_SCOPE) {
+  await HomepageContent.updateOne({ scope }, { $set: { socialLinks: links, updatedBy: admin._id } }, { upsert: true })
+  await recordAudit({
+    type: 'content.homepage_updated',
+    category: 'content',
+    actor: actorFor(admin),
+    target: { type: 'homepage_cms', id: admin._id },
+    params: { count: Object.keys(links).length },
+  })
+  return socialLinks(scope)
 }
 
 /** Saves manual admin edits for `language`, marking changed keys `manual: true` so AI never overwrites them. */
