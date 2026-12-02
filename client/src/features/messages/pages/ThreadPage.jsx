@@ -23,7 +23,7 @@ import ThreadContext from '../components/ThreadContext.jsx'
 import styles from './ThreadPage.module.css'
 
 // Wide enough for the recruiter's side panel next to the thread (design B, 2026-12-02); narrower keeps the actions in the header.
-const SIDE_PANEL_QUERY = '(min-width: 1280px)'
+const SIDE_PANEL_QUERY = '(min-width: 1180px)'
 
 // How close (px) the end of the messages must be to the bottom of the list for a new message to scroll to it.
 const NEAR_END_PX = 120

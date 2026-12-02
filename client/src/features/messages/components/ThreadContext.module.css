@@ -148,6 +148,13 @@
   text-decoration: underline;
 }
 
+/* Mid-size screens (shown from 1180 px, e.g. 1366 px at 110% zoom): a narrower panel so the chat keeps its width. */
+@media (max-width: 1365px) {
+  .root {
+    width: 288px;
+  }
+}
+
 /* Schedule interview and Request documents stacked, full width. */
 .actions {
   flex-direction: column;
