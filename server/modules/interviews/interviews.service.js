@@ -395,14 +395,16 @@ taskHandlers['interview.reminder'] = async (payload) => {
   // 2026-12-02 (owner): at the start time itself, "starting now" with Join now (the call page for an in-app call).
   const type = payload.hours === 0 ? 'interview_starting' : 'interview_reminder'
   for (const person of [candidate, recruiter].filter(Boolean)) {
-    await notify(person, type, { params: { company, job, candidate: candidate?.fullName ?? '', hours: payload.hours, startAt: interview.startAt, mode: interview.mode }, target: target(interview) })
+    // Grouped per interview, so a retry of this task updates the notice instead of adding another.
+    await notify(person, type, { params: { company, job, candidate: candidate?.fullName ?? '', hours: payload.hours, startAt: interview.startAt, mode: interview.mode }, target: target(interview), groupKey: `${type}:${interview._id}:${payload.hours}` })
     await sendInterviewEmail(type, person, {
       interview,
       company,
       job,
       candidateName: candidate?.fullName,
       phone: phoneOf(candidate),
-      hours: String(payload.hours),
+      // "Starting now" has no "in N hours" (2026-12-02: hours 0 asked for a label that does not exist and failed).
+      hours: type === 'interview_reminder' ? String(payload.hours) : undefined,
       // "Starting now" for an in-app call opens the call ("Ready to join?"); anything else the interview card.
       link: `${itemLink(person.role, 'interviews', interview._id)}${type === 'interview_starting' && interview.mode === 'video' ? '/call' : ''}`,
     })
