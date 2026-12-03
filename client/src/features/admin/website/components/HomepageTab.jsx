@@ -383,7 +383,8 @@ export default function HomepageTab({ manage, onNotice }) {
           />
         </section>
 
-        <aside className={styles.inspectorPane} aria-label={t('website:admin.homepage.inspectorTitle')}>
+        {/* data-motion-whole: the page reveal must not hide fields inside this self-scrolling panel. */}
+        <aside data-motion-whole className={styles.inspectorPane} aria-label={t('website:admin.homepage.inspectorTitle')}>
           {/* Compact Section Switcher Header */}
           <div className={styles.inspectorNav}>
             <Dropdown

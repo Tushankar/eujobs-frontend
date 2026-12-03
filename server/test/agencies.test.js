@@ -65,11 +65,11 @@ describe('agency accounts (sign-up, sign-in, review)', () => {
     const { user: agency } = await approvedAgency()
     const { user: recruiter } = await approvedRecruiter()
     const candidate = await createUser()
-    // 2026-11-23: with the right password the answer names the account type (and is not a failed sign-in) …
-    const answer = (res) => [res.status, code(res), res.body.error?.params?.role]
-    for (const portal of ['candidate', 'recruiter']) assert.deepEqual(answer(await login(agency.email, portal)), [403, 'WRONG_PORTAL', 'agency'])
-    for (const user of [recruiter, candidate]) assert.deepEqual(answer(await login(user.email, 'agency')), [403, 'WRONG_PORTAL', user.role])
-    // … a wrong password still says nothing, and the admin page stays silent about other accounts.
+    // 2026-12-02: the wrong page answers like a wrong password and never names the account type …
+    const answer = (res) => [res.status, code(res), res.body.error?.params]
+    for (const portal of ['candidate', 'recruiter']) assert.deepEqual(answer(await login(agency.email, portal)), [401, 'INVALID_CREDENTIALS', undefined])
+    for (const user of [recruiter, candidate]) assert.deepEqual(answer(await login(user.email, 'agency')), [401, 'INVALID_CREDENTIALS', undefined])
+    // … the same as a wrong password, and as the admin page for other accounts.
     assert.equal(code(await api().post(`${v1}/auth/login`).send({ email: recruiter.email, password: 'Wrong-pass-123', portal: 'agency' })), 'INVALID_CREDENTIALS')
     assert.equal(code(await login(agency.email, 'admin')), 'INVALID_CREDENTIALS')
     const res = await finishLogin(await login(agency.email, 'agency'))

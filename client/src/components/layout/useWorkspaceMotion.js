@@ -20,7 +20,7 @@ function blocksBelow(parent, fold, out, depth = 0) {
     const box = child.getBoundingClientRect()
     if (!box.height || box.bottom <= fold) continue
     // `data-motion-whole` keeps a block in one piece: its children carry their own inline transforms (the Homepage
-    // CMS preview's scaled iframe) that the reveal's clearProps would wipe.
+    // CMS preview's scaled iframe) that the reveal's clearProps would wipe, or scroll inside their own panel.
     const splittable = child.children.length > 0 && depth < MAX_DEPTH && !child.hasAttribute('data-motion-whole')
     if (box.height <= MAX_BLOCK || !splittable) out.push(child)
     else blocksBelow(child, fold, out, depth + 1)
@@ -53,8 +53,11 @@ export function useWorkspaceMotion(content, pathname) {
           return false
         }
 
+        // Nothing inside a `data-motion-whole` block animates on its own (a panel that scrolls by itself never
+        // fires the window-scroll trigger, so its parts would stay invisible).
+        const insideWhole = (element) => Boolean(element.parentElement?.closest('[data-motion-whole]'))
         const reveal = (elements) => {
-          const fresh = elements.filter((element) => !isSeen(element))
+          const fresh = elements.filter((element) => !isSeen(element) && !insideWhole(element))
           if (!fresh.length) return
           fresh.forEach((element) => seen.add(element))
           gsap.set(fresh, { y: 30 * move, scale: move ? 0.98 : 1, opacity: 0 })

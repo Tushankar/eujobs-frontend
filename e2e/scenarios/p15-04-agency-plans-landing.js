@@ -1,7 +1,7 @@
 import { openAsAdmin } from '../lib/admins.js'
 import { approvedAgency, dayFromToday } from '../lib/agencies.js'
 import { fixture } from '../fixtures/make.js'
-import { bodyText, chooseFile, clickText, fill, finishLoginStep, responseTo, signInWithForm, waitForPath, waitForText } from '../lib/flows.js'
+import { bodyText, chooseFile, clickText, fill, responseTo, signInWithForm, waitForPath, waitForText } from '../lib/flows.js'
 import { approvedRecruiter, jobBody, postJob } from '../lib/recruiters.js'
 import { api, db, TEST_PASSWORD } from '../lib/testApi.js'
 
@@ -106,11 +106,11 @@ export default {
       ctx.assertClean(handle.issues, 'dark landing')
     }
 
-    // 6b. (2026-11-23) Every sign-in picker offers Agency; a recruiter on the Agency tile with the right password is
-    // told its account type and signs in as a recruiter from the same form.
+    // 6b. (2026-11-23) Every sign-in picker offers Agency. 2026-12-02: a recruiter on the Agency tile, even with the
+    // right password, gets the generic failure; the account type is never named.
     const recruiter = await approvedRecruiter('P1504R')
     const signIn = await ctx.newPage()
-    signIn.allow(403, '/api/v1/auth/login')
+    signIn.allow(401, '/api/v1/auth/login')
     await signIn.page.goto(`${ctx.webUrl}/agencies/login`, { waitUntil: 'networkidle0' })
     const tiles = await signIn.page.$$eval('[role="radiogroup"] [role="radio"]', (els) => els.map((el) => el.textContent.trim()))
     ctx.check(tiles.join() === 'Candidate,Recruiter,Agency', `the picker offers every workspace (${tiles.join(', ')})`)
@@ -118,18 +118,11 @@ export default {
     await fill(signIn.page, 'input[name="password"]', TEST_PASSWORD)
     const refused = responseTo(signIn.page, '/api/v1/auth/login', 'POST')
     await signIn.page.click('button[type="submit"]')
-    ctx.check((await refused).status() === 403, 'the agency tile refuses a recruiter')
-    await signIn.page.waitForSelector('[data-wrong-portal="recruiter"]')
-    ctx.check((await bodyText(signIn.page)).includes('This is a Recruiter account. Choose Recruiter to sign in.'), 'the message names the account type')
+    ctx.check((await refused).status() === 401, 'the agency tile refuses a recruiter like a wrong password')
+    await waitForText(signIn.page, 'The email address or password is not right.')
+    const text = await bodyText(signIn.page)
+    ctx.check(!/Recruiter account|Sign in as/.test(text), 'the message does not name the account type')
     await ctx.screenshot(signIn.page, '6-wrong-tile')
-    const login = responseTo(signIn.page, '/api/v1/auth/login', 'POST')
-    await signIn.page.click('[data-wrong-portal="recruiter"]')
-    const step = (await (await login).json().catch(() => null))?.verification
-    if (step) await finishLoginStep(signIn.page, recruiter.email, step.method)
-    await waitForPath(signIn.page, () => location.pathname.startsWith('/recruiter') && !location.pathname.includes('sign-in'))
-    // 2026-11-26: they picked their own workspace, so no "you're in your … workspace" notice (a stale tile showed it).
-    await signIn.page.waitForSelector('main')
-    ctx.check(!(await bodyText(signIn.page)).includes('You signed in on the'), 'no wrong-page notice after "Sign in as Recruiter"')
     ctx.assertClean(signIn.issues, 'wrong-tile sign-in')
 
     // 6c. (2026-11-23) A Free agency: a client logo shows in the open dialog right after the upload, and Upgrade names
