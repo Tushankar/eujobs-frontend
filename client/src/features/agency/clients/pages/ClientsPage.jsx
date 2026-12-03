@@ -119,8 +119,10 @@ export default function ClientsPage() {
                         <span className={styles.meta}>{meta(client) || t('agency:clients.noDetails')}</span>
                         {client.linkedCompany && <span className={styles.linked}>{t('agency:clients.linkedTo', { company: client.linkedCompany.displayName })}</span>}
                       </button>
-                      <PillBadge tone={client.jobs ? 'accent' : 'neutral'}>{t('agency:clients.jobs', { count: client.jobs })}</PillBadge>
-                      <Dropdown panelClassName={styles.menuPanel} trigger={(props) => <IconButton icon={Settings2} label={t('agency:clients.manage', { name: client.name })} {...props} />}>
+                      <PillBadge className={styles.jobs} tone={client.jobs ? 'accent' : 'neutral'}>
+                        {t('agency:clients.jobs', { count: client.jobs })}
+                      </PillBadge>
+                      <Dropdown className={styles.manage} panelClassName={styles.menuPanel} trigger={(props) => <IconButton icon={Settings2} label={t('agency:clients.manage', { name: client.name })} {...props} />}>
                         {({ close }) => (
                           <div className={styles.menu}>
                             <button

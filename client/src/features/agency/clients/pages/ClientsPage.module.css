@@ -1,6 +1,7 @@
 .toolbar {
   display: flex;
   justify-content: flex-end;
+  margin-top: 24px;
   margin-bottom: 16px;
 }
 
@@ -97,9 +98,47 @@
   color: var(--destructive);
 }
 
+/* 2026-12-03: phones — full-width search under the Add button, and the job count drops under the client text so the
+   name and city get the whole row instead of wrapping beside the badge. */
+@media (max-width: 767px) {
+  .toolbar {
+    margin-top: 16px;
+  }
+
+  .search {
+    width: 100%;
+  }
+}
+
 @media (max-width: 599px) {
   .row {
-    padding: 14px 16px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'logo text manage'
+      'logo jobs manage';
+    align-items: start;
+    column-gap: 12px;
+    row-gap: 6px;
+    padding: 16px;
+  }
+
+  .row > :first-child {
+    grid-area: logo;
+  }
+
+  .text {
+    grid-area: text;
+  }
+
+  .jobs {
+    grid-area: jobs;
+    justify-self: start;
+  }
+
+  .manage {
+    grid-area: manage;
+    align-self: center;
   }
 }
 
