@@ -15,6 +15,7 @@ import { countryChoices, useCountryOptions } from '@/lib/countries.js'
 import { downloadFromApi } from '@/lib/download.js'
 import { useErrorText } from '@/lib/forms.js'
 import { useUrlFilters } from '@/lib/useUrlFilters.js'
+import { usePrefetchNextPage, useUrlPaging } from '@/lib/paging.js'
 import { useFormat, usePreferences } from '@/lib/preferences.js'
 import { cx } from '@/utils/cx.js'
 import { useGetAdminUsersQuery } from '../api.js'
@@ -49,14 +50,16 @@ export default function UsersDirectory({ role }) {
   const errorText = useErrorText()
   const { me } = usePreferences()
   const countries = useCountryOptions().filter((country) => !country.isRemote)
-  const { params, setFilter, search, setSearch, clearFilters } = useUrlFilters()
+  const urlFilters = useUrlFilters()
+  const { params, setFilter, search, setSearch, clearFilters } = urlFilters
+  const paging = useUrlPaging(urlFilters)
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState('')
   const filters = Object.fromEntries(['q', ...FILTERS[role]].map((name) => [name, params.get(name) ?? '']))
-  const page = Number(params.get('page')) || 1
-  const query = { role, page, ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value)) }
-  const result = useGetAdminUsersQuery(query, { refetchOnMountOrArgChange: true })
+  const query = { role, ...paging.args, ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value)) }
+  const result = useGetAdminUsersQuery(query)
   const { data, isSuccess } = result
+  usePrefetchNextPage('getAdminUsers', query, result.currentData)
   const table = tableState(result, data?.items ?? [])
   const listPath = workspacePath(WORKSPACES.admin, USER_LISTS[role])
 
@@ -64,7 +67,7 @@ export default function UsersDirectory({ role }) {
     setExporting(true)
     setExportError('')
     try {
-      await downloadFromApi('/admin/users/export', { ...query, page: undefined })
+      await downloadFromApi('/admin/users/export', { ...query, page: undefined, pageSize: undefined })
     } catch (error) {
       setExportError(errorText.code(error))
     } finally {
@@ -237,7 +240,7 @@ export default function UsersDirectory({ role }) {
         {table.loading || data?.items.length > 0 ? (
           <>
             <DataTable className={styles.table} loading={table.loading} busy={table.busy} caption={t(`caption.${role}`)} columns={columns} rows={data?.items ?? []} getRowKey={(row) => row.id} />
-            {data && <Pagination page={data.page} pageSize={data.pageSize} total={data.total} onChange={(next) => setFilter('page', String(next))} />}
+            {data && <Pagination {...paging.pager(data)} />}
           </>
         ) : (
           isSuccess && (
