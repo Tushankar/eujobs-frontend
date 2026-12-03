@@ -273,7 +273,8 @@ Some of these providers may process data outside the EU, the EEA or the UK. When
 
 ## How long we keep it
 - **Account and profile data:** for as long as your account exists.
-- **Identity, company and evidence documents:** deleted 30 days after our review decision.
+- **Identity and evidence documents:** deleted 30 days after our review decision.
+- **Company verification (KYC) documents:** kept while the employer or agency account exists, and deleted when the account is deleted.
 - **Interview documents and notes:** deleted six months after the interview closes.
 - **Notifications:** deleted after 90 days.
 - **Newsletter:** until you unsubscribe.
@@ -351,7 +352,8 @@ Algunos de estos proveedores pueden tratar datos fuera de la UE, el EEE o el Rei
 
 ## Cuánto tiempo los conservamos
 - **Datos de la cuenta y del perfil:** mientras exista tu cuenta.
-- **Documentos de identidad, de empresa y pruebas:** se eliminan 30 días después de nuestra decisión de revisión.
+- **Documentos de identidad y pruebas:** se eliminan 30 días después de nuestra decisión de revisión.
+- **Documentos de verificación de empresa (KYC):** se conservan mientras exista la cuenta de empresa o agencia y se eliminan al eliminarla.
 - **Documentos y notas de entrevistas:** se eliminan seis meses después de cerrarse la entrevista.
 - **Notificaciones:** se eliminan a los 90 días.
 - **Boletín:** hasta que te des de baja.
@@ -429,7 +431,8 @@ Certains de ces prestataires peuvent traiter des données en dehors de l’UE, d
 
 ## Durée de conservation
 - **Données du compte et du profil :** tant que votre compte existe.
-- **Documents d’identité, d’entreprise et justificatifs :** supprimés 30 jours après notre décision.
+- **Documents d’identité et justificatifs :** supprimés 30 jours après notre décision.
+- **Documents de vérification d’entreprise (KYC) :** conservés tant que le compte employeur ou agence existe, et supprimés avec le compte.
 - **Documents et notes d’entretien :** supprimés six mois après la clôture de l’entretien.
 - **Notifications :** supprimées après 90 jours.
 - **Newsletter :** jusqu’à votre désinscription.

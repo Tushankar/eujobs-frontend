@@ -1295,7 +1295,7 @@ All numbers are computed from the database (S, M-208). The date range applies to
   - CV hidden: the file is available only to companies the candidate applied to.
   - No matching consent: out of AI matching in both directions.
   - Every CV download is logged and visible to the candidate.
-- **Retention (M-186, U32, C18).** Identity, KYC and evidence files are deleted 30 days after the decision; only the decision record is kept. A daily sweep runs at 03:00. Certificate files are exempt.
+- **Retention (M-186, U32, C18).** Identity and evidence files are deleted 30 days after the decision; only the decision record is kept. A daily sweep runs at 03:00. Certificate files are exempt. **2026-12-03 (owner): recruiter/agency KYC files are no longer deleted after the decision; they stay until the account is deleted (the sweep skips purpose `kyc`).**
 - **Candidate "Delete my data" (M-188 + OD15).** Confirm dialog with the current password (A: recruiter Part D #10). It deletes:
   - the account, profile, files, applications, alerts and AI caches;
   - enrolments, saved jobs, shortlist entries and recruiter notes about the candidate;
