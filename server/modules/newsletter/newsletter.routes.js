@@ -4,6 +4,7 @@ import { ENUMS } from '../../config/enums.js'
 import { LIMITS } from '../../config/limits.js'
 import { auditedExport } from '../../lib/csv.js'
 import { t } from '../../lib/i18n.js'
+import { pageQuery } from '../../lib/pages.js'
 import { objectId, siteLanguage, validate } from '../../lib/validate.js'
 import { requireAuth, requireRole } from '../../middleware/auth.js'
 import { requirePermission } from '../../middleware/permissions.js'
@@ -36,7 +37,7 @@ export const adminRouter = Router()
 const view = requirePermission('content.view')
 adminRouter.use(requireAuth, requireRole('admin'))
 
-const listQuery = z.object({ status: z.enum(ENUMS.subscriberStatus).default('confirmed'), page: z.coerce.number().int().min(1).default(1) })
+const listQuery = z.object({ status: z.enum(ENUMS.subscriberStatus).default('confirmed'), ...pageQuery })
 
 adminRouter.get('/', view, validate({ query: listQuery }), async (req, res) => {
   res.json(await newsletter.adminList(req.query))

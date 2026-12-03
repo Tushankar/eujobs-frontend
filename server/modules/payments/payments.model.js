@@ -1,5 +1,6 @@
 import mongoose from 'mongoose'
 import { ENUMS } from '../../config/enums.js'
+import { trackWrites } from '../../lib/writeVersions.js'
 
 const { Schema } = mongoose
 const localized = { en: String, es: String, fr: String }
@@ -108,6 +109,8 @@ const stripeEventSchema = new Schema({
   processedAt: { type: Date, default: Date.now },
 })
 
+trackWrites(subscriptionSchema, 'Subscription')
+trackWrites(paymentSchema, 'Payment')
 export const Subscription = mongoose.model('Subscription', subscriptionSchema)
 export const Payment = mongoose.model('Payment', paymentSchema)
 export const Counter = mongoose.model('Counter', counterSchema)

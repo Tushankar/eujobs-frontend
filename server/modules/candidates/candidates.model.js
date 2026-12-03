@@ -1,5 +1,6 @@
 import mongoose from 'mongoose'
 import { ENUMS } from '../../config/enums.js'
+import { trackWrites } from '../../lib/writeVersions.js'
 
 const { Schema } = mongoose
 const { ObjectId } = Schema.Types
@@ -47,4 +48,6 @@ const profileSchema = new Schema(
 )
 profileSchema.index({ 'location.countryCode': 1 })
 
+// 2026-12-03: the admin tables' cached rows read profiles.
+trackWrites(profileSchema, 'CandidateProfile')
 export const CandidateProfile = mongoose.model('CandidateProfile', profileSchema)

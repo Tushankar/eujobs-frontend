@@ -1,7 +1,7 @@
 import { HIRING_ROLES } from '../../config/enums.js'
 import { signedUrl } from '../../lib/files.js'
 import { t } from '../../lib/i18n.js'
-import { paginate } from '../../lib/pages.js'
+import { paginate, rowCache } from '../../lib/pages.js'
 import { AppError } from '../../lib/errors.js'
 import { Application } from '../applications/applications.model.js'
 import { CandidateProfile } from '../candidates/candidates.model.js'
@@ -126,9 +126,15 @@ async function recruiterRows(role = 'recruiter') {
 
 const matchesText = (row, q) => !q || [row.fullName, row.email, row.company?.displayName].some((text) => searchText(text).includes(searchText(q)))
 
+/*
+ * 2026-12-03: the rows of each role are built once and reused by every page, filter, export, the Dashboard and
+ * Analytics until one of the models they read is written (or a minute passes: a plan can lapse without a write).
+ */
+const roleRows = rowCache(['User', 'CandidateProfile', 'VerificationSubmission', 'Subscription', 'Company', 'Enrollment', 'Certificate'])
+
 /** Every row of one table matching the query (search, status or state, country and the candidate filters). */
 export async function filteredUsers(query) {
-  const rows = query.role === 'candidate' ? await candidateRows() : await recruiterRows(query.role)
+  const rows = await roleRows.get(query.role, (role) => (role === 'candidate' ? candidateRows() : recruiterRows(role)))
   return rows.filter(
     (row) =>
       matchesText(row, query.q) &&

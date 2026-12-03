@@ -268,6 +268,7 @@ export const LIMITS = {
     batchSize: 100,
     batchPauseMs: MINUTE,
   },
-  // M-206: the four paginated admin tables
-  adminTable: { pageSize: 20, maxPageSize: 100 },
+  // 2026-12-03 (owner): every list pages. Tables offer `sizes` rows per page; feeds add `feed` per "Show more".
+  // Rows that need joins to filter are cached `rowCacheMs` at most (writes clear them sooner).
+  pages: { pageSize: 20, sizes: [10, 20, 50, 100], maxPageSize: 100, feed: 12, rowCacheMs: 60_000 },
 }

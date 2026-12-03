@@ -1,6 +1,7 @@
 import mongoose from 'mongoose'
 import { ENUMS } from '../../config/enums.js'
 import { LIMITS } from '../../config/limits.js'
+import { trackWrites } from '../../lib/writeVersions.js'
 
 const { Schema } = mongoose
 
@@ -137,6 +138,9 @@ const certificateSchema = new Schema(
 certificateSchema.index({ code: 1 }, { unique: true })
 certificateSchema.index({ userId: 1 })
 
+trackWrites(courseSchema, 'Course')
+trackWrites(enrollmentSchema, 'Enrollment')
+trackWrites(certificateSchema, 'Certificate')
 export const Course = mongoose.model('Course', courseSchema)
 export const Enrollment = mongoose.model('Enrollment', enrollmentSchema)
 export const QuizAttempt = mongoose.model('QuizAttempt', quizAttemptSchema)

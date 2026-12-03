@@ -1,5 +1,6 @@
 import mongoose from 'mongoose'
 import { ENUMS } from '../../config/enums.js'
+import { trackWrites } from '../../lib/writeVersions.js'
 
 const { Schema } = mongoose
 const { ObjectId } = Schema.Types
@@ -29,4 +30,5 @@ const submissionSchema = new Schema(
 submissionSchema.index({ status: 1, submittedAt: 1 })
 submissionSchema.index({ userId: 1, category: 1 })
 
+trackWrites(submissionSchema, 'VerificationSubmission')
 export const VerificationSubmission = mongoose.model('VerificationSubmission', submissionSchema)

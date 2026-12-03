@@ -3,6 +3,7 @@ import { config } from '../../config/env.js'
 import { LIMITS } from '../../config/limits.js'
 import { AppError } from '../../lib/errors.js'
 import { sendEmail } from '../../lib/mailer.js'
+import { findPage } from '../../lib/pages.js'
 import { NewsletterSubscriber } from './newsletter.model.js'
 
 /*
@@ -81,16 +82,14 @@ const adminDto = (subscriber) => ({
 })
 
 /** admin › Website › Subscribers: one status, newest first, with every status's count. */
-export async function adminList({ status, page }) {
-  const { pageSize } = LIMITS.adminTable
-  const [items, total, grouped] = await Promise.all([
-    NewsletterSubscriber.find({ status }).sort({ createdAt: -1 }).skip((page - 1) * pageSize).limit(pageSize),
-    NewsletterSubscriber.countDocuments({ status }),
+export async function adminList({ status, page, pageSize }) {
+  const [result, grouped] = await Promise.all([
+    findPage(NewsletterSubscriber, { status }, { sort: { createdAt: -1, _id: -1 }, page, pageSize }),
     NewsletterSubscriber.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
   ])
   const counts = { pending: 0, confirmed: 0, unsubscribed: 0 }
   for (const { _id, count } of grouped) counts[_id] = count
-  return { items: items.map(adminDto), total, page, pageSize, counts }
+  return { ...result, items: result.items.map(adminDto), counts }
 }
 
 /** The confirmed addresses for the CSV export. */

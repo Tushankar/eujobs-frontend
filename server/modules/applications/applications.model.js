@@ -1,5 +1,6 @@
 import mongoose from 'mongoose'
 import { ENUMS } from '../../config/enums.js'
+import { trackWrites } from '../../lib/writeVersions.js'
 
 const { Schema } = mongoose
 const { ObjectId } = Schema.Types
@@ -74,5 +75,6 @@ applicationSchema.index({ companyId: 1, appliedAt: -1 })
 /** An application is active until it is withdrawn or not selected (M-082, M-094). */
 export const ACTIVE_FILTER = { status: { $nin: ['withdrawn', 'not_selected'] } }
 
+trackWrites(applicationSchema, 'Application')
 export const PipelineStage = mongoose.model('PipelineStage', pipelineStageSchema)
 export const Application = mongoose.model('Application', applicationSchema)
