@@ -39,7 +39,12 @@
     "range": "{{from}}–{{to}} sur {{total}}",
     "previous": "Précédent",
     "next": "Suivant",
-    "page": "Page {{page}} sur {{pages}}"
+    "page": "Page {{page}} sur {{pages}}",
+    "goTo": "Page {{page}}",
+    "compact": "{{page}} / {{pages}}",
+    "rowsPerPage": "Lignes par page",
+    "showMore": "Afficher plus",
+    "shownOf": "{{shown}} sur {{total}} affichés"
   },
   "verifiedCompany": "Entreprise vérifiée",
   "report": {
