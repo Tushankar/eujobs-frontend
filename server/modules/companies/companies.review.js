@@ -17,9 +17,6 @@ import { celebrate } from '../users/celebrations.js'
  * Moderation › Account review (§3.12, M-165, OQ-2, P4-Q2): recruiters by status, the review detail and the
  * decisions. Decision emails always go out (M-095); every decision is audited (M-162).
  */
-const DAY_MS = 24 * 60 * 60 * 1000
-const KYC_RETENTION_MS = 30 * DAY_MS // M-186, U32
-
 // P4-Q2: the decisions each status allows.
 const ACTIONS = {
   pending_review: ['approved', 'rejected', 'suspended'],
@@ -140,9 +137,7 @@ export async function decideAccount(admin, userId, { decision, reason }) {
     company.reviewHistory.push({ decision, reason: reason || undefined, by: admin._id, at: now })
     await company.save()
     if (decision === 'approved') await createDefaultStages(company, user.language)
-    // M-186, P4-D4: KYC files go 30 days after the latest decision.
-    const fileIds = (await KycDocument.find({ companyId: company._id }, 'fileId')).map((document) => document.fileId)
-    await File.updateMany({ _id: { $in: fileIds } }, { deleteAfter: new Date(now.getTime() + KYC_RETENTION_MS) })
+    // 2026-12-03: KYC files are kept for as long as the account exists (no 30-day deletion after the decision).
   }
 
   // 2026-11-20: agencies sign in at /agencies/login and keep their onboarding under /agency.

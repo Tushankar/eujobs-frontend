@@ -151,7 +151,7 @@ describe('account review (M-165, OQ-2, P4-Q2, P4-D4)', () => {
     assert.equal(file.status, 200)
   })
 
-  it('approves: status, default stages in the recruiter language, email, audit and KYC retention', async () => {
+  it('approves: status, default stages in the recruiter language, email, audit, and KYC files kept', async () => {
     const owner = await createUser({ role: 'admin', isOwner: true })
     const user = await submitted({ language: 'es', languageExplicit: true })
     const res = await decide(owner, user, { decision: 'approved' })
@@ -169,7 +169,8 @@ describe('account review (M-165, OQ-2, P4-Q2, P4-D4)', () => {
     ])
     assert.equal(mailTo(user.email, 'recruiter_approved')[0].language, 'es')
     assert.equal(await AuditEvent.countDocuments({ type: 'moderation.account_approved' }), 1)
-    assert.ok((await File.findOne({ ownerId: user._id, purpose: 'kyc' })).deleteAfter > new Date(Date.now() + 29 * 24 * 3600 * 1000))
+    // 2026-12-03: KYC files are no longer scheduled for deletion after the decision.
+    assert.equal((await File.findOne({ ownerId: user._id, purpose: 'kyc' })).deleteAfter ?? null, null)
     assert.equal((await api().get('/api/v1/recruiter/company').set(auth(await User.findById(user._id)))).status, 200)
   })
 

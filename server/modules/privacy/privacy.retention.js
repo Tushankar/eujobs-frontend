@@ -10,12 +10,12 @@ import { Notification } from '../notifications/notifications.model.js'
 import { VerificationSubmission } from '../verification/verification.model.js'
 
 /*
- * The daily retention sweep at 03:00 server time (M-186, U32, C18, P11b-Q5). Identity, KYC and evidence files are
+ * The daily retention sweep at 03:00 server time (M-186, U32, C18, P11b-Q5). Identity and evidence files are
  * deleted once their `deleteAfter` (30 days after the decision, set when it is taken) has passed; the decision records
- * stay. Certificate files are exempt. Notifications older than 90 days go too (the TTL index does the same; the sweep
- * makes it happen at a known time).
+ * stay. Certificate files are exempt, and (2026-12-03) so are recruiter/agency KYC files, kept until the account is
+ * deleted. Notifications older than 90 days go too (the TTL index does the same; the sweep makes it happen at a known time).
  */
-const EXEMPT = ['certificate_file', 'certificate_pdf']
+const EXEMPT = ['certificate_file', 'certificate_pdf', 'kyc']
 const DAY_MS = 24 * 60 * 60 * 1000
 
 export async function retentionSweep(now = new Date()) {

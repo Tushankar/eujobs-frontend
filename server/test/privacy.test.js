@@ -339,7 +339,7 @@ describe('DELETE /me: recruiter deletion (M-189, OD15, OQ-6k, P12-Q5)', () => {
 })
 
 describe('retention-sweep (M-186, U32, C18, P11b-Q5)', () => {
-  test('at 03:00 it deletes due evidence and KYC files and old notifications; decisions and certificate files stay', async () => {
+  test('at 03:00 it deletes due evidence files and old notifications; decisions, certificate and KYC files stay', async () => {
     const candidate = await createUser()
     // Everything is dated from the 03:00 tick below, so the test does not depend on the time it runs.
     const threeAm = new Date()
@@ -348,6 +348,8 @@ describe('retention-sweep (M-186, U32, C18, P11b-Q5)', () => {
     const evidence = await storeFile({ ownerId: candidate._id, purpose: 'evidence', buffer: await image('png'), ext: 'png', originalName: 'id.png', deleteAfter: past })
     const notDue = await storeFile({ ownerId: candidate._id, purpose: 'evidence', buffer: await image('png'), ext: 'png', originalName: 'id2.png', deleteAfter: new Date(threeAm.getTime() + 86_400_000) })
     const certificateFile = await storeFile({ ownerId: candidate._id, purpose: 'certificate_file', buffer: await textPdf(['Cert']), ext: 'pdf', originalName: 'cert.pdf', deleteAfter: past })
+    // 2026-12-03: a KYC file scheduled before the change (past deleteAfter) is kept.
+    const kycFile = await storeFile({ ownerId: candidate._id, purpose: 'kyc', buffer: await textPdf(['KYC']), ext: 'pdf', originalName: 'id.pdf', deleteAfter: past })
     const submission = await VerificationSubmission.create({ userId: candidate._id, category: 'identity', evidenceType: 'passport', fileId: evidence._id, status: 'approved', reviewedAt: new Date(threeAm.getTime() - 31 * 86_400_000) })
     const old = await notify(candidate, 'verification_decided', { params: { decision: 'approved', category: 'identity' }, target: { kind: 'page', id: 'verification' }, at: new Date(threeAm.getTime() - 91 * 86_400_000) })
     const recent = await notify(candidate, 'verification_decided', { params: { decision: 'approved', category: 'identity' }, target: { kind: 'page', id: 'verification' }, at: new Date(threeAm.getTime() - 89 * 86_400_000) })
@@ -363,6 +365,7 @@ describe('retention-sweep (M-186, U32, C18, P11b-Q5)', () => {
     assert.deepEqual([decided.status, decided.fileId], ['approved', null])
     assert.equal(await onDisk(notDue), true)
     assert.equal(await onDisk(certificateFile), true)
+    assert.equal(await onDisk(kycFile), true)
     assert.equal(await Notification.exists({ _id: old._id }), null)
     assert.ok(await Notification.exists({ _id: recent._id }))
     assert.ok(await JobRun.exists({ name: 'retention-sweep', lastRunAt: threeAm }))
