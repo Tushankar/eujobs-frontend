@@ -169,12 +169,16 @@ export default {
       await Promise.all([sarah, emma].map((page) => page.waitForSelector('[data-recording-indicator]', { timeout: 30_000 })))
       step('8. The interview: they take turns; a ring shows who speaks, a mark who is muted')
       const mic = '[data-call-page] footer button[aria-pressed]'
+      // Sarah asks (Emma muted), then Emma answers (Sarah muted); then both stay muted while they type in the chat.
+      // (Two looped test clips talking over each other for long made the transcript loop one voice: 2026-12-03.)
       await emma.click(mic)
-      await beat(10_000)
+      const voices = [{ file: DEMO_VOICES.recruiter.file, at: (Date.now() - started) / 1000 + 0.5 }]
+      await beat(12_000)
+      await sarah.click(mic)
       await emma.click(mic)
-      await sarah.click(mic)
-      await beat(13_000)
-      await sarah.click(mic)
+      voices.push({ file: DEMO_VOICES.candidate.file, at: (Date.now() - started) / 1000 + 0.5 })
+      await beat(17_000)
+      await emma.click(mic)
 
       step('9. Messages in the call are the same conversation as in Messages')
       await emma.click('[data-chat-toggle]')
@@ -229,7 +233,7 @@ export default {
       const duration = (Date.now() - started) / 1000
       captions.forEach((caption, index) => (caption.until = captions[index + 1]?.at ?? duration))
       writeFileSync(join(outDir, 'captions.json'), JSON.stringify(captions, null, 2))
-      compose(outDir, captions)
+      compose(outDir, captions, voices)
       ctx.note(`video: ${join(outDir, 'interview-demo.mp4')} (${Math.round(duration)} s)`)
     } finally {
       for (const recorder of recorders) await recorder.stop().catch(() => {})
@@ -242,7 +246,7 @@ export default {
  * Both recordings side by side (each 1440×900 scaled to 960×600), a label above each and the step caption below:
  * 1920×760 H.264, ready to share.
  */
-function compose(outDir, captions) {
+function compose(outDir, captions, voices = []) {
   const font = 'C\\:/Windows/Fonts/segoeuib.ttf'
   const textFile = (name, text) => {
     writeFileSync(join(outDir, name), text)
@@ -262,5 +266,12 @@ function compose(outDir, captions) {
   ].join(';')
   const script = join(outDir, 'filter.txt')
   writeFileSync(script, graph)
-  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', join(outDir, 'recruiter.webm'), '-i', join(outDir, 'candidate.webm'), '-/filter_complex', script, '-map', '[out]', '-c:v', 'libx264', '-preset', 'medium', '-crf', '22', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', join(outDir, 'interview-demo.mp4')])
+  const silent = join(outDir, 'interview-demo-silent.mp4')
+  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', join(outDir, 'recruiter.webm'), '-i', join(outDir, 'candidate.webm'), '-/filter_complex', script, '-map', '[out]', '-c:v', 'libx264', '-preset', 'medium', '-crf', '22', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', silent])
+  // The screen recorder takes no sound: the voices are the clips the test microphones played, each placed when that
+  // person spoke (the other one muted), so the speaking ring and the voice line up.
+  const inputs = voices.flatMap((voice) => ['-i', join(FIXTURES_DIR, voice.file)])
+  const delayed = voices.map((voice, index) => `[${index + 1}:a]adelay=${Math.round(voice.at * 1000)}:all=1[v${index}]`)
+  const mix = `${delayed.join(';')};${voices.map((_, index) => `[v${index}]`).join('')}amix=inputs=${voices.length}:duration=longest:normalize=0,loudnorm=I=-16:TP=-1.5,apad[mix]`
+  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', silent, ...inputs, '-filter_complex', mix, '-map', '0:v', '-map', '[mix]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-shortest', join(outDir, 'interview-demo.mp4')])
 }
