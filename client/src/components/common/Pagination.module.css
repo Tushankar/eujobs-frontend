@@ -1,11 +1,14 @@
 /* Design A (owner 2026-12-03): range · numbered pills · rows per page. Laid out by the pager's own width. */
 .pagination {
   container-type: inline-size;
+  padding-top: 16px;
+}
+
+.bar {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 12px;
-  padding-top: 16px;
 }
 
 .range {
@@ -109,7 +112,7 @@
 
 /* Medium width: the range and rows per page share the first line, the numbers go under them. */
 @container (max-width: 720px) {
-  .pagination {
+  .bar {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
