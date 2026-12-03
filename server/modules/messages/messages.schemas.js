@@ -18,8 +18,7 @@ export const messageBody = z.object({ body })
  * ("Show more", "Load earlier messages"); a poll then refreshes exactly what is shown. The inbox adds a feed step, a
  * thread a longer one (a chat reads in runs of messages).
  */
-const MAX_LIMIT = 1000
-export const THREAD_STEP = 50
-const limit = (step) => z.coerce.number().int().min(1).max(MAX_LIMIT).default(step)
+export const THREAD_STEP = LIMITS.pages.thread
+const limit = (step) => z.coerce.number().int().min(1).max(LIMITS.pages.maxLimit).default(step)
 export const listQuery = z.object({ limit: limit(LIMITS.pages.feed) })
 export const threadQuery = z.object({ limit: limit(THREAD_STEP) })

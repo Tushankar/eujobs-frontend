@@ -270,5 +270,7 @@ export const LIMITS = {
   },
   // 2026-12-03 (owner): every list pages. Tables offer `sizes` rows per page; feeds add `feed` per "Show more".
   // Rows that need joins to filter are cached `rowCacheMs` at most (writes clear them sooner).
-  pages: { pageSize: 20, sizes: [10, 20, 50, 100], maxPageSize: 100, feed: 12, rowCacheMs: 60_000 },
+  // Polled lists (inbox, chat thread) and the admin user page's sub-lists grow a `limit` instead, up to `maxLimit`;
+  // a thread loads `thread` earlier messages at a time.
+  pages: { pageSize: 20, sizes: [10, 20, 50, 100], maxPageSize: 100, feed: 12, thread: 50, maxLimit: 1000, rowCacheMs: 60_000 },
 }

@@ -33,7 +33,7 @@ export const agreeBody = z.object({ version: z.number().int().min(1) })
 
 /* 2026-11-20: placements */
 export const placementsQuery = z.object({ view: z.enum(['offered', 'upcoming', 'running', 'over']).optional() })
-// 2026-12-03: the agency's list pages (the candidate's own list is not paged).
+// 2026-12-03: the agency's list pages (the candidate's own list has candidatePlacementsQuery).
 export const agencyPlacementsQuery = placementsQuery.extend(pageQuery)
 // 2026-12-03: the candidate's Agencies page (its placements, `confirmed` = every phase, and its agencies) pages too.
 export const candidatePlacementsQuery = z.object({ view: z.enum(['offered', 'confirmed', 'upcoming', 'running', 'over']).optional(), ...pageQuery })

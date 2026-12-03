@@ -55,7 +55,7 @@ export const listQuery = z.object(pageQuery)
 export const rolesQuery = z.object({ q: q.optional(), status: z.enum(ENUMS.roleStatus).optional(), ...pageQuery })
 export const accessUsersQuery = z.object({ q: q.optional(), ...pageQuery })
 // 2026-12-03: how many applications and courses the user detail page shows ("Show more" raises them).
-const shownRows = z.coerce.number().int().min(1).max(1000).optional()
+const shownRows = z.coerce.number().int().min(1).max(LIMITS.pages.maxLimit).optional()
 export const userDetailQuery = z.object({ applications: shownRows, courses: shownRows })
 
 export const auditQuery = z.object({
