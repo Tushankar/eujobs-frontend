@@ -110,25 +110,23 @@
 /* Medium width: the range and rows per page share the first line, the numbers go under them. */
 @container (max-width: 720px) {
   .pagination {
-    grid-template-columns: 1fr auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
   }
 
   .pages {
-    grid-column: 1 / -1;
-    grid-row: 2;
+    order: 1;
+    flex-basis: 100%;
     justify-content: center;
   }
 }
 
 /* Phones: "41–60 of 340   ‹ 4 / 17 ›", rows per page dropped (the default size reads well on a phone). */
 @container (max-width: 480px) {
-  .pagination {
-    grid-template-columns: 1fr auto;
-  }
-
   .pages {
-    grid-column: auto;
-    grid-row: auto;
+    order: 0;
+    flex-basis: auto;
   }
 
   .numbers,

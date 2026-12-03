@@ -34,7 +34,8 @@ export default function Pagination({ page, pageSize, total, onChange, onPageSize
   const format = useFormat()
   const { data: config } = useGetConfigQuery()
   const ref = useRef(null)
-  const sizes = config?.limits.pages.sizes ?? [pageSize]
+  // A size typed into the URL that is not offered still shows as chosen.
+  const sizes = [...new Set([...(config?.limits.pages.sizes ?? []), pageSize])].sort((a, b) => a - b)
   const pages = Math.max(1, Math.ceil(total / pageSize))
   if (total <= Math.min(pageSize, onPageSizeChange ? sizes[0] : pageSize)) return null
   const from = (page - 1) * pageSize + 1
