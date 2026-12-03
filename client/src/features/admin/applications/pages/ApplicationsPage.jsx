@@ -16,6 +16,7 @@ import { downloadFromApi } from '@/lib/download.js'
 import { useErrorText } from '@/lib/forms.js'
 import { useFormat, usePreferences } from '@/lib/preferences.js'
 import { useUrlFilters } from '@/lib/useUrlFilters.js'
+import { usePrefetchNextPage, useUrlPaging } from '@/lib/paging.js'
 import { useGetAdminApplicationsQuery } from '../api.js'
 import styles from './ApplicationsPage.module.css'
 import CountryField from '@/components/common/CountryField.jsx'
@@ -33,10 +34,13 @@ export default function ApplicationsPage() {
   const errorText = useErrorText()
   const { me } = usePreferences()
   const countries = useCountryOptions()
-  const { params, setFilter, search, setSearch, clearFilters } = useUrlFilters()
+  const urlFilters = useUrlFilters()
+  const { params, setFilter, search, setSearch, clearFilters } = urlFilters
+  const paging = useUrlPaging(urlFilters)
   const filters = Object.fromEntries(['q', 'status', 'country'].map((name) => [name, params.get(name) ?? '']))
-  const query = { page: Number(params.get('page')) || 1, ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value)) }
-  const result = useGetAdminApplicationsQuery(query, { refetchOnMountOrArgChange: true })
+  const query = { ...paging.args, ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value)) }
+  const result = useGetAdminApplicationsQuery(query)
+  usePrefetchNextPage('getAdminApplications', query, result.currentData)
   const { data, isSuccess } = result
   const table = tableState(result, data?.items ?? [])
   const [exporting, setExporting] = useState(false)
@@ -47,7 +51,7 @@ export default function ApplicationsPage() {
     setExporting(true)
     setExportError('')
     try {
-      await downloadFromApi('/admin/applications/export', { ...query, page: undefined })
+      await downloadFromApi('/admin/applications/export', { ...query, page: undefined, pageSize: undefined })
     } catch (error) {
       setExportError(errorText.code(error))
     } finally {
@@ -118,7 +122,7 @@ export default function ApplicationsPage() {
         {table.loading || data?.items.length > 0 ? (
           <>
             <DataTable className={styles.table} loading={table.loading} busy={table.busy} caption={t('caption')} columns={columns} rows={data?.items ?? []} getRowKey={(row) => row.id} />
-            {data && <Pagination page={data.page} pageSize={data.pageSize} total={data.total} onChange={(next) => setFilter('page', String(next))} />}
+            {data && <Pagination {...paging.pager(data)} />}
           </>
         ) : (
           isSuccess && (

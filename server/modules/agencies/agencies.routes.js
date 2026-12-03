@@ -20,8 +20,8 @@ const answer = (work, status = 200) => async (req, res) => {
   res.status(status).json(await agencies.clientDto(await work(req), req.user._id))
 }
 
-clientsRouter.get('/', async (req, res) => {
-  res.json(await agencies.listClients(req.user, req.company))
+clientsRouter.get('/', validate({ query: schemas.clientsQuery }), async (req, res) => {
+  res.json(await agencies.listClients(req.user, req.company, req.query))
 })
 
 // Before /:id, so "companies" is not read as a client id.
@@ -62,11 +62,11 @@ talentRouter.use(requireAuth, requireApprovedAgency)
 
 const membershipParams = validate({ params: schemas.clientParams })
 talentRouter.get('/', validate({ query: schemas.talentQuery }), async (req, res) => {
-  res.json(await books.listTalent(req.company, req.query.status))
+  res.json(await books.listTalent(req.company, req.query))
 })
 // Phase 6 (2026-11-23): the books ranked for one agency job; AI reasons are an Agency Plus feature. Before /:id routes.
 talentRouter.get('/ranking', validate({ query: schemas.rankingQuery }), async (req, res) => {
-  res.json(await ranking.rankTalent(req.company, req.query.jobId))
+  res.json(await ranking.rankTalent(req.company, req.query.jobId, req.query))
 })
 talentRouter.post('/ranking/reasons', requireEntitlement('ai', ['agency']), validate({ body: schemas.rankingBody }), async (req, res) => {
   res.json(await ranking.rankingReasons(req.user, req.company, req.body.jobId))
@@ -88,8 +88,8 @@ talentRouter.post('/:id/end', membershipParams, async (req, res) => {
 export const candidateRouter = Router()
 candidateRouter.use(requireAuth, requireRole('candidate'))
 
-candidateRouter.get('/', async (req, res) => {
-  res.json(await books.myAgencies(req.user))
+candidateRouter.get('/', validate({ query: schemas.candidateAgenciesQuery }), async (req, res) => {
+  res.json(await books.myAgencies(req.user, req.query))
 })
 candidateRouter.post('/:companyId/join', validate({ params: schemas.companyParams }), async (req, res) => {
   res.status(201).json(await books.join(req.user, req.params.companyId))
@@ -111,8 +111,8 @@ candidateRouter.post('/memberships/:id/end', membershipParams, async (req, res) 
 export const agencyPlacementsRouter = Router()
 agencyPlacementsRouter.use(requireAuth, requireApprovedAgency)
 
-agencyPlacementsRouter.get('/', validate({ query: schemas.placementsQuery }), async (req, res) => {
-  res.json(await placements.agencyPlacements(req.user, req.company, req.query.view))
+agencyPlacementsRouter.get('/', validate({ query: schemas.agencyPlacementsQuery }), async (req, res) => {
+  res.json(await placements.agencyPlacements(req.user, req.company, req.query))
 })
 // Phase 6: before /:id routes.
 agencyPlacementsRouter.post('/offer', validate({ body: schemas.offerBody }), async (req, res) => {
@@ -132,8 +132,8 @@ agencyPlacementsRouter.post('/:id/withdraw', membershipParams, async (req, res) 
 export const candidatePlacementsRouter = Router()
 candidatePlacementsRouter.use(requireAuth, requireRole('candidate'))
 
-candidatePlacementsRouter.get('/', validate({ query: schemas.placementsQuery }), async (req, res) => {
-  res.json(await placements.myPlacements(req.user, req.query.view))
+candidatePlacementsRouter.get('/', validate({ query: schemas.candidatePlacementsQuery }), async (req, res) => {
+  res.json(await placements.myPlacements(req.user, req.query))
 })
 // Before /:id routes.
 candidatePlacementsRouter.get('/check', validate({ query: schemas.checkQuery }), async (req, res) => {

@@ -30,6 +30,8 @@ export default function MoveNoteDialog({ candidateId, candidateName, jobTitle, f
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState(null)
   const notes = data?.items ?? []
+  // 2026-12-03: the notes come a page at a time; the count is the server's total.
+  const total = data?.total ?? notes.length
   const max = config?.limits.note.max
 
   async function move() {
@@ -76,9 +78,9 @@ export default function MoveNoteDialog({ candidateId, candidateName, jobTitle, f
         <section className={styles.notes} aria-labelledby="move-notes-title">
           <div className={styles.notesHead}>
             <h3 id="move-notes-title" className={styles.notesTitle}>
-              {t('applications:moveNote.notes', { total: notes.length })}
+              {t('applications:moveNote.notes', { total })}
             </h3>
-            {candidateId && notes.length > SHOWN && (
+            {candidateId && total > SHOWN && (
               <Link to={hiringPath(`find-candidates/${candidateId}/notes`)} className={styles.all} onClick={onClose}>
                 {t('applications:moveNote.all')}
               </Link>

@@ -3,20 +3,21 @@ import { useOutletContext } from 'react-router-dom'
 import { CircleCheck } from 'lucide-react'
 import { Icon, Skeleton, SkeletonRegion } from '@/components/ui'
 import SectionTitle from '@/components/common/SectionTitle.jsx'
+import ShowMore from '@/components/common/ShowMore.jsx'
 import { useFormat } from '@/lib/preferences.js'
-import { useGetCandidateActivityQuery } from '../api.js'
+import { useGetCandidateActivityInfiniteQuery } from '../api.js'
 import ProfileSection from '../components/ProfileSection.jsx'
 import styles from './CandidateActivityPage.module.css'
 
 const SKELETON_EVENTS = 4
 
-/** Activity tab (M-081): the company-wide timeline, stored as type + params and translated here. */
+/** Activity tab (M-081): the company-wide timeline, stored as type + params and translated here; newest 12, then "Show more" (2026-12-03). */
 export default function CandidateActivityPage() {
   const { t } = useTranslation()
   const format = useFormat()
   const { candidate } = useOutletContext()
-  const { data, isLoading } = useGetCandidateActivityQuery(candidate.id)
-  const events = data?.items ?? []
+  const { data, isLoading, fetchNextPage, isFetchingNextPage } = useGetCandidateActivityInfiniteQuery(candidate.id)
+  const events = data?.pages.flatMap((page) => page.items) ?? []
 
   function describe(event) {
     const actor = event.actor?.name ?? t('discovery:activityTab.candidate')
@@ -60,6 +61,7 @@ export default function CandidateActivityPage() {
           ))}
         </ul>
       )}
+      <ShowMore shown={events.length} total={data?.pages[0]?.total} loading={isFetchingNextPage} onMore={() => fetchNextPage()} />
     </ProfileSection>
   )
 }

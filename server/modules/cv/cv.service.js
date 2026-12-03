@@ -1,6 +1,7 @@
 import { LIMITS } from '../../config/limits.js'
 import { AppError, fieldError } from '../../lib/errors.js'
 import { removeFiles, signedUrl, storeFile } from '../../lib/files.js'
+import { findPage } from '../../lib/pages.js'
 import { extractText } from '../../lib/pdfText.js'
 import { loadProfile, saveProfile } from '../candidates/candidates.service.js'
 import { Company } from '../companies/companies.model.js'
@@ -103,24 +104,34 @@ export async function deleteVersion(user, id) {
 
 const companyNames = async (ids) => new Map((await Company.find({ _id: { $in: ids } }, 'displayName')).map((company) => [String(company._id), company.displayName]))
 
-/** GET /candidate/cv/requests: pending first, then decided, newest first. */
-export async function listRequests(user) {
-  const requests = await CvAccessRequest.find({ candidateId: user._id }).sort({ createdAt: -1 })
+// 2026-12-03: both lists page on the server (the download log grows with every company view).
+export const CV_LOG_PAGE = 10
+
+/** GET /candidate/cv/requests?page=&pageSize=: pending first, then decided, newest first; one page. */
+export async function listRequests(user, { page = 1, pageSize = CV_LOG_PAGE } = {}) {
+  const filter = { candidateId: user._id }
+  const total = await CvAccessRequest.countDocuments(filter)
+  const current = Math.min(page, Math.max(1, Math.ceil(total / pageSize)))
+  const requests = await CvAccessRequest.aggregate([
+    { $match: filter },
+    { $addFields: { pending: { $cond: [{ $eq: ['$status', 'pending'] }, 1, 0] } } },
+    { $sort: { pending: -1, createdAt: -1, _id: -1 } },
+    { $skip: (current - 1) * pageSize },
+    { $limit: pageSize },
+  ])
   const names = await companyNames(requests.map((request) => request.companyId))
   const versions = new Map((await CvVersion.find({ _id: { $in: requests.map((request) => request.cvVersionId).filter(Boolean) } }, 'number')).map((version) => [String(version._id), version.number]))
-  const items = requests
-    .map((request) => ({
-      id: String(request._id),
-      company: { displayName: names.get(String(request.companyId)) ?? null },
-      reason: request.reason,
-      details: request.details ?? '',
-      status: request.status,
-      createdAt: request.createdAt,
-      decidedAt: request.decidedAt ?? null,
-      versionNumber: request.cvVersionId ? versions.get(String(request.cvVersionId)) ?? null : null,
-    }))
-    .sort((a, b) => Number(b.status === 'pending') - Number(a.status === 'pending'))
-  return { items, total: items.length, page: 1, pageSize: items.length }
+  const items = requests.map((request) => ({
+    id: String(request._id),
+    company: { displayName: names.get(String(request.companyId)) ?? null },
+    reason: request.reason,
+    details: request.details ?? '',
+    status: request.status,
+    createdAt: request.createdAt,
+    decidedAt: request.decidedAt ?? null,
+    versionNumber: request.cvVersionId ? versions.get(String(request.cvVersionId)) ?? null : null,
+  }))
+  return { items, total, page: current, pageSize }
 }
 
 /** Approve by choosing which version to share (A: recruiter RQ-44), or decline; nothing else is shared. */
@@ -142,9 +153,10 @@ export async function decideRequest(user, id, { decision, versionId }) {
   await (asker ? notify(asker, 'cv_request_decided', options) : notifyCompany(request.companyId, 'cv_request_decided', options))
 }
 
-/** GET /candidate/cv/downloads: every view of the candidate's CV files by a company (M-187). */
-export async function listDownloads(user) {
-  const logs = await FileAccessLog.find({ ownerId: user._id, companyId: { $ne: null } }).sort({ at: -1 })
+/** GET /candidate/cv/downloads?page=&pageSize=: every view of the candidate's CV files by a company (M-187), a page at a time. */
+export async function listDownloads(user, paging) {
+  const list = await findPage(FileAccessLog, { ownerId: user._id, companyId: { $ne: null } }, { sort: { at: -1, _id: -1 }, ...paging })
+  const logs = list.items
   const names = await companyNames(logs.map((log) => log.companyId))
   const versions = new Map((await CvVersion.find({ userId: user._id, fileId: { $in: logs.map((log) => log.fileId) } }, 'fileId number originalName')).map((version) => [String(version.fileId), version]))
   const items = logs.map((log) => {
@@ -156,5 +168,5 @@ export async function listDownloads(user) {
       at: log.at,
     }
   })
-  return { items, total: items.length, page: 1, pageSize: items.length }
+  return { ...list, items }
 }

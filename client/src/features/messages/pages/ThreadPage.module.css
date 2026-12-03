@@ -180,3 +180,10 @@
   align-items: center;
   max-width: none;
 }
+
+/* 2026-12-03: "Load earlier messages" above the oldest message shown. */
+.earlier {
+  display: flex;
+  justify-content: center;
+  padding: 16px 20px 0;
+}

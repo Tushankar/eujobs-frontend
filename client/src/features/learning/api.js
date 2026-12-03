@@ -5,13 +5,25 @@ import { api } from '@/app/api.js'
  * progress (U15), the final quiz (M-104), certificates (M-105) and suggestions (OQ-3). Paid courses go through the
  * Phase 5 Checkout (`kind: course`); its return page refreshes 'Enrollments'.
  */
+/** 2026-12-03: a "Show more" feed asks for the next page while the pages so far are fewer than the total. */
+const feedPages = { initialPageParam: 1, getNextPageParam: (last) => (last.page * last.pageSize < last.total ? last.page + 1 : undefined) }
+
 export const learningApi = api.injectEndpoints({
   endpoints: (build) => ({
-    getCourses: build.query({ query: () => '/courses', transformResponse: (response) => response.items, providesTags: ['Courses', 'Enrollments'] }),
+    // 2026-12-03: `{ level, stream, q }` filter on the server; each page also has the catalogue's `streams` and `stats`.
+    getCourses: build.infiniteQuery({
+      infiniteQueryOptions: feedPages,
+      query: ({ queryArg, pageParam }) => ({ url: '/courses', params: { ...queryArg, page: pageParam } }),
+      providesTags: ['Courses', 'Enrollments'],
+    }),
     getCourse: build.query({ query: (id) => `/courses/${id}`, providesTags: ['Courses', 'Enrollments'] }),
     getLesson: build.query({ query: ({ courseId, lessonId }) => `/learning/courses/${courseId}/lessons/${lessonId}`, providesTags: ['Enrollments'] }),
     // "My courses" (owner 2026-11-05): own enrolments with progress, purchase and certificate.
-    getEnrollments: build.query({ query: () => '/learning/enrollments', transformResponse: (response) => response.items, providesTags: ['Enrollments', 'Certificates'] }),
+    getEnrollments: build.infiniteQuery({
+      infiniteQueryOptions: feedPages,
+      query: ({ pageParam }) => ({ url: '/learning/enrollments', params: { page: pageParam } }),
+      providesTags: ['Enrollments', 'Certificates'],
+    }),
     enrollFree: build.mutation({ query: (courseId) => ({ url: '/learning/enrollments', method: 'POST', body: { courseId } }), invalidatesTags: ['Enrollments'] }),
     // A completed lesson refreshes the course pages (curriculum states, quiz unlock).
     recordProgress: build.mutation({
@@ -30,10 +42,10 @@ export const learningApi = api.injectEndpoints({
 })
 
 export const {
-  useGetCoursesQuery,
+  useGetCoursesInfiniteQuery,
   useGetCourseQuery,
   useGetLessonQuery,
-  useGetEnrollmentsQuery,
+  useGetEnrollmentsInfiniteQuery,
   useEnrollFreeMutation,
   useRecordProgressMutation,
   useGetQuizQuery,
@@ -43,3 +55,10 @@ export const {
   useGetSuggestionsQuery,
   useGetPublicCertificateQuery,
 } = learningApi
+
+/** "My courses" a page at a time (2026-12-03): the rows so far and the "Show more" props for <MyCourses more>. */
+export function useMyCourses() {
+  const { data, isLoading, fetchNextPage, isFetchingNextPage } = useGetEnrollmentsInfiniteQuery()
+  const items = data?.pages.flatMap((page) => page.items) ?? []
+  return { items, isLoading, more: { shown: items.length, total: data?.pages[0]?.total ?? 0, loading: isFetchingNextPage, onMore: () => fetchNextPage() } }
+}

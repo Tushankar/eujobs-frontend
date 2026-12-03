@@ -182,9 +182,15 @@ describe('devices and sign-in history', () => {
     assert.equal(device.current, true)
     assert.deepEqual([device.browser, device.os, device.deviceType, device.ip, device.country], ['Chrome', 'Windows', 'desktop', UK_IP, 'GB'])
     assert.deepEqual(
-      res.body.history.map((row) => row.status),
+      res.body.items.map((row) => row.status),
       ['active', 'failed'],
     )
+    // 2026-12-03: the history pages on the server, filtered there, with each filter's count.
+    assert.deepEqual(res.body.counts, { all: 2, success: 1, failed: 1 })
+    const failed = (await api().get('/api/v1/me/sessions?filter=failed').set(bearer(token))).body
+    assert.deepEqual([failed.items.map((row) => row.status), failed.total], [['failed'], 1])
+    const second = (await api().get('/api/v1/me/sessions?pageSize=1&page=2').set(bearer(token))).body
+    assert.deepEqual([second.items.map((row) => row.status), second.total, second.page, second.pageSize, second.devices.length], [['failed'], 2, 2, 1, 1])
   })
 
   it('signs out one other device, but not the current one through this route', async () => {
@@ -199,7 +205,8 @@ describe('devices and sign-in history', () => {
     assert.equal((await api().delete(`/api/v1/me/sessions/${phoneId}`).set(bearer(laptop))).status, 204)
     assert.equal((await list(phone)).status, 401)
     assert.equal((await list(laptop)).body.devices.length, 1)
-    assert.equal((await list(laptop)).body.history.find((row) => row.id === phoneId).status, 'signed_out')
+    // Owner 2026-11-19: a signed-out session leaves the history list (kept for the data export).
+    assert.equal((await list(laptop)).body.items.some((row) => row.id === phoneId), false)
     const other = await createUser()
     const otherToken = (await signIn(other)).token
     assert.equal((await api().delete(`/api/v1/me/sessions/${currentId}`).set(bearer(otherToken))).status, 404)

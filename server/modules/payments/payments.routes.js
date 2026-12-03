@@ -41,9 +41,8 @@ paymentsRouter.post('/portal-session', async (req, res) => {
 
 /* GET /me/payments: own rows with receipt links (M-122). */
 export const myPaymentsRouter = Router()
-myPaymentsRouter.get('/', requireAuth, requireBuyer, async (req, res) => {
-  const items = await payments.listOwnPayments(req.user._id)
-  res.json({ items, total: items.length, page: 1, pageSize: items.length })
+myPaymentsRouter.get('/', requireAuth, requireBuyer, validate({ query: schemas.ownPaymentsQuery }), async (req, res) => {
+  res.json(await payments.listOwnPayments(req.user._id, req.query))
 })
 
 /* GET /candidate/subscription and /recruiter/subscription: the Billing card (status, period, currency; C14, §3.22). */

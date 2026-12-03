@@ -7,11 +7,14 @@ import ConfirmDialog from '@/components/common/ConfirmDialog.jsx'
 import EmptyState from '@/components/common/EmptyState.jsx'
 import FilterChips from '@/components/common/FilterChips.jsx'
 import PageTitle from '@/components/common/PageTitle.jsx'
+import Pagination from '@/components/common/Pagination.jsx'
 import PillBadge from '@/components/common/PillBadge.jsx'
 import { Avatar, Button, Dropdown, IconButton, Skeleton, SkeletonRegion } from '@/components/ui'
 import { useGetRecruiterJobsQuery } from '@/features/recruiter/jobs/api.js'
 import { useErrorText } from '@/lib/forms.js'
+import { usePrefetchNextPage, useUrlPaging } from '@/lib/paging.js'
 import { useFormat } from '@/lib/preferences.js'
+import { useUrlFilters } from '@/lib/useUrlFilters.js'
 import { useGetAgreementQuery, useGetBooksQuery, useTalentActionMutation } from '../../api.js'
 import AgreementPanel from '../components/AgreementPanel.jsx'
 import BooksRanking from '../components/BooksRanking.jsx'
@@ -20,7 +23,8 @@ import OfferFromBooks from '../components/OfferFromBooks.jsx'
 import styles from './TalentPage.module.css'
 
 const TABS = ['books', 'requests', 'agreement']
-const IN_TAB = { books: ['active'], requests: ['requested', 'awaiting_agreement'] }
+// 2026-12-03: the server pages each tab; its counts by status give the tab counts.
+const tabCount = (counts, id) => (id === 'books' ? (counts.active ?? 0) : (counts.requested ?? 0) + (counts.awaiting_agreement ?? 0))
 
 function RowsSkeleton() {
   return (
@@ -113,7 +117,14 @@ export default function TalentPage() {
   const errorText = useErrorText()
   const [params, setParams] = useSearchParams()
   const tab = TABS.includes(params.get('tab')) ? params.get('tab') : 'books'
-  const { data, isLoading } = useGetBooksQuery()
+  const urlFilters = useUrlFilters()
+  const paging = useUrlPaging(urlFilters)
+  // The Agreement tab still reads the books' first page, for the tab counts.
+  const query = { tab: tab === 'agreement' ? 'books' : tab, ...paging.args }
+  const result = useGetBooksQuery(query)
+  usePrefetchNextPage('getBooks', query, result.currentData)
+  const { data, isLoading } = result
+  const busy = result.isFetching && !result.currentData
   const { data: agreement } = useGetAgreementQuery()
   const [act] = useTalentActionMutation()
   const [busyId, setBusyId] = useState(null)
@@ -124,15 +135,14 @@ export default function TalentPage() {
   const { data: jobs } = useGetRecruiterJobsQuery(undefined, { skip: tab !== 'books' })
   const rankable = (jobs?.items ?? []).filter((job) => job.agency && job.status !== 'closed')
   const rankFor = tab === 'books' && rankable.some((job) => job.id === params.get('jobId')) ? params.get('jobId') : ''
-  const members = data?.items ?? []
-  const inTab = (id) => members.filter((member) => IN_TAB[id]?.includes(member.status))
+  const onBooks = data ? tabCount(data.counts, 'books') : 0
   const noAgreement = agreement && !agreement.current
   /*
    * 2026-11-23 (owner: "I have invited him, now what?"): with people on the books and no job picked, say what comes next.
    * Placements need a published agency job: pick one to rank and offer, publish a draft, or post one first.
    */
   const published = rankable.filter((job) => job.status === 'published')
-  const nextStep = tab !== 'books' || rankFor || noAgreement || !jobs || !data || inTab('books').length === 0 ? null : published.length > 0 ? 'pick' : rankable.length > 0 ? 'publish' : 'post'
+  const nextStep = tab !== 'books' || rankFor || noAgreement || !jobs || !data || onBooks === 0 ? null : published.length > 0 ? 'pick' : rankable.length > 0 ? 'publish' : 'post'
 
   async function run(member, action) {
     if (action === 'end' && ending?.id !== member.id) return setEnding(member)
@@ -148,7 +158,7 @@ export default function TalentPage() {
     }
   }
 
-  const visible = tab === 'agreement' ? [] : inTab(tab)
+  const visible = tab === 'agreement' ? [] : (data?.items ?? [])
   return (
     <>
       <PageTitle title={t('agency:talent.title')} description={t('agency:talent.description')} />
@@ -156,7 +166,7 @@ export default function TalentPage() {
         <FilterChips
           className={styles.tabs}
           label={t('agency:talent.tabsLabel')}
-          options={TABS.map((id) => ({ id, label: t(`agency:talent.tabs.${id}`), count: id === 'agreement' || !data ? undefined : inTab(id).length }))}
+          options={TABS.map((id) => ({ id, label: t(`agency:talent.tabs.${id}`), count: id === 'agreement' || !data ? undefined : tabCount(data.counts, id) }))}
           value={tab}
           onChange={(id) => setParams(id === 'books' ? {} : { tab: id }, { replace: true })}
         />
@@ -179,7 +189,7 @@ export default function TalentPage() {
               {errorText.code(failure)}
             </p>
           )}
-          {tab === 'books' && rankable.length > 0 && inTab('books').length > 0 && (
+          {tab === 'books' && rankable.length > 0 && onBooks > 0 && (
             <div className={styles.rankFor}>
               <JobPicker jobs={rankable} value={rankFor} onChange={(id) => setParams(id ? { jobId: id } : {}, { replace: true })} />
               {nextStep === 'pick' && (
@@ -213,13 +223,16 @@ export default function TalentPage() {
               }
             />
           ) : (
-            <section className={styles.card} aria-label={t(`agency:talent.tabs.${tab}`)}>
-              <ul className={styles.list}>
-                {visible.map((member) => (
-                  <TalentRow key={member.id} member={member} onAction={run} busy={busyId === member.id} onOffer={tab === 'books' && published.length > 0 ? setOffering : undefined} />
-                ))}
-              </ul>
-            </section>
+            <div>
+              <section className={`${styles.card} ${busy ? styles.busy : ''}`} aria-label={t(`agency:talent.tabs.${tab}`)} aria-busy={busy || undefined}>
+                <ul className={styles.list}>
+                  {visible.map((member) => (
+                    <TalentRow key={member.id} member={member} onAction={run} busy={busyId === member.id} onOffer={tab === 'books' && published.length > 0 ? setOffering : undefined} />
+                  ))}
+                </ul>
+              </section>
+              <Pagination {...paging.pager(data)} />
+            </div>
           )}
         </>
       )}

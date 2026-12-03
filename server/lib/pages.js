@@ -36,8 +36,9 @@ export async function findPage(Model, filter, { sort, page, pageSize }, query = 
 
 /**
  * Rows that need joins or computed fields to filter (admin Candidates: plan, verification) are built once and kept
- * until one of `models` is written (or `ttlMs` passes); each page then filters and slices the cached rows.
+ * until one of `models` is written (or `ttlMs` passes); each page then filters and slices the cached rows. Keyed per
+ * user or per search, at most `maxEntries` are kept.
  */
-export function rowCache(models, ttlMs = LIMITS.pages.rowCacheMs) {
-  return versionedCache({ models, ttlMs })
+export function rowCache(models, { ttlMs = LIMITS.pages.rowCacheMs, maxEntries = 200 } = {}) {
+  return versionedCache({ models, ttlMs, maxEntries })
 }

@@ -1,6 +1,5 @@
 import { currentRole, hiringPath } from '@/app/roles.js'
 import AgencySetup from '@/features/agency/components/AgencySetup.jsx'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Plus, SearchX } from 'lucide-react'
@@ -9,56 +8,54 @@ import EmptyState from '@/components/common/EmptyState.jsx'
 import FilterChips from '@/components/common/FilterChips.jsx'
 import GetStartedCard from '@/components/common/GetStartedCard.jsx'
 import PageTitle from '@/components/common/PageTitle.jsx'
+import Pagination from '@/components/common/Pagination.jsx'
+import { tableState } from '@/components/common/tableState.js'
 import { Button, Icon, TextField } from '@/components/ui'
-import { useJobText } from '@/lib/jobText.js'
-import { usePreferences } from '@/lib/preferences.js'
+import { usePrefetchNextPage, useUrlPaging } from '@/lib/paging.js'
+import { useUrlFilters } from '@/lib/useUrlFilters.js'
 import { useGetRecruiterJobsQuery } from '../api.js'
 import JobsTable from '../components/JobsTable.jsx'
 import { useMarkSeen } from '@/features/notifications/api.js'
 import styles from './JobsPage.module.css'
 
-/** The recruiter's jobs (M-040): tabs and status sort in the catalogue order published, paused, draft, closed. */
+/**
+ * The recruiter's jobs (M-040): tabs and status sort in the catalogue order published, paused, draft, closed.
+ * 2026-12-03: the tab, search, column sort and page run on the server and live in the URL; the tab counts cover
+ * every job of the company.
+ */
 export default function JobsPage() {
   // P11c-Q18: a recruiter's plan_ended notification opens this page; opening it marks that notification read.
   useMarkSeen('page', 'jobs')
   const { t } = useTranslation()
-  const { language } = usePreferences()
-  const jobText = useJobText()
   const { data: config } = useGetConfigQuery()
-  const { data, isLoading } = useGetRecruiterJobsQuery()
-  const [tab, setTab] = useState('all')
-  const [query, setQuery] = useState('')
-  const [sort, setSort] = useState(null)
-  const jobs = data?.items ?? []
-  const statusOrder = config?.enums.jobStatus ?? []
-
-  const needle = query.trim().toLocaleLowerCase(language)
-  const matches = (job) =>
-    !needle ||
-    [job.title, jobText.place(job), job.workPreference && t(`enums:workPreference.${job.workPreference}`), job.employmentType && t(`enums:employmentType.${job.employmentType}`)]
-      .filter(Boolean)
-      .some((text) => text.toLocaleLowerCase(language).includes(needle))
-  const visible = jobs.filter((job) => (tab === 'all' || job.status === tab) && matches(job))
-  if (sort) {
-    const direction = sort.direction === 'asc' ? 1 : -1
-    const compare = {
-      title: (a, b) => a.title.localeCompare(b.title, language),
-      relevantCount: (a, b) => a.relevantCount - b.relevantCount,
-      status: (a, b) => statusOrder.indexOf(a.status) - statusOrder.indexOf(b.status),
-    }[sort.key]
-    visible.sort((a, b) => direction * compare(a, b))
+  const urlFilters = useUrlFilters()
+  const { params, setFilter, search, setSearch, clearFilters } = urlFilters
+  const paging = useUrlPaging(urlFilters)
+  const tab = params.get('status') ?? 'all'
+  const sortKey = params.get('sort')
+  const sort = sortKey ? { key: sortKey, direction: params.get('direction') === 'desc' ? 'desc' : 'asc' } : null
+  const query = {
+    ...paging.args,
+    ...(tab !== 'all' && { status: tab }),
+    ...(params.get('q') && { q: params.get('q') }),
+    ...(sort && { sort: sort.key, direction: sort.direction }),
   }
+  const result = useGetRecruiterJobsQuery(query)
+  usePrefetchNextPage('getRecruiterJobs', query, result.currentData)
+  const { data } = result
+  const jobs = data?.items ?? []
+  const table = tableState(result, jobs)
+  const statusOrder = config?.enums.jobStatus ?? []
+  const counts = data?.statusCounts
+  const allCount = counts && Object.values(counts).reduce((sum, count) => sum + count, 0)
+
   // A recruiter with no jobs at all gets the get-started card instead of filters that have nothing to filter.
-  const noJobs = Boolean(data) && jobs.length === 0
-  const countOf = (status) => (data ? jobs.filter((job) => status === 'all' || job.status === status).length : undefined)
+  const noJobs = Boolean(data) && allCount === 0
+  const countOf = (status) => (counts ? (status === 'all' ? allCount : (counts[status] ?? 0)) : undefined)
 
   function toggleSort(key) {
-    setSort((current) => ({ key, direction: current?.key === key && current.direction === 'asc' ? 'desc' : 'asc' }))
-  }
-
-  function clearFilters() {
-    setTab('all')
-    setQuery('')
+    setFilter('sort', key)
+    setFilter('direction', sort?.key === key && sort.direction === 'asc' ? 'desc' : 'asc')
   }
 
   const createButton = (
@@ -94,21 +91,24 @@ export default function JobsPage() {
                 count: countOf(status),
               }))}
               value={tab}
-              onChange={setTab}
+              onChange={(status) => setFilter('status', status === 'all' ? '' : status)}
             />
             <TextField variant="filter"
               className={styles.search}
               aria-label={t('jobs:page.search')}
               type="search"
               placeholder={t('jobs:page.search')}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
             />
           </div>
 
           <div className={styles.table}>
-            {isLoading || visible.length > 0 ? (
-              <JobsTable jobs={visible} sort={sort} onSort={toggleSort} caption={t('jobs:page.caption')} loading={isLoading} />
+            {table.loading || jobs.length > 0 ? (
+              <>
+                <JobsTable jobs={jobs} sort={sort} onSort={toggleSort} caption={t('jobs:page.caption')} loading={table.loading} busy={table.busy} />
+                {data && <Pagination {...paging.pager(data)} />}
+              </>
             ) : (
               data && (
                 <EmptyState

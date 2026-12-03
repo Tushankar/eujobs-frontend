@@ -24,7 +24,8 @@ const offerSent = celebrating((placement) => ({ kind: 'placement_offer_sent', pa
 export const agencyApi = api.injectEndpoints({
   endpoints: (build) => ({
     // Clients
-    getClients: build.query({ query: () => '/agency/clients', providesTags: ['AgencyClients'] }),
+    // 2026-12-03: Agency › Clients sends { page, pageSize, q }; without them the whole list (the job form pickers).
+    getClients: build.query({ query: (params) => ({ url: '/agency/clients', params }), providesTags: ['AgencyClients'] }),
     createClient: build.mutation({ query: (body) => ({ url: '/agency/clients', method: 'POST', body }), invalidatesTags: ['AgencyClients'] }),
     updateClient: build.mutation({ query: ({ id, body }) => ({ url: `/agency/clients/${id}`, method: 'PUT', body }), invalidatesTags: ['AgencyClients'] }),
     deleteClient: build.mutation({ query: (id) => ({ url: `/agency/clients/${id}`, method: 'DELETE' }), invalidatesTags: ['AgencyClients'] }),
@@ -47,7 +48,8 @@ export const agencyApi = api.injectEndpoints({
     // The books
     // 2026-11-23: not "getTalent": that name is the recruiter Overview's list on the same api (one cache entry, so the
     // Overview read the agency's books as candidates and crashed).
-    getBooks: build.query({ query: () => '/agency/talent', providesTags: ['AgencyTalent'] }),
+    // 2026-12-03: paged; { tab, page, pageSize } on the Talent page, { candidateId } for one person's row.
+    getBooks: build.query({ query: (params) => ({ url: '/agency/talent', params }), providesTags: ['AgencyTalent'] }),
     inviteTalent: build.mutation({
       query: (candidateId) => ({ url: '/agency/talent/invite', method: 'POST', body: { candidateId } }),
       invalidatesTags: ['AgencyTalent'],
@@ -61,11 +63,12 @@ export const agencyApi = api.injectEndpoints({
       onQueryStarted: celebrating((member, { action }) => action === 'accept' && { kind: 'books_request_accepted', params: { name: member.candidate.name ?? '' } }),
     }),
     // Phase 6: the books ranked for one agency job, and AI reasons beside them (Agency Plus)
-    getTalentRanking: build.query({ query: (jobId) => ({ url: '/agency/talent/ranking', params: { jobId } }), providesTags: ['AgencyTalent', 'AgencyPlacements'] }),
+    getTalentRanking: build.query({ query: (params) => ({ url: '/agency/talent/ranking', params }), providesTags: ['AgencyTalent', 'AgencyPlacements'] }),
     talentReasons: build.mutation({ query: (jobId) => ({ url: '/agency/talent/ranking/reasons', method: 'POST', body: { jobId } }), invalidatesTags: ['AiUsage'] }),
 
     // Placements
-    getPlacements: build.query({ query: () => '/agency/placements', providesTags: ['AgencyPlacements'] }),
+    // 2026-12-03: { view, page, pageSize }; answers counts per view.
+    getPlacements: build.query({ query: (params) => ({ url: '/agency/placements', params }), providesTags: ['AgencyPlacements'] }),
     endPlacement: build.mutation({ query: ({ id, endDate }) => ({ url: `/agency/placements/${id}/end`, method: 'POST', body: { endDate } }), invalidatesTags: ['AgencyPlacements'] }),
     rehire: build.mutation({ query: ({ id, jobId }) => ({ url: `/agency/placements/${id}/rehire`, method: 'POST', body: { jobId } }), invalidatesTags: ['AgencyPlacements'], onQueryStarted: offerSent }),
     // Phase 6: an offer straight to someone on the books

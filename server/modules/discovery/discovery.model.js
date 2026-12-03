@@ -1,5 +1,6 @@
 import mongoose from 'mongoose'
 import { ENUMS } from '../../config/enums.js'
+import { trackWrites } from '../../lib/writeVersions.js'
 
 const { Schema } = mongoose
 const { ObjectId } = Schema.Types
@@ -64,6 +65,9 @@ const profileViewSchema = new Schema(
   { timestamps: true },
 )
 profileViewSchema.index({ candidateId: 1, recruiterId: 1, day: 1 }, { unique: true })
+
+// 2026-12-03: the shortlist's ordered rows are cached until it changes.
+trackWrites(shortlistEntrySchema, 'ShortlistEntry')
 
 export const ShortlistEntry = mongoose.model('ShortlistEntry', shortlistEntrySchema)
 export const CandidateNote = mongoose.model('CandidateNote', candidateNoteSchema)

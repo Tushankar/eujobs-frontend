@@ -4,7 +4,7 @@ import { Button } from '@/components/ui'
 import EmptyState from '@/components/common/EmptyState.jsx'
 import PageTitle from '@/components/common/PageTitle.jsx'
 import { useFormat, usePreferences } from '@/lib/preferences.js'
-import { useGetCandidatesQuery } from '../api.js'
+import { useGetCandidatesInfiniteQuery } from '../api.js'
 import CandidateBrowser from '../components/CandidateBrowser.jsx'
 import styles from './FindCandidatesPage.module.css'
 
@@ -19,7 +19,7 @@ export default function FindCandidatesPage() {
       <PageTitle eyebrow={t('discovery:find.eyebrow')} title={t('discovery:find.title')} description={t('discovery:find.description')} />
       <p className={styles.view}>{country === 'REMOTE' ? t('discovery:find.remoteView') : t('discovery:find.countryView', { country: format.country(country) })}</p>
       <CandidateBrowser
-        useList={useGetCandidatesQuery}
+        useList={useGetCandidatesInfiniteQuery}
         empty={({ clear }) => (
           <EmptyState
             icon={SearchX}

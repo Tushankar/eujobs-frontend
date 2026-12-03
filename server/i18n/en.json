@@ -742,6 +742,13 @@
       "hybrid": "Hybrid",
       "on_site": "On-site"
     },
+    "employmentType": {
+      "full_time": "Full-time",
+      "part_time": "Part-time",
+      "contract": "Contract",
+      "internship": "Internship",
+      "volunteer": "Volunteer"
+    },
     "jobLevel": {
       "junior": "Junior",
       "mid": "Mid-level",

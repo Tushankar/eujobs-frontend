@@ -10,12 +10,14 @@ const changes = ['AdminRoles', 'AdminAccess', 'Me']
 export const accessApi = api.injectEndpoints({
   endpoints: (build) => ({
     getPermissions: build.query({ query: () => '/admin/permissions', transformResponse: (response) => response.items }),
-    getRoles: build.query({ query: () => '/admin/roles', transformResponse: (response) => response.items, providesTags: ['AdminRoles'] }),
+    // 2026-12-03: paged, searched on the server ({ q?, status?, page, pageSize? }); answers { items, total, page, pageSize, stats }.
+    getRoles: build.query({ query: (params) => ({ url: '/admin/roles', params }), providesTags: ['AdminRoles'] }),
     createRole: build.mutation({ query: (body) => ({ url: '/admin/roles', method: 'POST', body }), invalidatesTags: changes }),
     duplicateRole: build.mutation({ query: (id) => ({ url: `/admin/roles/${id}/duplicate`, method: 'POST' }), invalidatesTags: changes }),
     updateRole: build.mutation({ query: ({ id, ...body }) => ({ url: `/admin/roles/${id}`, method: 'PATCH', body }), invalidatesTags: changes }),
     archiveRole: build.mutation({ query: (id) => ({ url: `/admin/roles/${id}/archive`, method: 'POST' }), invalidatesTags: changes }),
-    getAccessUsers: build.query({ query: () => '/admin/access/users', transformResponse: (response) => response.items, providesTags: ['AdminAccess'] }),
+    getAccessUsers: build.query({ query: (params) => ({ url: '/admin/access/users', params }), providesTags: ['AdminAccess'] }),
+    getAccessUser: build.query({ query: (id) => `/admin/access/users/${id}`, providesTags: ['AdminAccess'] }),
     saveAccess: build.mutation({ query: ({ id, ...body }) => ({ url: `/admin/access/users/${id}`, method: 'PUT', body }), invalidatesTags: changes }),
     revokeAccess: build.mutation({ query: (id) => ({ url: `/admin/access/users/${id}`, method: 'DELETE' }), invalidatesTags: changes }),
     // 2026-11-18: Owner only; the admin sets the authenticator app up again at the next sign-in.
@@ -32,6 +34,7 @@ export const {
   useUpdateRoleMutation,
   useArchiveRoleMutation,
   useGetAccessUsersQuery,
+  useGetAccessUserQuery,
   useSaveAccessMutation,
   useRevokeAccessMutation,
   useResetTwoFactorMutation,

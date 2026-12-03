@@ -122,6 +122,11 @@ describe('hiring makes a placement', () => {
     const hired = await move(owner, application, 'hired')
     assert.deepEqual([hired.status, hired.body.status], [200, 'hired'])
     const [placement] = (await api().get(`${v1}/agency/placements`).set(auth(owner))).body.items
+    // 2026-12-03: a view is one page, with counts per view over every placement.
+    const view = async (query) => (await api().get(`${v1}/agency/placements`).query(query).set(auth(owner))).body
+    const upcoming = await view({ view: 'upcoming', page: 1, pageSize: 1 })
+    assert.deepEqual([upcoming.items.map((item) => item.id), upcoming.total, upcoming.pageSize, upcoming.counts], [[placement.id], 1, 1, { running: 0, upcoming: 1, offered: 0, over: 0 }])
+    assert.deepEqual([(await view({ view: 'running' })).items, (await view({ view: 'running' })).total], [[], 0])
     assert.deepEqual([placement.status, placement.phase, placement.startDate, placement.endDate, placement.client.name, placement.hoursPerWeek], ['confirmed', 'upcoming', day(5), day(35), 'Acme Ltd', 40])
     assert.deepEqual(placement.rules, {
       exclusivity: { value: 'no_other_agency_work', clause: terms[1] },

@@ -110,6 +110,27 @@ describe('recruiter jobs (§3.7, M-033 … M-041, P4-D6 … D8)', () => {
     assert.ok(company)
   })
 
+  it('pages the Jobs table with the tab, search and column sort on the server (2026-12-03)', async () => {
+    const { user } = await approvedRecruiter()
+    for (const title of ['Zeta engineer', 'alpha designer', 'Beta analyst']) await create(user, jobBody({ title }))
+    const live = await published(user, { title: 'Ópera manager' })
+    const list = async (query) => (await api().get(`/api/v1/recruiter/jobs${query}`).set(auth(user))).body
+    const first = await list('?page=1&pageSize=2&sort=title&direction=asc')
+    assert.deepEqual([first.total, first.page, first.pageSize, first.items.map((job) => job.title)], [4, 1, 2, ['alpha designer', 'Beta analyst']])
+    const second = await list('?page=2&pageSize=2&sort=title&direction=asc')
+    assert.deepEqual(second.items.map((job) => job.title), ['Ópera manager', 'Zeta engineer'])
+    // The tab counts cover every job, whatever the page, tab or search.
+    assert.deepEqual(second.statusCounts, { published: 1, paused: 0, draft: 3, closed: 0 })
+    const tab = await list('?page=1&status=published&q=zeta')
+    assert.deepEqual([tab.total, tab.statusCounts.draft], [0, 3])
+    assert.deepEqual((await list('?page=1&status=published')).items.map((job) => job.id), [live.id])
+    assert.deepEqual((await list('?page=1&q=opera')).items.map((job) => job.title), ['Ópera manager'])
+    assert.equal((await list('?page=1&sort=status&direction=asc')).items[0].status, 'published')
+    assert.equal((await list('?page=1&sort=status&direction=desc')).items[0].status, 'draft')
+    // Without `page` every job (pickers, Overview).
+    assert.equal((await list('')).items.length, 4)
+  })
+
   it('keeps live edits publishable (M-037)', async () => {
     const { user } = await approvedRecruiter()
     const job = await published(user)
@@ -265,6 +286,27 @@ describe('candidate job browsing (M-043, M-044, M-052, M-053, OD2, U8, U25, P4-Q
 
     const overview = (await api().get('/api/v1/candidate/overview').set(auth(candidate))).body
     assert.deepEqual(overview, { recommended: { count: 1, newThisWeek: 1, byScore: false }, savedJobs: 1, profileViews: { last30: 0, previous30: 0 } })
+  })
+
+  it('pages Find jobs, For you and Saved jobs for "Show more" (2026-12-03)', async () => {
+    const { user } = await approvedRecruiter()
+    const jobs = []
+    for (const title of ['Product Designer', 'UI Designer', 'UX Designer']) jobs.push(await published(user, { title, requiredSkills: ['Figma'], preferredSkills: [] }))
+    const candidate = await listedCandidate({ profile: { skills: ['Figma'] } })
+    const page = async (path) => (await api().get(`/api/v1${path}`).set(auth(candidate))).body
+    const first = await page('/jobs?sort=newest&pageSize=2')
+    const second = await page('/jobs?sort=newest&pageSize=2&page=2')
+    assert.deepEqual([first.items.length, second.items.length, first.total, second.total, second.page, second.pageSize], [2, 1, 3, 3, 2, 2])
+    assert.equal(new Set([...first.items, ...second.items].map((job) => job.id)).size, 3)
+    assert.deepEqual(second.view, first.view)
+    const forYou = await page('/jobs/recommended?pageSize=1&page=3')
+    assert.deepEqual([forYou.items.length, forYou.total, forYou.page, forYou.newThisWeek], [1, 3, 3, 3])
+    for (const job of jobs) await api().put(`/api/v1/candidate/saved-jobs/${job.id}`).set(auth(candidate))
+    const saved = await page('/candidate/saved-jobs?pageSize=2&page=2')
+    assert.deepEqual([saved.items.map((job) => job.id), saved.total], [[jobs[0].id], 3])
+    // A new job shows in the next search at once (the kept list follows job writes).
+    await published(user, { title: 'Visual Designer', requiredSkills: ['Figma'], preferredSkills: [] })
+    assert.equal((await page('/jobs?sort=newest&pageSize=2')).total, 4)
   })
 
   it('leaves jobs the candidate applied to out of For you and its count; a withdrawn one comes back (owner 2026-11-20)', async () => {

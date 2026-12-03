@@ -76,6 +76,13 @@ describe('newsletter issues', () => {
     assert.equal(code(await api().post(`${v1}/${id}/send`).set(auth(admin))), 'LOCKED')
     assert.equal(code(await api().patch(`${v1}/${id}`).set(auth(admin)).send({ translations: { en: { subject: 'x' } } })), 'LOCKED')
     assert.equal(code(await api().delete(`${v1}/${id}`).set(auth(admin))), 'LOCKED')
+
+    // 2026-12-03: the list pages, newest first, with delivery counts for the page's issues.
+    const draft = (await api().post(v1).set(auth(admin))).body
+    const first = (await api().get(`${v1}?pageSize=1`).set(auth(admin))).body
+    assert.deepEqual([first.total, first.page, first.pageSize, first.items.map((issue) => issue.id)], [2, 1, 1, [draft.id]])
+    const second = (await api().get(`${v1}?pageSize=1&page=2`).set(auth(admin))).body
+    assert.deepEqual([second.items.map((issue) => issue.id), second.items[0].deliveries], [[id], { sent: 0, failed: 0, skipped: 0, pending: 0 }])
   })
 
   it('sends one email each in the subscriber language with their own unsubscribe link, in batches, once', async () => {

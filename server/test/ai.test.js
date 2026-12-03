@@ -158,7 +158,17 @@ describe('AI insights (M-057, M-063 … M-067)', () => {
     assert.equal((await api().get(`${v1}/candidate/insights/why-recommended?jobId=${job.id}`).set(auth(candidate))).body.feedback, 'helpful')
     const owner = await createUser({ role: 'admin', isOwner: true })
     const summary = (await api().get(`${v1}/admin/matching/feedback`).set(auth(owner))).body
-    assert.deepEqual([summary.helpful, summary.needsReview, summary.jobs[0].id], [1, 0, job.id])
+    assert.deepEqual([summary.helpful, summary.needsReview, summary.items[0].id], [1, 0, job.id])
+    // 2026-12-03: one page of jobs, most rated first; the totals cover every job.
+    const otherJob = owner._id
+    await ExplanationFeedback.create([
+      { candidateId: owner._id, jobId: otherJob, value: 'needs_review' },
+      { candidateId: candidate.id, jobId: otherJob, value: 'needs_review' },
+    ])
+    const second = (await api().get(`${v1}/admin/matching/feedback?page=2&pageSize=1`).set(auth(owner))).body
+    assert.deepEqual([second.total, second.page, second.pageSize, second.helpful, second.needsReview], [2, 2, 1, 1, 2])
+    assert.deepEqual(second.items.map((row) => [row.id, row.helpful]), [[job.id, 1]])
+    await ExplanationFeedback.deleteMany({ jobId: otherJob })
     await put(null)
     assert.equal(await ExplanationFeedback.countDocuments(), 0)
   })

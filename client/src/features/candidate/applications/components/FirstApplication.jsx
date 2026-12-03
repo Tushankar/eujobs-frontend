@@ -16,9 +16,10 @@ const SHOWN = 3
 export default function FirstApplication() {
   const { t } = useTranslation()
   const toggleSave = useSaveToggle()
-  const { data: recommended, isLoading: recommendedLoading } = useGetRecommendedJobsQuery()
+  // 2026-12-03: only the three shown (the Overview asks the same).
+  const { data: recommended, isLoading: recommendedLoading } = useGetRecommendedJobsQuery({ pageSize: SHOWN })
   const newest = recommended?.items.length === 0
-  const { data: recent, isLoading: recentLoading } = useSearchJobsQuery({ sort: 'newest' }, { skip: !newest })
+  const { data: recent, isLoading: recentLoading } = useSearchJobsQuery({ sort: 'newest', pageSize: SHOWN }, { skip: !newest })
   const jobs = (newest ? recent : recommended)?.items.slice(0, SHOWN)
   const loading = recommendedLoading || recentLoading
 

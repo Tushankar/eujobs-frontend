@@ -224,3 +224,10 @@
     padding: 4px 0 0;
   }
 }
+
+/* 2026-12-03: another page or tab is loading; the current rows stay, dimmed. */
+tbody.busy {
+  opacity: 0.5;
+  pointer-events: none;
+  transition: opacity var(--transition);
+}

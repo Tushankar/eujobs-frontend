@@ -7,6 +7,8 @@ import { Button, CompanyLogo, Icon } from '@/components/ui'
 import ConfirmDialog from '@/components/common/ConfirmDialog.jsx'
 import NoticeBanner from '@/components/common/NoticeBanner.jsx'
 import DataTable from '@/components/common/DataTable.jsx'
+import Pagination from '@/components/common/Pagination.jsx'
+import { tableState } from '@/components/common/tableState.js'
 import EmptyState from '@/components/common/EmptyState.jsx'
 import LoadError from '@/components/common/LoadError.jsx'
 import FilterChips from '@/components/common/FilterChips.jsx'
@@ -19,9 +21,11 @@ import { useMarkSeen } from '@/features/notifications/api.js'
 import { useErrorText } from '@/lib/forms.js'
 import { useJobText } from '@/lib/jobText.js'
 import { useFormat } from '@/lib/preferences.js'
-import { useGetMyPlacementsQuery } from '@/features/candidate/agencies/api.js'
+import { usePrefetchNextPage, useUrlPaging } from '@/lib/paging.js'
+import { useUrlFilters } from '@/lib/useUrlFilters.js'
+import { PLACEMENT_LOOKUP, useGetMyPlacementsQuery } from '@/features/candidate/agencies/api.js'
 import StartedPlacementModal from '@/features/candidate/agencies/components/StartedPlacementModal.jsx'
-import { useGetApplicationsQuery, useWithdrawMutation } from '../api.js'
+import { useGetApplicationQuery, useGetApplicationsQuery, useWithdrawMutation } from '../api.js'
 import ApplicationActivityModal from '../components/ApplicationActivityModal.jsx'
 import ApplyFlow from '../components/ApplyFlow.jsx'
 import FirstApplication from '../components/FirstApplication.jsx'
@@ -32,6 +36,7 @@ import styles from './ApplicationsPage.module.css'
  * Applications (§3.4): every application with its status, dated history (M-075) and next step, withdraw (M-074),
  * Apply again after a withdrawal (a new record; the old one stays withdrawn) and a message to the company (M-084).
  * /candidate/applications/:applicationId opens that activity dialog (P11b-Q9); an unknown id says it is no longer available.
+ * 2026-12-03: the server pages the table; the status tab, page and page size live in the URL.
  */
 export default function ApplicationsPage() {
   const { t } = useTranslation()
@@ -39,11 +44,18 @@ export default function ApplicationsPage() {
   const jobText = useJobText()
   const { data: config } = useGetConfigQuery()
   const errorText = useErrorText()
-  const { data, isLoading, isError, isFetching, refetch } = useGetApplicationsQuery()
+  const urlFilters = useUrlFilters()
+  const paging = useUrlPaging(urlFilters)
+  const status = urlFilters.params.get('status')
+  const filter = STATUS_TONES[status] ? status : 'all'
+  const query = { ...paging.args, ...(filter !== 'all' && { status: filter }) }
+  const result = useGetApplicationsQuery(query)
+  usePrefetchNextPage('getApplications', query, result.currentData)
+  const { data, isLoading, isError, isFetching, refetch } = result
   const [withdraw, withdrawal] = useWithdrawMutation()
   // 2026-11-24: a failed withdraw used to close the dialog and say nothing.
   const [withdrawFailure, setWithdrawFailure] = useState(null)
-  const [filter, setFilter] = useState('all')
+  const setFilter = (id) => urlFilters.setFilter('status', id === 'all' ? '' : id)
   // P11b-Q9: a notification's link opens the dialog; the layout remounts a page when its path changes, so in-page opens
   // keep local state and only closing a linked dialog goes back to the list's URL.
   const navigate = useNavigate()
@@ -51,31 +63,32 @@ export default function ApplicationsPage() {
   const [activityId, setActivityId] = useState(applicationId ?? null)
   const closeActivity = () => {
     setActivityId(null)
-    if (applicationId) navigate('/candidate/applications', { replace: true })
+    if (applicationId) navigate({ pathname: '/candidate/applications', search: urlFilters.params.toString() }, { replace: true })
   }
   const [withdrawing, setWithdrawing] = useState(null)
   const [reapplying, setReapplying] = useState(null)
   const [messaging, setMessaging] = useState(null)
   const startMessage = useCompanyMessageStart()
 
-  const applications = data?.items ?? []
-  const rows = applications.filter((application) => filter === 'all' || application.status === filter)
+  const rows = data?.items ?? []
+  const table = tableState(result, rows)
   // No applications at all: the get-started card and jobs to apply to, instead of a filter with nothing to filter.
-  const noApplications = Boolean(data) && applications.length === 0
+  const noApplications = Boolean(data) && data.counts.all === 0
+  // The dialog's application: on this page, else loaded by id (a notification's link to one on another page).
+  const listed = rows.find((application) => application.id === activityId)
+  const single = useGetApplicationQuery(activityId, { skip: !activityId || Boolean(listed) })
+  const activity = listed ?? (activityId ? single.data : undefined)
   // 2026-11-30 (owner): a Hired agency application whose placement has started can't be withdrawn; it opens the
   // placement (agency, terms, Give notice) instead. Placements load only when something is Hired.
-  const { data: placementData } = useGetMyPlacementsQuery(undefined, { skip: !applications.some((application) => application.status === 'hired') })
+  const [placementFor, setPlacementFor] = useState(null)
+  const { data: placementData } = useGetMyPlacementsQuery(PLACEMENT_LOOKUP, { skip: ![...rows, activity, placementFor].some((application) => application?.status === 'hired') })
   const startedPlacementOf = (application) =>
     application?.status === 'hired'
       ? (placementData?.items.find((placement) => placement.applicationId === application.id && placement.status === 'confirmed' && placement.phase !== 'upcoming') ?? null)
       : null
-  const [placementForId, setPlacementForId] = useState(null)
-  const placementFor = startedPlacementOf(applications.find((application) => application.id === placementForId))
-  const activity = applications.find((application) => application.id === activityId)
+  const startedPlacement = startedPlacementOf(placementFor)
   useMarkSeen('application', activity?.id)
-  const activeJobs = new Set(applications.filter((application) => application.status !== 'withdrawn').map((application) => application.job.id))
-  const canReapply = (application) => application.status === 'withdrawn' && application.job.accepting && !activeJobs.has(application.job.id)
-  const countOf = (status) => (data ? applications.filter((application) => status === 'all' || application.status === status).length : undefined)
+  const countOf = (status) => (data ? (data.counts[status] ?? 0) : undefined)
   // Seven statuses do not fit one line, so a status tab shows only once it has applications (or is the one selected).
   const filters = ['all', ...(config?.enums.applicationStatus ?? [])]
     .filter((status) => status === 'all' || status === filter || countOf(status) > 0)
@@ -131,7 +144,7 @@ export default function ApplicationsPage() {
     <div>
       <PageTitle className={styles.pageTitle} title={t('applications:list.title')} description={t('applications:list.description')} />
 
-      {data && applicationId && !applications.some((application) => application.id === applicationId) && <NoticeBanner>{t('notifications:unavailable')}</NoticeBanner>}
+      {applicationId && !listed && single.isError && <NoticeBanner>{t('notifications:unavailable')}</NoticeBanner>}
       <UpcomingInterviews />
       {withdrawFailure && (
         <p className={styles.failure} role="alert">
@@ -162,7 +175,10 @@ export default function ApplicationsPage() {
             ) : !data ? null : rows.length === 0 ? (
               <EmptyState icon={BriefcaseBusiness} title={t('applications:list.emptyFiltered')} description={t('applications:list.emptyFilteredText')} />
             ) : (
-              <DataTable caption={t('applications:list.caption')} columns={columns} rows={rows} getRowKey={(row) => row.id} />
+              <>
+                <DataTable caption={t('applications:list.caption')} columns={columns} rows={rows} getRowKey={(row) => row.id} busy={table.busy} />
+                <Pagination {...paging.pager(data)} />
+              </>
             )}
           </div>
         </>
@@ -171,7 +187,7 @@ export default function ApplicationsPage() {
       <ApplicationActivityModal
         application={activity}
         startedPlacement={startedPlacementOf(activity)}
-        canReapply={activity ? canReapply(activity) : false}
+        canReapply={Boolean(activity?.canReapply)}
         onClose={closeActivity}
         onWithdraw={(application) => {
           setActivityId(null)
@@ -179,7 +195,7 @@ export default function ApplicationsPage() {
         }}
         onPlacement={(application) => {
           setActivityId(null)
-          setPlacementForId(application.id)
+          setPlacementFor(application)
         }}
         onReapply={(application) => {
           setActivityId(null)
@@ -206,13 +222,13 @@ export default function ApplicationsPage() {
             .then(() => setWithdrawing(null))
             .catch((error) => {
               // The placement started since the list loaded: show it rather than an error line.
-              if (error?.data?.error?.params?.reason === 'placement_started' && startedPlacementOf(withdrawing)) setPlacementForId(withdrawing.id)
+              if (error?.data?.error?.params?.reason === 'placement_started' && startedPlacementOf(withdrawing)) setPlacementFor(withdrawing)
               else setWithdrawFailure(error)
               setWithdrawing(null)
             })
         }}
       />
-      {placementFor && <StartedPlacementModal placement={placementFor} onClose={() => setPlacementForId(null)} />}
+      {startedPlacement && <StartedPlacementModal placement={startedPlacement} onClose={() => setPlacementFor(null)} />}
       {reapplying && <ApplyFlow job={reapplying.job} onClose={() => setReapplying(null)} />}
       {messaging && <CompanyMessageDialog job={messaging} onClose={() => setMessaging(null)} />}
     </div>

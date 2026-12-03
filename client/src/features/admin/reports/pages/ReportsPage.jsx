@@ -4,6 +4,8 @@ import { can } from '@/app/permissions.js'
 import PageTitle from '@/components/common/PageTitle.jsx'
 import { downloadFromApi } from '@/lib/download.js'
 import { browserTimeZone, useErrorText } from '@/lib/forms.js'
+import { usePrefetchNextPage, useUrlPaging } from '@/lib/paging.js'
+import { useUrlFilters } from '@/lib/useUrlFilters.js'
 import { usePreferences } from '@/lib/preferences.js'
 import { useCreateReportMutation, useGetReportsQuery } from '../api.js'
 import ExportHistory from '../components/ExportHistory.jsx'
@@ -18,7 +20,11 @@ export default function ReportsPage() {
   const { t } = useTranslation('adminReports')
   const errorText = useErrorText()
   const { me } = usePreferences()
-  const { data, isLoading: reportsLoading } = useGetReportsQuery()
+  // 2026-12-03: the history pages on the server; page and page size live in the URL.
+  const paging = useUrlPaging(useUrlFilters())
+  const result = useGetReportsQuery(paging.args)
+  usePrefetchNextPage('getReports', paging.args, result.currentData)
+  const { data, isLoading: reportsLoading } = result
   const [createReport, { isLoading }] = useCreateReportMutation()
   const [failure, setFailure] = useState('')
   const [status, setStatus] = useState('')
@@ -54,7 +60,14 @@ export default function ReportsPage() {
       <div role="status">{status && <p className={styles.status}>{status}</p>}</div>
       <div className={styles.grid}>
         {canExport && <ReportForm busy={isLoading} failure={failure} onGenerate={handleGenerate} />}
-        <ExportHistory reports={data?.items ?? []} canDownload={canExport} downloading={downloading} onDownload={download} loading={reportsLoading} />
+        <ExportHistory
+          reports={data?.items ?? []}
+          pager={data && paging.pager(data)}
+          canDownload={canExport}
+          downloading={downloading}
+          onDownload={download}
+          loading={reportsLoading}
+        />
       </div>
     </>
   )

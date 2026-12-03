@@ -4,10 +4,6 @@
     "title": "Blog",
     "empty": "No articles yet. New posts appear here as soon as they are published.",
     "englishOnly": "There are no articles in your language yet, so these are in English.",
-    "pages": "Blog pages",
-    "newer": "Newer",
-    "older": "Older",
-    "page": "Page {{page}} of {{pages}}",
     "back": "All articles",
     "missing": "This article does not exist or is no longer published.",
     "featured": "Featured"

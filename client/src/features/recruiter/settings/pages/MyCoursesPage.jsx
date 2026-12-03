@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, GraduationCap } from 'lucide-react'
 import EmptyState from '@/components/common/EmptyState.jsx'
 import { Button, Icon } from '@/components/ui'
-import { useGetEnrollmentsQuery } from '@/features/learning/api.js'
+import { useMyCourses } from '@/features/learning/api.js'
 import MyCourses from '@/features/learning/components/MyCourses.jsx'
 import SettingsCard from '../components/SettingsCard.jsx'
 import SettingsLayout from '../components/SettingsLayout.jsx'
@@ -16,7 +16,7 @@ import styles from './MyCoursesPage.module.css'
  */
 export default function MyCoursesPage() {
   const { t } = useTranslation('learning')
-  const { data: enrollments = [], isLoading } = useGetEnrollmentsQuery()
+  const { items: enrollments, isLoading, more } = useMyCourses()
 
   return (
     <SettingsLayout>
@@ -24,7 +24,7 @@ export default function MyCoursesPage() {
         <p className={styles.lead}>{t('myCourses.settingsLead')}</p>
         <div className={styles.body}>
           {isLoading || enrollments.length > 0 ? (
-            <MyCourses items={enrollments} loading={isLoading} showPayment />
+            <MyCourses items={enrollments} loading={isLoading} more={more} showPayment />
           ) : (
             <EmptyState
               icon={GraduationCap}

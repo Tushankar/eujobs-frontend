@@ -4,10 +4,6 @@
     "title": "Blog",
     "empty": "Aucun article pour l’instant. Les nouveaux articles apparaîtront ici dès leur publication.",
     "englishOnly": "Il n’y a pas encore d’articles dans votre langue : ceux-ci sont en anglais.",
-    "pages": "Pages du blog",
-    "newer": "Plus récents",
-    "older": "Plus anciens",
-    "page": "Page {{page}} sur {{pages}}",
     "back": "Tous les articles",
     "missing": "Cet article n’existe pas ou n’est plus publié.",
     "featured": "À la une"

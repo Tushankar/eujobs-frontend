@@ -1,11 +1,13 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { ENUMS, JOB_TYPES } from '../../config/enums.js'
-import { siteLanguage, validate } from '../../lib/validate.js'
+import { LIMITS } from '../../config/limits.js'
+import { pageQueryOf } from '../../lib/pages.js'
+import { objectId, siteLanguage, validate } from '../../lib/validate.js'
 import { sectorKey } from '../jobs/jobs.schemas.js'
 import { landingPerIp, placesNearPerIp } from '../../middleware/rateLimit.js'
 import { cityNear } from '../places/places.service.js'
-import { landing, publicJobs } from './landing.service.js'
+import { landing, publicJob, publicJobs } from './landing.service.js'
 
 const router = Router()
 
@@ -38,6 +40,9 @@ router.get(
       sector: sectorKey.optional(),
       site: siteHost,
       visa: z.enum(['1']).optional(),
+      // 2026-12-03: one page of the list ("Show more"); `places=1` adds the places that have jobs (the search form).
+      ...pageQueryOf(LIMITS.pages.feed),
+      places: z.enum(['1']).optional(),
     }),
   }),
   async (req, res) => {
@@ -45,6 +50,12 @@ router.get(
     res.set('Cache-Control', PUBLIC_MINUTE).json(body)
   },
 )
+
+/** GET /landing/jobs/:id (2026-12-03): one public job, for a `?job=` link to a job beyond the pages loaded. */
+router.get('/jobs/:id', validate({ params: z.object({ id: objectId }), query: z.object({ site: siteHost }) }), async (req, res) => {
+  const body = await publicJob({ id: req.params.id, site: req.query.site })
+  res.set('Cache-Control', PUBLIC_MINUTE).json(body)
+})
 
 /** GET /landing/near: the city at the visitor's position, for the job search (owner 2026-11-16; no session needed). */
 router.get(

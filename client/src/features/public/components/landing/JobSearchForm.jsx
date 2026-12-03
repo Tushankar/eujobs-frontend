@@ -145,20 +145,19 @@ export default function JobSearchForm({ q = '', location = '', onSearch, classNa
   const place = useDebounced(where.trim(), 180)
   const jobsOpen = focus === 'what' && !closed && term.length >= 2
   const placesOpen = focus === 'where' && !closed
-  const matches = useGetPublicJobsQuery({ language: i18n.language, q: term, location: place }, { skip: !jobsOpen })
-  // The same arguments as /jobs on its "All jobs" tab, so that page and this list share one request.
-  const { data: everything } = useGetPublicJobsQuery({ language: i18n.language, q: '', location: '' }, { skip: !placesOpen })
+  // 2026-12-03: only the few shown (the list pages now), and the places with their job counts from the server.
+  const matches = useGetPublicJobsQuery({ language: i18n.language, q: term, location: place, pageSize: MAX_JOBS }, { skip: !jobsOpen })
+  const { data: everything } = useGetPublicJobsQuery({ language: i18n.language, places: '1', pageSize: 1 }, { skip: !placesOpen })
   const found = matches.data?.items.slice(0, MAX_JOBS) ?? []
-  const placeOptions = placesOpen && everything ? placesOf(everything.items) : []
+  const placeOptions = placesOpen && everything ? placesOf(everything.places) : []
 
-  function placesOf(items) {
+  function placesOf(places) {
     const byLabel = new Map()
-    items.forEach((job) => {
-      const remote = job.country === 'REMOTE'
-      const label = remote ? t('common:remote') : text.place(job)
+    places.forEach(({ remote, city, countryCode, count }) => {
+      const label = remote ? t('common:remote') : text.place({ location: { city, countryCode } })
       if (!label) return
-      const entry = byLabel.get(label) ?? { label, value: remote ? label : job.location.city, remote, count: 0 }
-      entry.count += 1
+      const entry = byLabel.get(label) ?? { label, value: remote ? label : city, remote, count: 0 }
+      entry.count += count
       byLabel.set(label, entry)
     })
     return [...byLabel.values()]

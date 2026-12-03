@@ -67,8 +67,9 @@ describe('GET /landing/jobs (public job list, owner 2026-11-16)', () => {
     assert.deepEqual([all.total, all.items.length, all.counts.workPreference.remote, all.counts.employmentType.contract], [2, 2, 1, 1])
     assert.ok(all.items[0].company.displayName && Array.isArray(all.items[0].requiredSkills))
 
+    // 2026-12-03: `total` counts the tab's list, `counts.all` the "All jobs" tab.
     const tab = (await api().get('/api/v1/landing/jobs?workPreference=remote')).body
-    assert.deepEqual([tab.total, tab.items.map((job) => job.id)], [2, [remote]])
+    assert.deepEqual([tab.total, tab.counts.all, tab.items.map((job) => job.id)], [1, 2, [remote]])
     const place = (await api().get('/api/v1/landing/jobs?location=royaume-uni&language=fr')).body
     assert.deepEqual([place.total, place.items.map((job) => job.id), place.counts.workPreference.remote], [1, [london], 0])
     assert.deepEqual((await api().get('/api/v1/landing/jobs?q=designer')).body.items.map((job) => job.id), [remote])
@@ -79,6 +80,17 @@ describe('GET /landing/jobs (public job list, owner 2026-11-16)', () => {
     assert.deepEqual([visa.total, visa.items.map((job) => job.id), visa.items[0].visaSponsorship, visa.counts.workPreference.remote], [1, [london], true, 0])
     const home = (await api().get('/api/v1/landing')).body.jobs
     assert.deepEqual(home.map((job) => [job.id, job.visaSponsorship]).sort(), [[london, true], [remote, false]].sort())
+
+    // 2026-12-03: one page at a time ("Show more"), newest first; a `?job=` beyond the loaded pages opens by id.
+    const second = (await api().get('/api/v1/landing/jobs?pageSize=1&page=2')).body
+    assert.deepEqual([second.items.map((job) => job.id), second.total, second.page, second.pageSize, second.counts.all], [[remote], 2, 2, 1, 2])
+    const one = await api().get(`/api/v1/landing/jobs/${london}`)
+    assert.deepEqual([one.status, one.body.id, one.body.company.displayName.length > 0], [200, london, true])
+    const draft = await Job.findOne({ title: 'Secret Draft' })
+    assert.equal((await api().get(`/api/v1/landing/jobs/${draft._id}`)).status, 404)
+    // The search form's place suggestions: the places that have jobs, with how many.
+    const { places } = (await api().get('/api/v1/landing/jobs?places=1&pageSize=1')).body
+    assert.deepEqual(places.map((place) => [place.remote, place.city]).sort(), [[false, 'London'], [true, null]].sort())
   })
 })
 

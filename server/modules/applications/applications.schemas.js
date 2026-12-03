@@ -2,10 +2,13 @@ import { DateTime } from 'luxon'
 import { z } from 'zod'
 import { ENUMS } from '../../config/enums.js'
 import { LIMITS } from '../../config/limits.js'
+import { pageQuery } from '../../lib/pages.js'
 import { objectId } from '../../lib/validate.js'
 
 /* Applications and the pipeline (§3.4, §5). Business rules (limits per company, duplicates) live in the services. */
 export const idParams = z.object({ id: objectId })
+// 2026-12-03: the candidate's list pages; `active` = every status they can still withdraw from.
+export const candidateListQuery = z.object({ status: z.enum([...ENUMS.applicationStatus, 'active']).optional(), ...pageQuery })
 
 // M-073: the consent box is checked in the service, after the gate, so a missing box answers `consent: required`.
 export const applyBody = z.object({
@@ -28,6 +31,11 @@ export const recruiterListQuery = z.object({
   jobId: objectId.optional(),
   stageId: objectId.optional(),
   status: z.enum(['not_selected', 'withdrawn']).optional(),
+  // 2026-12-03: table pages (without `page` every row, for the Hiring pipeline board), search and the notified row.
+  q: z.string().trim().max(100).optional(),
+  focusId: objectId.optional(),
+  page: pageQuery.page.optional(),
+  pageSize: pageQuery.pageSize,
 })
 
 export const funnelQuery = z.object({ jobId: objectId.optional() })

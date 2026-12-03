@@ -11,6 +11,7 @@ import { Button, Icon, SelectField, TextField } from '@/components/ui'
 import { downloadFromApi } from '@/lib/download.js'
 import { useErrorText } from '@/lib/forms.js'
 import { useUrlFilters } from '@/lib/useUrlFilters.js'
+import { usePrefetchNextPage, useUrlPaging } from '@/lib/paging.js'
 import { usePreferences } from '@/lib/preferences.js'
 import { cx } from '@/utils/cx.js'
 import { useGetAuditEventsQuery } from '../api.js'
@@ -29,13 +30,16 @@ export default function AuditLogsPage() {
   const { t } = useTranslation(['audit', 'enums'])
   const errorText = useErrorText()
   const { me } = usePreferences()
-  const { params, setFilter, search, setSearch } = useUrlFilters()
+  const urlFilters = useUrlFilters()
+  const { params, setFilter, search, setSearch } = urlFilters
+  const paging = useUrlPaging(urlFilters)
   const [openId, setOpenId] = useState(null)
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState('')
   const filters = { q: params.get('q') ?? '', category: params.get('category') ?? '', actorType: params.get('actorType') ?? '' }
-  const query = { page: Number(params.get('page')) || 1, ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value)) }
-  const result = useGetAuditEventsQuery(query, { refetchOnMountOrArgChange: true })
+  const query = { ...paging.args, ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value)) }
+  const result = useGetAuditEventsQuery(query)
+  usePrefetchNextPage('getAuditEvents', query, result.currentData)
   const { data, isSuccess } = result
   const list = tableState(result, data?.items ?? [])
 
@@ -48,7 +52,7 @@ export default function AuditLogsPage() {
     setExporting(true)
     setExportError('')
     try {
-      await downloadFromApi('/admin/audit-events/export', { ...query, page: undefined })
+      await downloadFromApi('/admin/audit-events/export', { ...query, page: undefined, pageSize: undefined })
     } catch (error) {
       setExportError(errorText.code(error))
     } finally {
@@ -118,7 +122,7 @@ export default function AuditLogsPage() {
         ) : (
           isSuccess && <EmptyState icon={Search} title={t('empty')} description={t('emptyText')} />
         )}
-        {data && <Pagination page={data.page} pageSize={data.pageSize} total={data.total} onChange={(next) => changeFilter('page', String(next))} />}
+        {data && <Pagination {...paging.pager(data)} onChange={(next) => changeFilter('page', next > 1 ? String(next) : '')} />}
       </section>
     </>
   )

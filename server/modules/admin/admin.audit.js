@@ -1,8 +1,8 @@
 import { describeAudit } from '../../lib/audit.js'
 import { t } from '../../lib/i18n.js'
-import { paginate } from '../../lib/pages.js'
+import { findPage } from '../../lib/pages.js'
+import { foldedRegex } from '../../lib/search.js'
 import { AuditEvent } from './admin.model.js'
-import { searchText } from '../../lib/skills.js'
 
 /*
  * Admin › Audit logs (M-162, M-163, M-206): newest first, by category chip and actor type. The search looks in the
@@ -18,16 +18,29 @@ export const eventDto = (event) => ({
   at: event.at,
 })
 
-const searchable = (event) => [event.actor.name, ...Object.values(event.params ?? {})].filter((value) => typeof value === 'string').join(' ')
+const SORT = { at: -1, _id: -1 }
 
-export async function filteredEvents({ category, actorType, q }) {
+/** 2026-12-03: the search runs in Mongo: the actor name, or any text value of the event's parameters. */
+function eventFilter({ category, actorType, q }) {
   const filter = { ...(category && { category }), ...(actorType && { 'actor.type': actorType }) }
-  const events = await AuditEvent.find(filter).sort({ at: -1, _id: -1 })
-  return q ? events.filter((event) => searchText(searchable(event)).includes(searchText(q))) : events
+  if (!q) return filter
+  const text = foldedRegex(q)
+  const paramMatches = {
+    $anyElementTrue: {
+      $map: {
+        input: { $objectToArray: { $ifNull: ['$params', {}] } },
+        in: { $cond: [{ $eq: [{ $type: '$$this.v' }, 'string'] }, { $regexMatch: { input: '$$this.v', regex: text } }, false] },
+      },
+    },
+  }
+  return { ...filter, $or: [{ 'actor.name': text }, { $expr: paramMatches }] }
 }
 
+/** Every matching event, for the export. */
+export const filteredEvents = (query) => AuditEvent.find(eventFilter(query)).sort(SORT)
+
 export async function listEvents(query) {
-  const page = paginate(await filteredEvents(query), query)
+  const page = await findPage(AuditEvent, eventFilter(query), { sort: SORT, ...query })
   return { ...page, items: page.items.map(eventDto) }
 }
 

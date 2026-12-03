@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { Building2 } from 'lucide-react'
 import { errorCode } from '@/app/api.js'
 import ConfirmDialog from '@/components/common/ConfirmDialog.jsx'
 import EmptyState from '@/components/common/EmptyState.jsx'
 import FilterChips from '@/components/common/FilterChips.jsx'
+import Pagination from '@/components/common/Pagination.jsx'
 import NoticeBanner from '@/components/common/NoticeBanner.jsx'
 import PageTitle from '@/components/common/PageTitle.jsx'
 import PillBadge from '@/components/common/PillBadge.jsx'
@@ -14,6 +15,8 @@ import { RulesList } from '@/features/agency/components/ContractRules.jsx'
 import { useErrorText } from '@/lib/forms.js'
 import { useJobText } from '@/lib/jobText.js'
 import { useFormat } from '@/lib/preferences.js'
+import { usePrefetchNextPage, useUrlPaging } from '@/lib/paging.js'
+import { useUrlFilters } from '@/lib/useUrlFilters.js'
 import { useGetMyAgenciesQuery, useGetMyPlacementsQuery, useJoinAgencyMutation, useMembershipActionMutation, usePlacementActionMutation } from '../api.js'
 import NoticeDialog from '../components/NoticeDialog.jsx'
 import styles from './AgenciesPage.module.css'
@@ -139,7 +142,7 @@ function PlacementDetails({ placement, onClose, onAnswered }) {
   )
 }
 
-function Placements({ placements, onOpen, onNotice }) {
+function Placements({ placements, counts, onOpen, onNotice }) {
   const { t } = useTranslation()
   const format = useFormat()
   if (placements.length === 0) return <EmptyState icon={Building2} title={t('agency:candidate.empty.placements.title')} description={t('agency:candidate.empty.placements.text')} />
@@ -149,7 +152,7 @@ function Placements({ placements, onOpen, onNotice }) {
     return (
       <section key={phase} className={styles.group} aria-labelledby={`phase-${phase}`}>
         <h2 id={`phase-${phase}`} className={styles.groupTitle}>
-          {t(`agency:candidate.phases.${phase}`)} <span className={styles.groupCount}>{items.length}</span>
+          {t(`agency:candidate.phases.${phase}`)} <span className={styles.groupCount}>{counts[phase]}</span>
         </h2>
         <ul className={styles.card}>
           {items.map((placement) => (
@@ -266,10 +269,20 @@ function Agencies({ memberships, onLeave }) {
 
 export default function AgenciesPage() {
   const { t } = useTranslation()
-  const [params, setParams] = useSearchParams()
-  const tab = TABS.includes(params.get('tab')) ? params.get('tab') : 'placements'
-  const { data: placementData } = useGetMyPlacementsQuery()
-  const { data: agencyData } = useGetMyAgenciesQuery()
+  // 2026-12-03: the server pages each tab's list; the tab, page and page size live in the URL.
+  const urlFilters = useUrlFilters()
+  const paging = useUrlPaging(urlFilters)
+  const tab = TABS.includes(urlFilters.params.get('tab')) ? urlFilters.params.get('tab') : 'placements'
+  const onPlacements = tab !== 'agencies'
+  // The other tab's first page gives its count.
+  const placementArgs = { view: tab === 'offers' ? 'offered' : 'confirmed', ...(onPlacements ? paging.args : { page: 1 }) }
+  const agencyArgs = onPlacements ? { page: 1 } : paging.args
+  const placementResult = useGetMyPlacementsQuery(placementArgs)
+  const agencyResult = useGetMyAgenciesQuery(agencyArgs)
+  usePrefetchNextPage(onPlacements ? 'getMyPlacements' : 'getMyAgencies', onPlacements ? placementArgs : agencyArgs, (onPlacements ? placementResult : agencyResult).currentData)
+  const placementData = placementResult.data
+  const agencyData = agencyResult.data
+  const list = (onPlacements ? placementResult : agencyResult).currentData
   const [membershipAction] = useMembershipActionMutation()
   const [open, setOpen] = useState(null)
   const [noticeFor, setNoticeFor] = useState(null)
@@ -278,10 +291,7 @@ export default function AgenciesPage() {
   const { state } = useLocation()
   const [notice, setNotice] = useState(() => (state?.agreed ? t('agency:candidate.agreement.agreed', { agency: state.agreed }) : null))
   const loaded = Boolean(placementData && agencyData)
-  const placements = (placementData?.items ?? []).filter((placement) => placement.status === 'confirmed')
-  const offers = (placementData?.items ?? []).filter((placement) => placement.status === 'offered')
-  const memberships = agencyData?.items ?? []
-  const counts = { placements: placements.length, offers: offers.length, agencies: memberships.length }
+  const counts = { placements: placementData?.counts.confirmed ?? 0, offers: placementData?.counts.offered ?? 0, agencies: agencyData?.total ?? 0 }
 
   function answered(placement, action) {
     setOpen(null)
@@ -291,7 +301,7 @@ export default function AgenciesPage() {
   return (
     <>
       <PageTitle title={t('agency:candidate.title')} description={t('agency:candidate.description')} />
-      {loaded && placements.length + offers.length + memberships.length === 0 ? (
+      {loaded && counts.placements + counts.offers + counts.agencies === 0 ? (
         <EmptyState
           icon={Building2}
           title={t('agency:candidate.start.title')}
@@ -309,10 +319,10 @@ export default function AgenciesPage() {
             label={t('agency:candidate.tabsLabel')}
             options={TABS.map((id) => ({ id, label: t(`agency:candidate.tabs.${id}`), count: loaded ? counts[id] : undefined }))}
             value={tab}
-            onChange={(id) => setParams(id === 'placements' ? {} : { tab: id }, { replace: true })}
+            onChange={(id) => urlFilters.setFilter('tab', id === 'placements' ? '' : id)}
           />
           {notice && <NoticeBanner>{notice}</NoticeBanner>}
-          {!loaded ? (
+          {!loaded || !list ? (
             <SkeletonRegion className={styles.card}>
               {[0, 1, 2].map((key) => (
                 <div key={key} className={styles.row}>
@@ -324,12 +334,17 @@ export default function AgenciesPage() {
                 </div>
               ))}
             </SkeletonRegion>
-          ) : tab === 'placements' ? (
-            <Placements placements={placements} onOpen={setOpen} onNotice={setNoticeFor} />
-          ) : tab === 'offers' ? (
-            <Offers offers={offers} onOpen={setOpen} />
           ) : (
-            <Agencies memberships={memberships} onLeave={setLeaving} />
+            <>
+              {tab === 'placements' ? (
+                <Placements placements={list.items} counts={list.counts} onOpen={setOpen} onNotice={setNoticeFor} />
+              ) : tab === 'offers' ? (
+                <Offers offers={list.items} onOpen={setOpen} />
+              ) : (
+                <Agencies memberships={list.items} onLeave={setLeaving} />
+              )}
+              <Pagination {...paging.pager(list)} />
+            </>
           )}
         </>
       )}

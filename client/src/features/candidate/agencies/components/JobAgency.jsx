@@ -7,7 +7,7 @@ import { useRuleText } from '@/features/agency/rules.js'
 import { useErrorText } from '@/lib/forms.js'
 import { useJobText } from '@/lib/jobText.js'
 import { useFormat } from '@/lib/preferences.js'
-import { useCheckJobQuery, useGetMyPlacementsQuery, useJoinAgencyMutation } from '../api.js'
+import { PLACEMENT_LOOKUP, useCheckJobQuery, useGetMyPlacementsQuery, useJoinAgencyMutation } from '../api.js'
 import styles from './JobAgency.module.css'
 
 /*
@@ -94,7 +94,7 @@ export function LockBanner({ job }) {
   const jobText = useJobText()
   const ruleText = useRuleText()
   const { data: result } = useCheckJobQuery(job.id, { skip: !job.lock })
-  const { data: placements } = useGetMyPlacementsQuery(undefined, { skip: !job.lock })
+  const { data: placements } = useGetMyPlacementsQuery(PLACEMENT_LOOKUP, { skip: !job.lock })
   if (!job.lock || !result || result.allowed) return null
   const placementOf = (id) => placements?.items.find((placement) => placement.id === id)
   return (

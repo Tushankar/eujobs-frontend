@@ -65,8 +65,8 @@ const patchBody = z
   })
   .partial()
 
-issuesRouter.get('/', view, async (req, res) => {
-  res.json(await issues.list())
+issuesRouter.get('/', view, validate({ query: z.object(pageQuery) }), async (req, res) => {
+  res.json(await issues.list(req.query))
 })
 
 issuesRouter.post('/', manage, async (req, res) => {

@@ -19,6 +19,7 @@
   "deletedUser": "Deleted user",
   "thread": {
     "back": "Back to messages",
+    "earlier": "Load earlier messages",
     "messages": "Messages in this conversation",
     "notFound": "Conversation not found",
     "notFoundText": "It may have been removed, or it belongs to another account.",

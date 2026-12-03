@@ -14,8 +14,10 @@ const POLL_MS = 15_000
 
 export const messagesApi = api.injectEndpoints({
   endpoints: (build) => ({
-    getConversations: build.query({ query: () => '/conversations', providesTags: ['Conversations'] }),
-    getThread: build.query({ query: (id) => `/conversations/${id}/messages`, providesTags: ['Conversations'] }),
+    // 2026-12-03: polled lists grow a `limit` ("Show more", "Load earlier messages"); no limit asks for the server's first step.
+    getConversations: build.query({ query: ({ limit } = {}) => ({ url: '/conversations', params: limit ? { limit } : {} }), providesTags: ['Conversations'] }),
+    getConversationIndex: build.query({ query: () => '/conversations/index', providesTags: ['Conversations'] }),
+    getThread: build.query({ query: ({ id, limit }) => ({ url: `/conversations/${id}/messages`, params: limit ? { limit } : {} }), providesTags: ['Conversations'] }),
     startConversation: build.mutation({ query: (body) => ({ url: '/conversations', method: 'POST', body }), invalidatesTags: ['Conversations', 'CandidateActivity'] }),
     sendMessage: build.mutation({ query: ({ id, body }) => ({ url: `/conversations/${id}/messages`, method: 'POST', body: { body } }), invalidatesTags: ['Conversations', 'CandidateActivity'] }),
     // AI suggested replies to the latest message; the message id keys the cache, so a new message asks again.
@@ -26,14 +28,16 @@ export const messagesApi = api.injectEndpoints({
 
 export const { useStartConversationMutation, useSendMessageMutation, useMarkReadMutation, useGetReplySuggestionsQuery } = messagesApi
 
-export function useConversations() {
+/** The inbox's newest `limit` threads (undefined: the first step), polled. */
+export function useConversations(limit) {
   const visible = usePageVisible()
-  return messagesApi.useGetConversationsQuery(undefined, { pollingInterval: visible ? POLL_MS : 0 })
+  return messagesApi.useGetConversationsQuery(limit ? { limit } : {}, { pollingInterval: visible ? POLL_MS : 0 })
 }
 
-export function useThread(id) {
+/** A thread with its newest `limit` messages (undefined: the first step, the same entry the call's chat reads), polled. */
+export function useThread(id, limit) {
   const visible = usePageVisible()
-  return messagesApi.useGetThreadQuery(id, { pollingInterval: visible ? POLL_MS : 0 })
+  return messagesApi.useGetThreadQuery(limit ? { id, limit } : { id }, { pollingInterval: visible ? POLL_MS : 0 })
 }
 
 /** The Messages sidebar badge: unread messages, hidden at 0 (M-094). */

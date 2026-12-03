@@ -4,7 +4,7 @@ import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { CompanyLogo, Icon, Skeleton, SkeletonRegion } from '@/components/ui'
 import StatusBadge from '@/components/common/StatusBadge.jsx'
 import { useGetApplicationsQuery } from '@/features/candidate/applications/api.js'
-import { canWithdraw, STATUS_TONES } from '@/features/candidate/applications/status.js'
+import { STATUS_TONES } from '@/features/candidate/applications/status.js'
 import styles from './RailCards.module.css'
 
 const SHOWN = 3
@@ -12,8 +12,9 @@ const SHOWN = 3
 /** The latest three active applications, each linking to its job; the footer links to Applications. */
 export default function ApplicationActivityCard() {
   const { t } = useTranslation()
-  const { data, isLoading } = useGetApplicationsQuery()
-  const recent = (data?.items ?? []).filter((application) => canWithdraw(application.status)).slice(0, SHOWN)
+  // 2026-12-03: the server sends just these three (active = statuses the candidate can still withdraw from).
+  const { data, isLoading } = useGetApplicationsQuery({ status: 'active', pageSize: SHOWN })
+  const recent = data?.items ?? []
 
   return (
     <section className={styles.card} data-card="application-activity">

@@ -1,4 +1,5 @@
 import { HIRING_ROLES } from '../../config/enums.js'
+import { LIMITS } from '../../config/limits.js'
 import { signedUrl } from '../../lib/files.js'
 import { t } from '../../lib/i18n.js'
 import { paginate, rowCache } from '../../lib/pages.js'
@@ -210,11 +211,17 @@ const historyOf = async (ids) =>
     at: event.at,
   }))
 
-async function learningOf(userId) {
-  const enrollments = await Enrollment.find({ userId }).sort({ enrolledAt: -1 })
+/** 2026-12-03: the newest `limit` enrollments ("Show more" raises it); `enrolled` and `certificates` count them all. */
+async function learningOf(userId, limit = LIMITS.pages.pageSize) {
+  const [enrollments, enrolled, valid] = await Promise.all([
+    Enrollment.find({ userId }).sort({ enrolledAt: -1, _id: -1 }).limit(limit),
+    Enrollment.countDocuments({ userId }),
+    Certificate.countDocuments({ userId, status: 'valid' }),
+  ])
+  const courseIds = enrollments.map((enrollment) => enrollment.courseId)
   const [courses, certificates] = await Promise.all([
-    Course.find({ _id: { $in: enrollments.map((enrollment) => enrollment.courseId) } }, 'title'),
-    Certificate.find({ userId }, 'courseId code status'),
+    Course.find({ _id: { $in: courseIds } }, 'title'),
+    Certificate.find({ userId, courseId: { $in: courseIds } }, 'courseId code status'),
   ])
   const titleOf = new Map(courses.map((course) => [String(course._id), course.title]))
   const certificateOf = new Map(certificates.map((certificate) => [String(certificate.courseId), certificate]))
@@ -229,7 +236,7 @@ async function learningOf(userId) {
       certificate: certificate ? { code: certificate.code, status: certificate.status } : null,
     }
   })
-  return { enrolled: items.length, certificates: certificates.filter((certificate) => certificate.status === 'valid').length, items }
+  return { enrolled, certificates: valid, items }
 }
 
 const contactOf = (user) => ({
@@ -245,12 +252,14 @@ const contactOf = (user) => ({
   phone: { e164: user.phone?.e164 ?? null, verified: Boolean(user.phone?.verifiedAt) },
 })
 
-async function candidateDetail(admin, user) {
-  const [profile, submissions, subscription, applications] = await Promise.all([
+async function candidateDetail(admin, user, limits) {
+  // 2026-12-03: the newest `limits.applications` applications ("Show more" raises it) and their total.
+  const [profile, submissions, subscription, applications, applicationsTotal] = await Promise.all([
     CandidateProfile.findOne({ userId: user._id }),
     VerificationSubmission.find({ userId: user._id, resetAt: null }).sort({ submittedAt: -1 }),
     subscriptionDto(user._id),
-    Application.find({ candidateId: user._id }).sort({ appliedAt: -1 }),
+    Application.find({ candidateId: user._id }).sort({ appliedAt: -1, _id: -1 }).limit(limits.applications),
+    Application.countDocuments({ candidateId: user._id }),
   ])
   const [jobs, companies, files] = await Promise.all([
     Job.find({ _id: { $in: applications.map((application) => application.jobId) } }, 'title'),
@@ -300,12 +309,13 @@ async function candidateDetail(admin, user) {
       status: application.status,
       appliedAt: application.appliedAt,
     })),
-    learning: await learningOf(user._id),
+    applicationsTotal,
+    learning: await learningOf(user._id, limits.courses),
     history: await historyOf([user._id]),
   }
 }
 
-async function recruiterDetail(admin, user) {
+async function recruiterDetail(admin, user, limits) {
   const record = await accountRecord(admin, user)
   const subscription = await subscriptionDto(user._id)
   const companyId = user.companyId
@@ -327,14 +337,18 @@ async function recruiterDetail(admin, user) {
     plan: { plan: subscription?.paid ? subscription.planKey : 'free', subscription },
     jobs: Object.fromEntries(['published', 'paused', 'draft', 'closed'].map((status) => [status, jobs.find((row) => row._id === status)?.count ?? 0])),
     applications: { total: total(applications), withdrawn: applications.find((row) => row._id === 'withdrawn')?.count ?? 0 },
-    learning: await learningOf(user._id),
+    learning: await learningOf(user._id, limits.courses),
     history: await historyOf([user._id, companyId].filter(Boolean)),
   }
 }
 
-/** GET /admin/users/:id: a candidate or recruiter (admins are listed in Access management only, M-154). */
-export async function userDetail(admin, id) {
+/**
+ * GET /admin/users/:id: a candidate or recruiter (admins are listed in Access management only, M-154). 2026-12-03:
+ * `applications` and `courses` cap those two lists (default one page; the page's "Show more" asks for more).
+ */
+export async function userDetail(admin, id, { applications = LIMITS.pages.pageSize, courses = LIMITS.pages.pageSize } = {}) {
   const user = await User.findOne({ _id: id, role: { $in: ['candidate', ...HIRING_ROLES] } })
   if (!user) throw new AppError('NOT_FOUND')
-  return user.role === 'candidate' ? candidateDetail(admin, user) : recruiterDetail(admin, user)
+  const limits = { applications, courses }
+  return user.role === 'candidate' ? candidateDetail(admin, user, limits) : recruiterDetail(admin, user, limits)
 }

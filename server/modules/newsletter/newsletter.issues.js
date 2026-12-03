@@ -7,6 +7,7 @@ import { AppError, fieldError } from '../../lib/errors.js'
 import { t } from '../../lib/i18n.js'
 import { sendEmail } from '../../lib/mailer.js'
 import { renderEmail } from '../../lib/mail/templates.js'
+import { findPage } from '../../lib/pages.js'
 import { BlogPost } from '../blog/blog.model.js'
 import { Company } from '../companies/companies.model.js'
 import { Job } from '../jobs/jobs.model.js'
@@ -117,10 +118,11 @@ async function deliveryCounts(issue) {
   return counts
 }
 
-export async function list() {
-  const issues = await NewsletterIssue.find().sort({ createdAt: -1 }).limit(100)
-  const counts = await Promise.all(issues.map(deliveryCounts))
-  return { items: issues.map((issue, index) => adminDto(issue, { deliveries: counts[index] })), total: issues.length }
+/** 2026-12-03: one page of issues, newest first; delivery counts only for that page's issues. */
+export async function list({ page = 1, pageSize = LIMITS.pages.pageSize } = {}) {
+  const result = await findPage(NewsletterIssue, {}, { sort: { createdAt: -1, _id: -1 }, page, pageSize })
+  const counts = await Promise.all(result.items.map(deliveryCounts))
+  return { ...result, items: result.items.map((issue, index) => adminDto(issue, { deliveries: counts[index] })) }
 }
 
 export async function get(id) {

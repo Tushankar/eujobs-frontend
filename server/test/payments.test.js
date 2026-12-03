@@ -319,6 +319,9 @@ describe('webhook (§2.10; signed constructed payloads)', () => {
     )
     const payments = (await api().get('/api/v1/me/payments').set(auth(user))).body
     assert.equal(payments.total, 1)
+    // 2026-12-03: the history pages; a page past the end answers the last one.
+    const paged = (await api().get('/api/v1/me/payments?pageSize=1&page=3').set(auth(user))).body
+    assert.deepEqual([paged.items.length, paged.total, paged.page, paged.pageSize], [1, 1, 1, 1])
     assert.equal(payments.items[0].receiptUrl, `https://invoice.stripe.com/i/${ids.in1}`)
   })
 

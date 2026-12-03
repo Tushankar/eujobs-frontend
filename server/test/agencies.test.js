@@ -164,6 +164,25 @@ describe('agency clients', () => {
     const client = (await addClient(agency, { name: 'Acme' })).body
     assert.equal((await api().get(`${v1}/agency/clients/${client.id}`).set(auth(other))).status, 404)
   })
+
+  it('pages clients by name with a search in Mongo, and gives pickers the whole list without a page (2026-12-03)', async () => {
+    const { user: agency } = await approvedAgency()
+    await addClient(agency, { name: 'Zeta Foods' })
+    await addClient(agency, { name: 'acme', sector: 'logistics_transport' })
+    await addClient(agency, { name: 'Brava Café', placeId: PLACES.london.placeId })
+    const list = async (query) => (await api().get(`${v1}/agency/clients`).query(query).set(auth(agency))).body
+    const first = await list({ page: 1, pageSize: 2 })
+    assert.deepEqual([first.items.map((item) => item.name), first.total, first.page, first.pageSize, first.all], [['acme', 'Brava Café'], 3, 1, 2, 3])
+    const second = await list({ page: 2, pageSize: 2 })
+    assert.deepEqual([second.items.map((item) => item.name), second.page], [['Zeta Foods'], 2])
+    // Accents and case ignored; the city and the sector name match too; `all` still counts every client.
+    const cafe = await list({ page: 1, q: 'CAFE' })
+    assert.deepEqual([cafe.items.map((item) => item.name), cafe.total, cafe.all], [['Brava Café'], 1, 3])
+    assert.deepEqual((await list({ page: 1, q: 'london' })).items.map((item) => item.name), ['Brava Café'])
+    assert.deepEqual((await list({ page: 1, q: 'logistics' })).items.map((item) => item.name), ['acme'])
+    const all = await list({})
+    assert.deepEqual([all.items.length, all.total], [3, 3])
+  })
 })
 
 describe('agency jobs', () => {

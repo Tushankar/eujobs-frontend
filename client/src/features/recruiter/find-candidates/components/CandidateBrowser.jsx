@@ -1,9 +1,10 @@
 import { HIRING_ROLES } from '@/app/roles.js'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { Button, Skeleton, SkeletonRegion } from '@/components/ui'
 import { tableState } from '@/components/common/tableState.js'
+import ShowMore from '@/components/common/ShowMore.jsx'
 import PlanButton from '@/features/candidate/billing/components/PlanButton.jsx'
 import { lacksEntitlement, usePaidPlanName } from '@/features/candidate/billing/usePlan.js'
 import { usePreferences } from '@/lib/preferences.js'
@@ -23,10 +24,13 @@ const SORTS = ['recommended', 'experience', 'name']
 const DEBOUNCE_MS = 300
 const RECRUITER = HIRING_ROLES
 const SKELETON_CARDS = 6
+// 2026-12-03: the server sends 12 cards at a time ("Show more").
+const PAGE_SIZE = 12
 
 /**
  * The search, filters, sort, cards and compare of Find candidates and Shortlists (A: recruiter A15, A24).
- * `useList(params)` is the page's RTK Query hook; `notice(data)` and `extra(candidate)` add page-specific lines;
+ * `useList(params)` is the page's RTK infinite query hook (2026-12-03: 12 cards, then "Show more"); `notice(data)`
+ * (the first page) and `extra(candidate)` add page-specific lines;
  * `empty({ filtering, clear })` renders the empty state. Without Recruiter Plus (§3.22, P11c-Q10) the list holds the
  * company's applicants and search, the job, filters, sort, Shortlist and Compare are locked buttons.
  */
@@ -41,7 +45,9 @@ export default function CandidateBrowser({ useList, notice, extra, empty }) {
   const [debounced, setDebounced] = useState(query)
   const [filters, setFilters] = useState(() => filtersFromUrl(searchParams))
   const [sort, setSort] = useState(() => (SORTS.includes(searchParams.get('sort')) ? searchParams.get('sort') : 'recommended'))
-  useUrlState(urlState({ query: debounced, filters, sort }))
+  // How many cards are shown ("Show more"); in the URL too, so Back from a profile shows as many again.
+  const [visible, setVisible] = useState(() => Math.max(PAGE_SIZE, Number(searchParams.get('shown')) || 0))
+  useUrlState({ ...urlState({ query: debounced, filters, sort }), shown: visible > PAGE_SIZE ? String(visible) : '' })
   const [comparedIds, setComparedIds] = useState([])
   const [compareOpen, setCompareOpen] = useState(false)
   const [limitHit, setLimitHit] = useState(false)
@@ -50,17 +56,34 @@ export default function CandidateBrowser({ useList, notice, extra, empty }) {
   const relevantOnly = !locked && searchParams.get('relevant') === '1' && Boolean(job)
   const toggleShortlist = useShortlistToggle()
   const params = locked ? { query: '', filters: EMPTY_FILTERS, sort: 'recommended' } : { query: debounced, filters, sort, jobId: job?.id, relevant: relevantOnly }
-  const list = useList(filterParams(params), { skip: !ready })
-  const { data } = list
-  const items = data?.items ?? []
+  const listArgs = { ...filterParams(params), pageSize: PAGE_SIZE }
+  const list = useList(listArgs, { skip: !ready })
+  const { hasNextPage, fetchNextPage, isFetching, isFetchingNextPage } = list
+  // The first page carries the total, the match job and the shortlist's hidden count.
+  const data = list.data?.pages[0]
+  const loaded = list.data?.pages.flatMap((page) => page.items) ?? []
+  const items = loaded.slice(0, visible)
+  const total = data?.total ?? 0
   // `busy`: new search, filters or sort are loading; the current cards stay, dimmed. `loading`: nothing to show yet.
-  const { loading: listLoading, busy } = tableState(list, items)
+  const { loading: listLoading, busy } = tableState(list, loaded)
+  // "Show more" (and a `shown` count from the URL after a reload) loads pages until that many are here.
+  useEffect(() => {
+    if (loaded.length < visible && hasNextPage && !isFetching) fetchNextPage()
+  }, [loaded.length, visible, hasNextPage, isFetching, fetchNextPage])
+  // A new search, filter, sort or job starts again at 12 (not the first arguments once the jobs are in).
+  const argsKey = JSON.stringify(listArgs)
+  const lastArgs = useRef(null)
+  useEffect(() => {
+    if (!ready) return
+    if (lastArgs.current !== null && lastArgs.current !== argsKey) setVisible(PAGE_SIZE)
+    lastArgs.current = argsKey
+  }, [ready, argsKey])
   const loading = jobsLoading || listLoading
   // On Free the server matches the cards to the newest live job.
   const matchJob = locked ? data?.matchJob : job
   // The "no more than 3" message stays until the selection changes.
   useEffect(() => setLimitHit(false), [comparedIds])
-  const compared = comparedIds.map((id) => items.find((candidate) => candidate.id === id)).filter(Boolean)
+  const compared = comparedIds.map((id) => loaded.find((candidate) => candidate.id === id)).filter(Boolean)
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebounced(query), DEBOUNCE_MS)
@@ -106,7 +129,7 @@ export default function CandidateBrowser({ useList, notice, extra, empty }) {
 
       <div className={styles.resultsBar}>
         <p className={styles.count} aria-live="polite">
-          <strong>{loading ? <Skeleton width={88} height={12} /> : t('discovery:find.count', { count: items.length })}</strong>
+          <strong>{loading ? <Skeleton width={88} height={12} /> : t('discovery:find.count', { count: total })}</strong>
           {t('discovery:find.evidence')}
         </p>
         {locked ? (
@@ -134,7 +157,7 @@ export default function CandidateBrowser({ useList, notice, extra, empty }) {
             <CandidateCardSkeleton key={index} />
           ))}
         </SkeletonRegion>
-      ) : data && items.length === 0 ? (
+      ) : data && loaded.length === 0 ? (
         <div className={styles.grid}>
           <div className={styles.empty}>{empty({ filtering: Boolean(debounced.trim()) || Object.values(filters).some(Boolean), clear })}</div>
         </div>
@@ -155,6 +178,7 @@ export default function CandidateBrowser({ useList, notice, extra, empty }) {
           ))}
         </div>
       )}
+      {!loading && <ShowMore shown={items.length} total={total} loading={isFetchingNextPage} onMore={() => setVisible(items.length + PAGE_SIZE)} />}
 
       {compared.length > 0 && (
         // Floats at the bottom of the screen while the cards scroll under it (owner 2026-11-17).

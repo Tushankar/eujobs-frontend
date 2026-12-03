@@ -6,7 +6,7 @@ import { Button } from '@/components/ui'
 import EmptyState from '@/components/common/EmptyState.jsx'
 import PageTitle from '@/components/common/PageTitle.jsx'
 import { useFormat } from '@/lib/preferences.js'
-import { useGetShortlistQuery } from '@/features/recruiter/find-candidates/api.js'
+import { useGetShortlistInfiniteQuery } from '@/features/recruiter/find-candidates/api.js'
 import CandidateBrowser from '@/features/recruiter/find-candidates/components/CandidateBrowser.jsx'
 import styles from './ShortlistsPage.module.css'
 
@@ -22,7 +22,7 @@ export default function ShortlistsPage() {
     <>
       <PageTitle eyebrow={t('discovery:find.eyebrow')} title={t('discovery:shortlists.title')} description={t('discovery:shortlists.description')} />
       <CandidateBrowser
-        useList={useGetShortlistQuery}
+        useList={useGetShortlistInfiniteQuery}
         notice={(data) =>
           data.hiddenCount > 0 && (
             <p className={styles.hidden} role="status">

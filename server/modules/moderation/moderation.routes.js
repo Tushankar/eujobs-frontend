@@ -21,8 +21,8 @@ adminRouter.get('/summary', async (req, res) => {
   res.json(await moderation.summary())
 })
 
-adminRouter.get('/content', async (req, res) => {
-  res.json(await moderation.listCases())
+adminRouter.get('/content', validate({ query: schemas.casesQuery }), async (req, res) => {
+  res.json(await moderation.listCases(req.query))
 })
 
 adminRouter.get('/content/:id', validate({ params: schemas.idParams }), async (req, res) => {

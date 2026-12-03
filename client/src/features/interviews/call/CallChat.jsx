@@ -15,7 +15,7 @@ import styles from './Call.module.css'
 
 /**
  * Messages in the call (2026-12-02, owner: "like Google Meet chat, the same messages I have"): the conversation's
- * whole thread, the same one as in Messages, with a composer. A sent message also pings the other side over the call,
+ * thread (its newest messages, 2026-12-03), the same one as in Messages, with a composer. A sent message also pings the other side over the call,
  * so it appears there at once (the thread is polled as well). Interview and document cards show as one-line events.
  */
 export default function CallChat() {
@@ -38,10 +38,11 @@ export default function CallChat() {
   useEffect(() => {
     if (unread > 0) markRead(conversationId)
   }, [unread, conversationId, markRead])
-  // New messages scroll the list to the end.
+  // New messages scroll the list to the end (by the last message: the thread holds its newest messages, 2026-12-03).
+  const lastId = items.at(-1)?.id
   useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight })
-  }, [items.length])
+  }, [lastId])
 
   const submit = (event) => {
     event?.preventDefault()

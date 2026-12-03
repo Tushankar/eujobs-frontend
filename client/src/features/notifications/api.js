@@ -10,14 +10,21 @@ const CHANGES = ['Notifications', 'Counters']
 
 export const notificationsApi = api.injectEndpoints({
   endpoints: (build) => ({
+    // The bell's latest few.
     getNotifications: build.query({ query: (params) => ({ url: '/notifications', params }), providesTags: ['Notifications'] }),
+    // 2026-12-03: the Notifications page, a feed that loads the next page below ("Show more"); a change refetches every page shown.
+    getNotificationsFeed: build.infiniteQuery({
+      infiniteQueryOptions: { initialPageParam: 1, getNextPageParam: (last) => (last.page * last.pageSize < last.total ? last.page + 1 : undefined) },
+      query: ({ queryArg, pageParam }) => ({ url: '/notifications', params: { ...queryArg, page: pageParam } }),
+      providesTags: ['Notifications'],
+    }),
     openNotification: build.mutation({ query: (id) => ({ url: `/notifications/${id}/open`, method: 'POST' }), invalidatesTags: CHANGES }),
     readAllNotifications: build.mutation({ query: () => ({ url: '/notifications/read-all', method: 'POST' }), invalidatesTags: CHANGES }),
     markSeen: build.mutation({ query: (body) => ({ url: '/notifications/seen', method: 'POST', body }), invalidatesTags: CHANGES }),
   }),
 })
 
-export const { useGetNotificationsQuery, useOpenNotificationMutation, useReadAllNotificationsMutation } = notificationsApi
+export const { useGetNotificationsQuery, useGetNotificationsFeedInfiniteQuery, useOpenNotificationMutation, useReadAllNotificationsMutation } = notificationsApi
 
 /** The unread total and the per-section counts of the counters poll. */
 export function useNotificationCounts() {

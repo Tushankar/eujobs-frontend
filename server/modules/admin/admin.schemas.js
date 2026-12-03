@@ -49,6 +49,15 @@ export const usersQuery = z.object({
   ...pageQuery,
 })
 
+// 2026-12-03: a plain paged list (Reports history).
+export const listQuery = z.object(pageQuery)
+// 2026-12-03: Access management searches on the server.
+export const rolesQuery = z.object({ q: q.optional(), status: z.enum(ENUMS.roleStatus).optional(), ...pageQuery })
+export const accessUsersQuery = z.object({ q: q.optional(), ...pageQuery })
+// 2026-12-03: how many applications and courses the user detail page shows ("Show more" raises them).
+const shownRows = z.coerce.number().int().min(1).max(1000).optional()
+export const userDetailQuery = z.object({ applications: shownRows, courses: shownRows })
+
 export const auditQuery = z.object({
   category: z.enum(ENUMS.auditCategory).optional(),
   actorType: z.enum(ENUMS.actorType).optional(),

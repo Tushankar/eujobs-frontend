@@ -2,6 +2,7 @@ import { isHiring } from '../../config/enums.js'
 import { LIMITS } from '../../config/limits.js'
 import { actorFor, recordAudit } from '../../lib/audit.js'
 import { AppError } from '../../lib/errors.js'
+import { findPage } from '../../lib/pages.js'
 import { CandidateProfile } from '../candidates/candidates.model.js'
 import { Company } from '../companies/companies.model.js'
 import { User } from '../users/users.model.js'
@@ -83,15 +84,20 @@ export async function landingReviews() {
     }))
 }
 
-/** Moderation › Reviews: one status, newest first, with the count of every status. */
-export async function listForAdmin(status) {
-  const [reviews, grouped] = await Promise.all([Review.find({ status }).sort({ submittedAt: -1 }), Review.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }])])
+/** Moderation › Reviews: one status, newest first, one page (2026-12-03), with the count of every status. */
+export async function listForAdmin(status, { page = 1, pageSize = LIMITS.pages.pageSize } = {}) {
+  const [result, grouped] = await Promise.all([
+    findPage(Review, { status }, { sort: { submittedAt: -1, _id: -1 }, page, pageSize }),
+    Review.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
+  ])
+  const reviews = result.items
   const users = await User.find({ _id: { $in: reviews.map((review) => review.userId) } }, 'fullName email role jobTitle companyId')
   const byId = new Map(users.map((user) => [String(user._id), user]))
   const titleOf = await titles(users)
   const counts = { pending: 0, approved: 0, rejected: 0 }
   for (const { _id, count } of grouped) counts[_id] = count
   return {
+    ...result,
     counts,
     items: reviews.map((review) => {
       const author = byId.get(String(review.userId))

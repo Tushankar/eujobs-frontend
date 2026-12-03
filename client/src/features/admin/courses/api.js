@@ -19,7 +19,8 @@ const writesCourse = {
 
 export const adminCoursesApi = api.injectEndpoints({
   endpoints: (build) => ({
-    getAdminCourses: build.query({ query: (audience) => ({ url: '/admin/courses', params: { audience } }), providesTags: [{ type: 'AdminCourses', id: 'LIST' }] }),
+    // 2026-12-03: { audience, status?, q?, page, pageSize? }, paged on the server.
+    getAdminCourses: build.query({ query: (params) => ({ url: '/admin/courses', params }), providesTags: [{ type: 'AdminCourses', id: 'LIST' }] }),
     getAdminCourse: build.query({ query: (id) => `/admin/courses/${id}`, providesTags: (result, error, id) => [{ type: 'AdminCourses', id }] }),
     createCourse: build.mutation({ query: (body) => ({ url: '/admin/courses', method: 'POST', body }), ...writesCourse }),
     updateCourse: build.mutation({ query: ({ id, ...body }) => ({ url: `/admin/courses/${id}`, method: 'PATCH', body }), ...writesCourse }),
@@ -31,7 +32,10 @@ export const adminCoursesApi = api.injectEndpoints({
     setCourseStatus: build.mutation({ query: ({ id, status }) => ({ url: `/admin/courses/${id}/status`, method: 'PATCH', body: { status } }), ...writesCourse }),
     previewMarkdown: build.mutation({ query: (markdown) => ({ url: '/admin/markdown/preview', method: 'POST', body: { markdown } }) }),
     // M-111: the learners of one course; M-105: an audited revoke from that list.
-    getCourseLearners: build.query({ query: (id) => `/admin/courses/${id}/learners`, providesTags: (result, error, id) => [{ type: 'AdminCourses', id: `learners-${id}` }] }),
+    getCourseLearners: build.query({
+      query: ({ id, ...params }) => ({ url: `/admin/courses/${id}/learners`, params }),
+      providesTags: (result, error, { id }) => [{ type: 'AdminCourses', id: `learners-${id}` }],
+    }),
     revokeCertificate: build.mutation({
       query: ({ certificateId, reason }) => ({ url: `/admin/certificates/${certificateId}/revoke`, method: 'POST', body: { reason } }),
       invalidatesTags: (result, error, { courseId }) => [{ type: 'AdminCourses', id: `learners-${courseId}` }],

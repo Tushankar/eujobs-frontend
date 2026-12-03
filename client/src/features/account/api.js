@@ -12,8 +12,13 @@ export const accountApi = api.injectEndpoints({
     getMyReview: build.query({ query: () => '/me/review', transformResponse: (response) => response.review, providesTags: ['MyReview'] }),
     saveMyReview: build.mutation({ query: (body) => ({ url: '/me/review', method: 'PUT', body }), invalidatesTags: ['MyReview', 'AdminReviews'] }),
     deleteMyReview: build.mutation({ query: () => ({ url: '/me/review', method: 'DELETE' }), invalidatesTags: ['MyReview', 'AdminReviews'] }),
-    // 2026-11-18: signed-in devices and sign-in history.
-    getSessions: build.query({ query: () => '/me/sessions', providesTags: ['Sessions'] }),
+    // 2026-11-18: signed-in devices and sign-in history; 2026-12-03: the history a page at a time (`{ filter, pageSize }`),
+    // each page with the active devices and the count of each filter.
+    getSessions: build.infiniteQuery({
+      infiniteQueryOptions: { initialPageParam: 1, getNextPageParam: (last) => (last.page * last.pageSize < last.total ? last.page + 1 : undefined) },
+      query: ({ queryArg, pageParam }) => ({ url: '/me/sessions', params: { ...queryArg, page: pageParam } }),
+      providesTags: ['Sessions'],
+    }),
     revokeSession: build.mutation({ query: (id) => ({ url: `/me/sessions/${id}`, method: 'DELETE' }), invalidatesTags: ['Sessions'] }),
     // The account's other tokens stop working, this device's too: its new token is stored before the list refetches.
     signOutOtherSessions: build.mutation({
@@ -39,7 +44,7 @@ export const {
   useGetMyReviewQuery,
   useSaveMyReviewMutation,
   useDeleteMyReviewMutation,
-  useGetSessionsQuery,
+  useGetSessionsInfiniteQuery,
   useRevokeSessionMutation,
   useSignOutOtherSessionsMutation,
   useSetupTwoFactorMutation,

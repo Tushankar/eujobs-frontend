@@ -4,9 +4,10 @@ import { MoreHorizontal } from 'lucide-react'
 import { useGetConfigQuery } from '@/app/api.js'
 import { Avatar, Button, Dropdown, IconButton, Skeleton, SkeletonRegion, TextareaField } from '@/components/ui'
 import ConfirmDialog from '@/components/common/ConfirmDialog.jsx'
+import ShowMore from '@/components/common/ShowMore.jsx'
 import { serverFieldErrors, useErrorText } from '@/lib/forms.js'
 import { useFormat } from '@/lib/preferences.js'
-import { useAddCandidateNoteMutation, useDeleteCandidateNoteMutation, useEditCandidateNoteMutation, useGetCandidateNotesQuery } from '../api.js'
+import { useAddCandidateNoteMutation, useDeleteCandidateNoteMutation, useEditCandidateNoteMutation, useGetCandidateNoteFeedInfiniteQuery } from '../api.js'
 import styles from './CandidateNotes.module.css'
 
 const SKELETON_NOTES = 3
@@ -174,18 +175,21 @@ function NoteSkeleton() {
 /**
  * M-080 (owner decision 2026-11-05): the company's dated notes on a candidate, newest first, with a composer. Everyone
  * in the company reads them; only the author edits or deletes one. Used on the profile's Notes tab and in the Hiring
- * pipeline's candidate panel, where `applicationId` stores the stage and job with the note.
+ * pipeline's candidate panel, where `applicationId` stores the stage and job with the note. The newest 12, then "Show
+ * more" (2026-12-03).
  */
 export default function CandidateNotes({ candidateId, candidateName, applicationId }) {
   const { t } = useTranslation()
   const errorText = useErrorText()
   const { data: config } = useGetConfigQuery()
-  const { data, isLoading: notesLoading } = useGetCandidateNotesQuery(candidateId)
+  const { data: feed, isLoading: notesLoading, fetchNextPage, isFetchingNextPage } = useGetCandidateNoteFeedInfiniteQuery(candidateId)
+  const data = feed?.pages[0]
+  const total = data?.total ?? 0
   const [addNote, { isLoading }] = useAddCandidateNoteMutation()
   const [draft, setDraft] = useState('')
   const [error, setError] = useState(null)
   const max = config?.limits.note.max ?? 0
-  const notes = data?.items ?? []
+  const notes = feed?.pages.flatMap((page) => page.items) ?? []
 
   async function add(event) {
     event.preventDefault()
@@ -222,7 +226,7 @@ export default function CandidateNotes({ candidateId, candidateName, application
         </div>
       </form>
 
-      <p className={styles.count}>{notesLoading ? <Skeleton width={64} height={12} /> : t('discovery:notes.count', { count: notes.length })}</p>
+      <p className={styles.count}>{notesLoading ? <Skeleton width={64} height={12} /> : t('discovery:notes.count', { count: total })}</p>
       {data && notes.length === 0 && <p className={styles.empty}>{t('discovery:notes.empty')}</p>}
       {notesLoading ? (
         <SkeletonRegion className={styles.list}>
@@ -237,6 +241,7 @@ export default function CandidateNotes({ candidateId, candidateName, application
           ))}
         </ul>
       )}
+      <ShowMore shown={notes.length} total={total} loading={isFetchingNextPage} onMore={() => fetchNextPage()} />
     </div>
   )
 }

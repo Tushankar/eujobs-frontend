@@ -15,8 +15,8 @@ const idParams = validate({ params: schemas.idParams })
 export const candidateRouter = Router()
 candidateRouter.use(requireAuth, requireRole('candidate'))
 
-candidateRouter.get('/', async (req, res) => {
-  res.json(await applications.listCandidateApplications(req.user))
+candidateRouter.get('/', validate({ query: schemas.candidateListQuery }), async (req, res) => {
+  res.json(await applications.listCandidateApplications(req.user, req.query))
 })
 
 // The apply gate (§3.4): PLAN_REQUIRED here, then PROFILE_INCOMPLETE and JOB_NOT_ACCEPTING in the service.

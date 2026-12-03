@@ -6,7 +6,7 @@ import { Button, Checkbox, CompanyLogo, Icon, Skeleton, SkeletonRegion } from '@
 import { RulesList } from '@/features/agency/components/ContractRules.jsx'
 import { useErrorText } from '@/lib/forms.js'
 import { useFormat, usePreferences } from '@/lib/preferences.js'
-import { useAgreeToAgreementMutation, useGetAgencyAgreementQuery, useGetMyAgenciesQuery, useMembershipActionMutation } from '../api.js'
+import { useAgreeToAgreementMutation, useGetAgencyAgreementQuery, useMembershipActionMutation } from '../api.js'
 import styles from './AgreementPage.module.css'
 
 /** The signed PDF as a local blob: URL, so the API's frame policy (helmet) never blocks the inline view. */
@@ -47,8 +47,8 @@ export default function AgreementPage() {
   const { me } = usePreferences()
   const { membershipId } = useParams()
   const { data: agreement, error: loadError, refetch } = useGetAgencyAgreementQuery(membershipId)
-  const { data: agencies } = useGetMyAgenciesQuery()
-  const membership = agencies?.items.find((item) => item.id === membershipId)
+  // 2026-12-03: the agreement answers with its membership (the agencies list pages).
+  const membership = agreement?.membership
   const pdf = useLocalPdf(agreement?.file.url)
   const [agree, { isLoading }] = useAgreeToAgreementMutation()
   const [act, { isLoading: declining }] = useMembershipActionMutation()

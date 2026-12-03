@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router-dom'
 import { Button, Panel, SelectField, Skeleton, SkeletonRegion } from '@/components/ui'
+import Pagination from '@/components/common/Pagination.jsx'
 import PillBadge from '@/components/common/PillBadge.jsx'
+import { usePrefetchNextPage } from '@/lib/paging.js'
 import { useErrorText } from '@/lib/forms.js'
 import { useFormat } from '@/lib/preferences.js'
 import { useDecideCvRequestMutation, useGetCvDownloadsQuery, useGetCvRequestsQuery } from '../api.js'
@@ -55,12 +58,35 @@ function PendingRequest({ request, versions }) {
   )
 }
 
-/** The CV page's requests from companies (M-029, U19) and the log of every company view (M-187, P4-D12). */
+/**
+ * One list's page in the URL (`?requests=2`, `?downloads=3`; 2026-12-03): two pagers share the CV page, so each has its
+ * own parameter. Returns the query args and <Pagination>'s props.
+ */
+function useListPage(name, endpoint, useListQuery) {
+  const [params, setParams] = useSearchParams()
+  const args = { page: Number(params.get(name)) || 1 }
+  const result = useListQuery(args)
+  usePrefetchNextPage(endpoint, args, result.currentData)
+  const onChange = (next) =>
+    setParams(
+      (current) => {
+        const updated = new URLSearchParams(current)
+        if (next > 1) updated.set(name, String(next))
+        else updated.delete(name)
+        return updated
+      },
+      { replace: true },
+    )
+  const data = result.data
+  return { ...result, pager: data && { page: data.page, pageSize: data.pageSize, total: data.total, onChange } }
+}
+
+/** The CV page's requests from companies (M-029, U19) and the log of every company view (M-187, P4-D12), paged. */
 export default function CvRequests({ versions }) {
   const { t } = useTranslation()
   const format = useFormat()
-  const { data: requests, isLoading: requestsLoading } = useGetCvRequestsQuery()
-  const { data: downloads, isLoading: downloadsLoading } = useGetCvDownloadsQuery()
+  const { data: requests, isLoading: requestsLoading, pager: requestsPager } = useListPage('requests', 'getCvRequests', useGetCvRequestsQuery)
+  const { data: downloads, isLoading: downloadsLoading, pager: downloadsPager } = useListPage('downloads', 'getCvDownloads', useGetCvDownloadsQuery)
   if (requestsLoading || downloadsLoading) return <CvRequestsSkeleton />
   if (!requests || !downloads) return null
 
@@ -90,6 +116,7 @@ export default function CvRequests({ versions }) {
             )}
           </ul>
         )}
+        <Pagination {...requestsPager} />
       </Panel>
 
       <Panel padding={28}>
@@ -113,6 +140,7 @@ export default function CvRequests({ versions }) {
             ))}
           </ul>
         )}
+        <Pagination {...downloadsPager} />
       </Panel>
     </div>
   )

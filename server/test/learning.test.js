@@ -225,6 +225,28 @@ describe('lock, unpublish and the learner side (M-106, M-108, M-109, M-110, M-13
     assert.equal((await api().get(`${v1}/courses`).set(auth(pending))).status, 403)
   })
 
+  it('filters and pages the catalogue and My courses on the server (2026-12-03)', async () => {
+    const user = await owner()
+    const design = await readyCourse(user, { isFree: true })
+    const research = await readyCourse(user, { isFree: true, category: 'User Research', level: 'advanced', summary: 'Plan and run interviews with Müller-style rigour.' })
+    const candidate = await createUser()
+    const list = async (query) => (await api().get(`${v1}/courses${query}`).set(auth(candidate))).body
+    const first = await list('?pageSize=1')
+    const second = await list('?pageSize=1&page=2')
+    assert.deepEqual([first.items.map((item) => item.id), second.items.map((item) => item.id), first.total, second.page], [[research.id], [design.id], 2, 2])
+    assert.deepEqual([first.streams, first.stats], [['Interaction Design', 'User Research'], { inProgress: 0, completed: 0 }])
+    assert.deepEqual((await list('?level=advanced')).items.map((item) => item.id), [research.id])
+    assert.deepEqual((await list('?stream=Interaction%20Design')).items.map((item) => item.id), [design.id])
+    // The search ignores accents and case, over title, category, summary and skills.
+    assert.deepEqual((await list('?q=MULLER')).items.map((item) => item.id), [research.id])
+    assert.equal((await list('?q=interaction')).total, 2)
+    assert.equal((await api().get(`${v1}/courses?level=expert`).set(auth(candidate))).status, 422)
+
+    for (const { id } of [design, research]) await api().post(`${v1}/learning/enrollments`).set(auth(candidate)).send({ courseId: id })
+    const mine = (await api().get(`${v1}/learning/enrollments?pageSize=1&page=2`).set(auth(candidate))).body
+    assert.deepEqual([mine.items.map((item) => item.courseId), mine.total, mine.page, mine.pageSize], [[design.id], 2, 2, 1])
+  })
+
   it('lists My courses with the course, progress, purchase and receipt (owner 2026-11-05)', async () => {
     const user = await owner()
     const { id } = await readyCourse(user)

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { FileText } from 'lucide-react'
 import { Button, Icon, Panel, Skeleton, SkeletonRegion } from '@/components/ui'
+import Pagination from '@/components/common/Pagination.jsx'
 import SectionTitle from '@/components/common/SectionTitle.jsx'
 import { useFormat } from '@/lib/preferences.js'
 import styles from './ExportHistory.module.css'
@@ -12,8 +13,11 @@ const SKELETON_ROWS = [
   [240, 280],
 ]
 
-/** Stored report snapshots, newest first (M-183); "Download again" serves the same file. `loading` shows placeholder rows. */
-export default function ExportHistory({ reports, canDownload, downloading, onDownload, loading }) {
+/**
+ * Stored report snapshots, newest first (M-183); "Download again" serves the same file. `loading` shows placeholder rows;
+ * `pager` is the Pagination of the server pages (2026-12-03).
+ */
+export default function ExportHistory({ reports, pager, canDownload, downloading, onDownload, loading }) {
   const { t } = useTranslation(['adminReports', 'enums'])
   const format = useFormat()
   return (
@@ -87,6 +91,7 @@ export default function ExportHistory({ reports, canDownload, downloading, onDow
           ))}
         </ul>
       )}
+      {!loading && pager && <Pagination {...pager} />}
     </Panel>
   )
 }

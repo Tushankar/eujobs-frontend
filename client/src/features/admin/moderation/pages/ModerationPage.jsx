@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useLocation, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { CircleCheck, MessageSquareQuote, ShieldCheck, TriangleAlert, Users } from 'lucide-react'
 import PageTitle from '@/components/common/PageTitle.jsx'
 import StatCard from '@/components/common/StatCard.jsx'
@@ -26,23 +26,22 @@ const TABS = {
  * /admin/moderation/reviews (landing page reviews, 2026-11-13), and
  * .../content/:caseId, .../accounts/:accountId and .../verification/:submissionId, which open the matching review
  * dialog over its queue. Closing a dialog returns to the queue. Every queue and count comes from the server.
+ * 2026-12-03: each queue's status, page and page size live in the URL (the queues read them); the counts here ask
+ * for page 1 of the default status.
  */
 export default function ModerationPage() {
   const { t } = useTranslation()
   const [kind, openId] = (useParams()['*'] ?? '').split('/').filter(Boolean)
   const tabId = ['accounts', 'verification', 'reviews'].includes(kind) ? kind : 'content'
-  const { data: inReview, isLoading: inReviewLoading } = useGetVerificationQueueQuery('in_review')
-  const [accountStatus, setAccountStatus] = useState('pending_review')
-  // The same request as the open queue (status, and recruiters or agencies), so the two share one answer.
-  const accountKind = new URLSearchParams(useLocation().search).get('kind') === 'agency' ? 'agency' : 'recruiter'
-  const { data: accounts, isLoading: accountsLoading } = useGetAccountQueueQuery({ status: accountStatus, role: accountKind })
+  const { data: inReview, isLoading: inReviewLoading } = useGetVerificationQueueQuery({ status: 'in_review', page: 1 })
+  // `pending` counts both kinds; the same request as the default Accounts queue, so the two share one answer.
+  const { data: accounts, isLoading: accountsLoading } = useGetAccountQueueQuery({ status: 'pending_review', role: 'recruiter', page: 1 })
   const { data: summary, isLoading: summaryLoading } = useGetModerationSummaryQuery()
   // Recruiters and agencies waiting for review (2026-11-20).
   const pendingAccounts = Object.values(accounts?.pending ?? {}).reduce((sum, count) => sum + count, 0)
   const openContent = summary?.contentOpen ?? 0
   const [status, setStatus] = useState('')
-  const [reviewStatus, setReviewStatus] = useState('pending')
-  const { data: pendingReviews, isLoading: reviewsLoading } = useGetReviewQueueQuery('pending')
+  const { data: pendingReviews, isLoading: reviewsLoading } = useGetReviewQueueQuery({ status: 'pending', page: 1 })
 
   return (
     <>
@@ -52,7 +51,7 @@ export default function ModerationPage() {
         <StatCard label={t('moderation:content.stat.label')} value={openContent} caption={t('moderation:content.stat.caption')} icon={TriangleAlert} loading={summaryLoading} />
         <StatCard
           label={t('moderation:verification.stat.label')}
-          value={inReview?.total ?? 0}
+          value={inReview?.submissions ?? 0}
           caption={t('moderation:verification.stat.caption')}
           icon={ShieldCheck}
           loading={inReviewLoading}
@@ -70,17 +69,17 @@ export default function ModerationPage() {
         tabs={[
           { id: 'content', label: t('moderation:content.tab'), icon: TriangleAlert, count: openContent, loading: summaryLoading, to: TABS.content.path },
           { id: 'accounts', label: t('moderation:accounts.tab'), icon: Users, count: pendingAccounts, loading: accountsLoading, to: TABS.accounts.path },
-          { id: 'verification', label: t('moderation:verification.tab'), icon: ShieldCheck, count: inReview?.total ?? 0, loading: inReviewLoading, to: TABS.verification.path },
+          { id: 'verification', label: t('moderation:verification.tab'), icon: ShieldCheck, count: inReview?.submissions ?? 0, loading: inReviewLoading, to: TABS.verification.path },
           { id: 'reviews', label: t('moderation:reviews.tab'), icon: MessageSquareQuote, count: pendingReviews?.counts.pending ?? 0, loading: reviewsLoading, to: TABS.reviews.path },
         ]}
       />
       <div role="status">{status && <p className={styles.status}>{status}</p>}</div>
       {tabId === 'reviews' ? (
-        <ReviewQueue status={reviewStatus} onStatusChange={setReviewStatus} onDecided={setStatus} />
+        <ReviewQueue onDecided={setStatus} />
       ) : tabId === 'verification' ? (
         <VerificationQueue basePath={TABS.verification.path} openId={openId} onDecided={setStatus} />
       ) : tabId === 'accounts' ? (
-        <AccountQueue basePath={TABS.accounts.path} openId={openId} status={accountStatus} onStatusChange={setAccountStatus} onDecided={setStatus} />
+        <AccountQueue basePath={TABS.accounts.path} openId={openId} onDecided={setStatus} />
       ) : (
         <ContentQueue basePath={BASE_PATH} openId={kind === 'content' ? openId : undefined} onDecided={setStatus} />
       )}

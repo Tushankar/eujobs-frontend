@@ -91,6 +91,11 @@ describe('Find candidates (M-054, M-055, M-056, OD4, OQ-6a, OQ-6f)', () => {
     assert.deepEqual(ranked.items[0].overlap.missing, [])
     assert.equal('score' in ranked.items[0], false)
     assert.deepEqual((await find(user, '?sort=name')).items.map((item) => item.fullName), ['Ana Díaz', 'Ben Ode', 'Cleo Park'])
+    // 2026-12-03: a "Show more" feed of 12 by default; each page slices the whole ordered result.
+    assert.equal(ranked.pageSize, 12)
+    const second = await find(user, '?sort=name&pageSize=2&page=2')
+    assert.deepEqual([second.items.map((item) => item.fullName), second.total, second.page, second.pageSize], [['Cleo Park'], 3, 2, 2])
+    assert.deepEqual((await find(user, '?pageSize=2&page=2')).items.map((item) => item.fullName), ['Cleo Park'])
   })
 })
 
@@ -161,6 +166,8 @@ describe('candidate profile, views, shortlist, notes and activity (M-079 … M-0
     await api().put(`/api/v1/recruiter/shortlist/${second._id}`).set(auth(user))
     let list = (await api().get('/api/v1/recruiter/shortlist').set(auth(user))).body
     assert.deepEqual([names(list), list.hiddenCount, list.items[0].addedBy], [['First', 'Second'], 0, user.fullName])
+    const page2 = (await api().get('/api/v1/recruiter/shortlist?sort=name&pageSize=1&page=2').set(auth(user))).body
+    assert.deepEqual([names(page2), page2.total, page2.page, page2.items[0].addedBy], [['Second'], 2, 2, user.fullName])
 
     await User.updateOne({ _id: second._id }, { 'privacy.discoverable': false })
     list = (await api().get('/api/v1/recruiter/shortlist').set(auth(user))).body
@@ -187,6 +194,8 @@ describe('candidate profile, views, shortlist, notes and activity (M-079 … M-0
     const theirs = await CandidateNote.create({ companyId: company._id, candidateId: candidate._id, authorId: teammate._id, text: 'Met at a meetup.' })
     const list = (await api().get(notesUrl).set(auth(user))).body.items
     assert.deepEqual(list.map((note) => [note.text, note.mine]), [['Met at a meetup.', false], ['Call on Monday.', true], ['Strong portfolio.', true]])
+    const older = (await api().get(`${notesUrl}?pageSize=2&page=2`).set(auth(user))).body
+    assert.deepEqual([older.items.map((note) => note.text), older.total, older.page, older.pageSize], [['Strong portfolio.'], 3, 2, 2])
     assert.equal((await api().patch(`${notesUrl}/${theirs._id}`).set(auth(user)).send({ text: 'Changed' })).status, 403)
     assert.equal((await api().delete(`${notesUrl}/${theirs._id}`).set(auth(user))).status, 403)
 
@@ -201,6 +210,8 @@ describe('candidate profile, views, shortlist, notes and activity (M-079 … M-0
     assert.equal((await api().delete(`${notesUrl}/${theirs._id}`).set(auth(other.user))).status, 404)
     const activity = (await api().get(`/api/v1/recruiter/candidates/${candidate._id}/activity`).set(auth(user))).body.items
     assert.deepEqual(activity.map((event) => event.type), ['note_updated', 'note_added', 'note_added'])
+    const earlier = (await api().get(`/api/v1/recruiter/candidates/${candidate._id}/activity?pageSize=2&page=2`).set(auth(user))).body
+    assert.deepEqual([earlier.items.map((event) => event.type), earlier.total, earlier.page], [['note_added'], 3, 2])
   })
 })
 

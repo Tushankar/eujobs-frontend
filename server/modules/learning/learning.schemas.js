@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { ENUMS } from '../../config/enums.js'
 import { LIMITS } from '../../config/limits.js'
+import { pageQuery, pageQueryOf } from '../../lib/pages.js'
 import { objectId } from '../../lib/validate.js'
 
 /*
@@ -11,7 +12,22 @@ const C = LIMITS.course
 
 export const idParams = z.object({ id: objectId })
 export const lessonParams = z.object({ id: objectId, lessonId: objectId })
-export const audienceQuery = z.object({ audience: z.enum(ENUMS.courseAudience) })
+// 2026-12-03: the admin list pages on the server, with the status filter and the title/category search.
+export const audienceQuery = z.object({
+  audience: z.enum(ENUMS.courseAudience),
+  status: z.enum(ENUMS.courseStatus).optional(),
+  q: z.string().trim().max(100).optional(),
+  ...pageQuery,
+})
+export const learnersQuery = z.object(pageQuery)
+// 2026-12-03: the learner's catalogue and My courses load a page at a time ("Show more").
+export const catalogueQuery = z.object({
+  level: z.enum(ENUMS.courseLevel).optional(),
+  stream: z.string().trim().max(100).optional(),
+  q: z.string().trim().max(100).optional(),
+  ...pageQueryOf(LIMITS.pages.feed),
+})
+export const enrollmentsQuery = z.object(pageQueryOf(LIMITS.pages.feed))
 export const uploadQuery = z.object({ purpose: z.enum(['course_cover', 'lesson_video', 'lesson_document']) })
 export const markdownBody = z.object({ markdown: z.string().max(C.lessonText.max) })
 

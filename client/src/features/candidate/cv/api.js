@@ -27,19 +27,10 @@ export const cvApi = api.injectEndpoints({
     // A fresh signed URL for each download (U39)
     getCvDownloadUrl: build.mutation({ query: (id) => `/candidate/cv/versions/${id}/download` }),
     // Earlier-version requests from companies and the download log (M-029, M-187, P4-D12)
-    getCvRequests: build.query({ query: () => '/candidate/cv/requests', providesTags: ['CvRequests'] }),
-    decideCvRequest: build.mutation({
-      query: ({ id, ...body }) => ({ url: `/candidate/cv/requests/${id}/decision`, method: 'POST', body }),
-      async onQueryStarted(arg, { dispatch, queryFulfilled }) {
-        try {
-          const { data } = await queryFulfilled
-          dispatch(api.util.upsertQueryData('getCvRequests', undefined, data))
-        } catch {
-          // The caller shows the error.
-        }
-      },
-    }),
-    getCvDownloads: build.query({ query: () => '/candidate/cv/downloads', providesTags: ['CvRequests'] }),
+    // 2026-12-03: both are paged (`{ page }`); a decision refetches the pages on screen.
+    getCvRequests: build.query({ query: (params) => ({ url: '/candidate/cv/requests', params }), providesTags: ['CvRequests'] }),
+    decideCvRequest: build.mutation({ query: ({ id, ...body }) => ({ url: `/candidate/cv/requests/${id}/decision`, method: 'POST', body }), invalidatesTags: ['CvRequests'] }),
+    getCvDownloads: build.query({ query: (params) => ({ url: '/candidate/cv/downloads', params }), providesTags: ['CvRequests'] }),
   }),
 })
 

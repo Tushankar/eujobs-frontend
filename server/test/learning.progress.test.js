@@ -314,6 +314,13 @@ describe('admin stats and learners (M-110, M-111)', () => {
     const learners = await api().get(`${v1}/admin/courses/${created._id}/learners`).set(auth(owner))
     const done = learners.body.items.find((item) => item.user.id === String(a._id))
     assert.deepEqual([learners.body.total, done.lessonsDone, done.quizBestScore, done.certificate.status], [3, 2, 100, 'valid'])
+    // 2026-12-03: learners and courses page on the server; the course stats cover every course of the audience.
+    const secondLearners = (await api().get(`${v1}/admin/courses/${created._id}/learners?pageSize=2&page=2`).set(auth(owner))).body
+    assert.deepEqual([secondLearners.total, secondLearners.page, secondLearners.items.length, secondLearners.course.lessons], [3, 2, 1, created.lessons.length])
+    const none = (await api().get(`${v1}/admin/courses?audience=candidate&status=draft`).set(auth(owner))).body
+    assert.deepEqual([none.items, none.total, none.stats.enrolled], [[], 0, 3])
+    const searched = (await api().get(`${v1}/admin/courses?audience=candidate&q=${encodeURIComponent(row.title.slice(0, 4).toUpperCase())}`).set(auth(owner))).body
+    assert.deepEqual(searched.items.map((item) => item.id), [row.id])
   })
 })
 

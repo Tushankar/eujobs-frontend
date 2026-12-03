@@ -3,8 +3,9 @@ import { api } from '@/app/api.js'
 /* Moderation › Candidate verification (M-166) and Account review (M-165, P4-Q2): queues, details and decisions. */
 export const moderationApi = api.injectEndpoints({
   endpoints: (build) => ({
+    // 2026-12-03: every queue pages on the server ({ status, page, pageSize? }).
     getVerificationQueue: build.query({
-      query: (status = 'in_review') => ({ url: '/admin/moderation/verification', params: { status } }),
+      query: ({ status = 'in_review', ...params } = {}) => ({ url: '/admin/moderation/verification', params: { status, ...params } }),
       providesTags: ['VerificationQueue'],
     }),
     getVerificationSubmission: build.query({ query: (id) => `/admin/moderation/verification/${id}`, providesTags: ['VerificationQueue'] }),
@@ -14,7 +15,7 @@ export const moderationApi = api.injectEndpoints({
     }),
     // 2026-11-20: recruiters or agencies (`role`).
     getAccountQueue: build.query({
-      query: ({ status = 'pending_review', role = 'recruiter' } = {}) => ({ url: '/admin/moderation/accounts', params: { status, role } }),
+      query: ({ status = 'pending_review', role = 'recruiter', ...params } = {}) => ({ url: '/admin/moderation/accounts', params: { status, role, ...params } }),
       providesTags: ['AccountReview'],
     }),
     getAccount: build.query({ query: (userId) => `/admin/moderation/accounts/${userId}`, providesTags: ['AccountReview'] }),
@@ -24,14 +25,17 @@ export const moderationApi = api.injectEndpoints({
     }),
     // Content cases (M-164, M-167, OQ-1)
     getModerationSummary: build.query({ query: () => '/admin/moderation/summary', providesTags: ['ContentCases'] }),
-    getContentCases: build.query({ query: () => '/admin/moderation/content', providesTags: ['ContentCases'] }),
+    getContentCases: build.query({ query: (params) => ({ url: '/admin/moderation/content', params }), providesTags: ['ContentCases'] }),
     getContentCase: build.query({ query: (id) => `/admin/moderation/content/${id}`, providesTags: ['ContentCases'] }),
     decideContentCase: build.mutation({
       query: ({ id, ...body }) => ({ url: `/admin/moderation/content/${id}/decision`, method: 'POST', body }),
       invalidatesTags: ['ContentCases', 'AdminJobs', 'AdminMetrics'],
     }),
     // Reviews for the landing page (2026-11-13)
-    getReviewQueue: build.query({ query: (status = 'pending') => ({ url: '/admin/moderation/reviews', params: { status } }), providesTags: ['AdminReviews'] }),
+    getReviewQueue: build.query({
+      query: ({ status = 'pending', ...params } = {}) => ({ url: '/admin/moderation/reviews', params: { status, ...params } }),
+      providesTags: ['AdminReviews'],
+    }),
     decideReview: build.mutation({
       query: ({ id, ...body }) => ({ url: `/admin/moderation/reviews/${id}/decision`, method: 'POST', body }),
       invalidatesTags: ['AdminReviews', 'MyReview'],

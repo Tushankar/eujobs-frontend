@@ -76,6 +76,9 @@ const membershipSchema = new Schema(
 membershipSchema.index({ companyId: 1, candidateId: 1 }, { unique: true })
 membershipSchema.index({ candidateId: 1, status: 1 })
 
+// 2026-12-03: cached lists (the books ranking, placements) read again after a write.
+trackWrites(agreementSchema, 'AgencyAgreement')
+trackWrites(membershipSchema, 'AgencyMembership')
 export const AgencyAgreement = mongoose.model('AgencyAgreement', agreementSchema)
 export const AgencyMembership = mongoose.model('AgencyMembership', membershipSchema)
 
@@ -119,4 +122,5 @@ placementSchema.index({ candidateId: 1, status: 1 })
 placementSchema.index({ companyId: 1, status: 1 })
 placementSchema.index({ applicationId: 1 }, { sparse: true })
 
+trackWrites(placementSchema, 'AgencyPlacement')
 export const AgencyPlacement = mongoose.model('AgencyPlacement', placementSchema)

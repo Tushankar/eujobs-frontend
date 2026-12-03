@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { ENUMS } from '../../config/enums.js'
 import { LIMITS } from '../../config/limits.js'
+import { pageQuery } from '../../lib/pages.js'
 import { objectId } from '../../lib/validate.js'
 import { codeBody } from '../auth/auth.schemas.js'
 
@@ -16,7 +17,7 @@ export const submissionBody = z.object({
 })
 
 export const submissionParams = z.object({ id: objectId })
-export const queueQuery = z.object({ status: z.enum(ENUMS.verificationStatus).default('in_review') })
+export const queueQuery = z.object({ status: z.enum(ENUMS.verificationStatus).default('in_review'), ...pageQuery })
 
 /** M-166: Reject needs a reason of at most 300 characters. */
 export const decisionBody = z.object({

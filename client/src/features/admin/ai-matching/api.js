@@ -39,7 +39,8 @@ export const aiMatchingApi = api.injectEndpoints({
     getAdminAiUsage: build.query({ query: (month) => ({ url: '/admin/ai/usage', params: month ? { month } : {} }), providesTags: ['AiUsage'] }),
     saveAiUsageSettings: build.mutation({ query: (body) => ({ url: '/admin/ai/usage/settings', method: 'PUT', body }), invalidatesTags: ['AiUsage', 'AiStatus'] }),
     // M-067: "Helpful" and "Needs review" on candidates' explanations
-    getExplanationFeedback: build.query({ query: () => '/admin/matching/feedback' }),
+    // 2026-12-03: one page of jobs ({ page, pageSize? }); `helpful` and `needsReview` are the totals.
+    getExplanationFeedback: build.query({ query: (params) => ({ url: '/admin/matching/feedback', params }) }),
   }),
 })
 

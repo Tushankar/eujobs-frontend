@@ -2,7 +2,7 @@ import ISO6391 from 'iso-639-1'
 import { z } from 'zod'
 import { ENUMS, JOB_TYPES } from '../../config/enums.js'
 import { LIMITS } from '../../config/limits.js'
-import { pageQuery } from '../../lib/pages.js'
+import { pageQuery, pageQueryOf } from '../../lib/pages.js'
 import { objectId } from '../../lib/validate.js'
 import { placeId } from '../places/places.schemas.js'
 
@@ -71,6 +71,16 @@ export const adminJobsQuery = z.object({
   ...pageQuery,
 })
 
+// 2026-12-03: the recruiter's Jobs table (tab, search, column sort, pages); without `page` every job (pickers).
+export const recruiterJobsQuery = z.object({
+  q: z.string().trim().max(100).optional(),
+  status: z.enum(ENUMS.jobStatus).optional(),
+  sort: z.enum(['title', 'relevantCount', 'status']).optional(),
+  direction: z.enum(['asc', 'desc']).optional(),
+  page: pageQuery.page.optional(),
+  pageSize: pageQuery.pageSize,
+})
+
 export const suggestionsQuery = z.object({ q: z.string().trim().max(J.requiredSkills.itemMax).default('') })
 
 /* Candidate browsing (M-137, OD2, U25, P4-Q4). Lists of values arrive as comma-separated text. */
@@ -99,4 +109,9 @@ export const searchQuery = z.object({
   // Only jobs that sponsor a work visa (2026-11-16).
   visaSponsorship: z.enum(['1']).optional(),
   sort: z.enum(['recommended', 'newest', 'salary']).default('recommended'),
+  // 2026-12-03: a page of the feed ("Show more").
+  ...pageQueryOf(LIMITS.pages.feed),
 })
+
+// 2026-12-03: For you and Saved jobs page too.
+export const feedQuery = z.object(pageQueryOf(LIMITS.pages.feed))

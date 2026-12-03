@@ -20,8 +20,8 @@ const jobParams = validate({ params: schemas.jobParams })
 export const recruiterRouter = Router()
 recruiterRouter.use(requireAuth, requireApprovedRecruiter)
 
-recruiterRouter.get('/', async (req, res) => {
-  res.json(await jobs.listJobs(req.company))
+recruiterRouter.get('/', validate({ query: schemas.recruiterJobsQuery }), async (req, res) => {
+  res.json(await jobs.listJobs(req.company, req.query, req.user.language))
 })
 
 // The body is checked in the service, so a 422 can name the wizard step (M-039).
@@ -89,8 +89,8 @@ candidateRouter.get('/', validate({ query: schemas.searchQuery }), async (req, r
   res.json(await search.searchJobs(req.user, req.query))
 })
 
-candidateRouter.get('/recommended', async (req, res) => {
-  res.json(await search.recommendedJobs(req.user, { forYou: true }))
+candidateRouter.get('/recommended', validate({ query: schemas.feedQuery }), async (req, res) => {
+  res.json(await search.recommendedJobs(req.user, { forYou: true, ...req.query }))
 })
 
 candidateRouter.get('/:id', jobParams, async (req, res) => {
@@ -101,8 +101,8 @@ export const savedRouter = Router()
 savedRouter.use(requireAuth, requireRole('candidate'))
 const savedParams = validate({ params: z.object({ jobId: objectId }) })
 
-savedRouter.get('/', async (req, res) => {
-  res.json(await search.savedJobs(req.user))
+savedRouter.get('/', validate({ query: schemas.feedQuery }), async (req, res) => {
+  res.json(await search.savedJobs(req.user, req.query))
 })
 
 savedRouter.put('/:jobId', savedParams, async (req, res) => {

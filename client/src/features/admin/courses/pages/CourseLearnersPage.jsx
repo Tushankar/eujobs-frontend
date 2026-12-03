@@ -6,10 +6,14 @@ import DataTable from '@/components/common/DataTable.jsx'
 import EmptyState from '@/components/common/EmptyState.jsx'
 import NoticeBanner from '@/components/common/NoticeBanner.jsx'
 import PageTitle from '@/components/common/PageTitle.jsx'
+import Pagination from '@/components/common/Pagination.jsx'
 import PillBadge from '@/components/common/PillBadge.jsx'
 import { Button, Icon, Modal, Skeleton, TextareaField } from '@/components/ui'
 import { useGetConfigQuery } from '@/app/api.js'
+import { tableState } from '@/components/common/tableState.js'
 import { useErrorText, useFormState } from '@/lib/forms.js'
+import { usePrefetchNextPage, useUrlPaging } from '@/lib/paging.js'
+import { useUrlFilters } from '@/lib/useUrlFilters.js'
 import { useFormat } from '@/lib/preferences.js'
 import { useGetCourseLearnersQuery, useRevokeCertificateMutation } from '../api.js'
 import styles from './CourseLearnersPage.module.css'
@@ -75,7 +79,13 @@ export default function CourseLearnersPage() {
   const format = useFormat()
   const errorText = useErrorText()
   const { courseId } = useParams()
-  const { data, error, isLoading } = useGetCourseLearnersQuery(courseId)
+  // 2026-12-03: paged on the server; page and page size live in the URL.
+  const paging = useUrlPaging(useUrlFilters())
+  const query = { id: courseId, ...paging.args }
+  const result = useGetCourseLearnersQuery(query)
+  usePrefetchNextPage('getCourseLearners', query, result.currentData)
+  const { data, error, isLoading } = result
+  const table = tableState(result, data?.items ?? [])
   const [revoking, setRevoking] = useState(null)
   const listPath = data?.course.audience === 'recruiter' ? '/admin/courses/recruiter' : '/admin/courses'
 
@@ -141,7 +151,10 @@ export default function CourseLearnersPage() {
           <PageTitle eyebrow={t('learners.eyebrow')} title={data.course.title} description={t('learners.description', { count: data.total })} />
           <div className={styles.results}>
             {data.items.length > 0 ? (
-              <DataTable columns={columns} rows={data.items} getRowKey={(row) => row.id} caption={t('learners.caption')} />
+              <>
+                <DataTable columns={columns} rows={data.items} getRowKey={(row) => row.id} busy={table.busy} caption={t('learners.caption')} />
+                <Pagination {...paging.pager(data)} />
+              </>
             ) : (
               <EmptyState icon={Users} title={t('learners.emptyTitle')} description={t('learners.emptyText')} />
             )}

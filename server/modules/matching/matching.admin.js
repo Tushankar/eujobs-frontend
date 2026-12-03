@@ -177,18 +177,39 @@ export async function oversight(admin, { jobId, candidateId }) {
 
 /* ---------- explanation feedback (M-067) ---------- */
 
-/** "Helpful" and "Needs review" in total and per job, the most rated jobs first. */
-export async function feedbackSummary() {
-  const rows = await ExplanationFeedback.aggregate([{ $group: { _id: { jobId: '$jobId', value: '$value' }, count: { $sum: 1 } } }])
-  const byJob = new Map()
-  for (const { _id, count } of rows) {
-    const entry = byJob.get(String(_id.jobId)) ?? { helpful: 0, needsReview: 0 }
-    entry[_id.value === 'helpful' ? 'helpful' : 'needsReview'] += count
-    byJob.set(String(_id.jobId), entry)
+/**
+ * "Helpful" and "Needs review" in total and per job, the most rated jobs first. 2026-12-03: one page of jobs (counted,
+ * sorted and sliced in Mongo; titles only for that page); `helpful` and `needsReview` stay the totals of every job.
+ */
+export async function feedbackSummary({ page = 1, pageSize = LIMITS.pages.pageSize } = {}) {
+  const helpful = { $cond: [{ $eq: ['$value', 'helpful'] }, 1, 0] }
+  const perJob = [
+    { $group: { _id: '$jobId', helpful: { $sum: helpful }, needsReview: { $sum: { $subtract: [1, helpful] } } } },
+    { $addFields: { rated: { $add: ['$helpful', '$needsReview'] } } },
+  ]
+  const run = (current) =>
+    ExplanationFeedback.aggregate([
+      ...perJob,
+      {
+        $facet: {
+          totals: [{ $group: { _id: null, jobs: { $sum: 1 }, helpful: { $sum: '$helpful' }, needsReview: { $sum: '$needsReview' } } }],
+          rows: [{ $sort: { rated: -1, _id: 1 } }, { $skip: (current - 1) * pageSize }, { $limit: pageSize }],
+        },
+      },
+    ])
+  let current = page
+  let [{ totals, rows }] = await run(current)
+  const total = totals[0]?.jobs ?? 0
+  const last = Math.max(1, Math.ceil(total / pageSize))
+  // A page past the end answers the last page (as findPage).
+  if (current > last) [{ rows }] = await run((current = last))
+  const titles = new Map((await Job.find({ _id: { $in: rows.map((row) => row._id) } }, 'title')).map((job) => [String(job._id), job.title]))
+  return {
+    items: rows.map((row) => ({ id: String(row._id), title: titles.get(String(row._id)) ?? null, helpful: row.helpful, needsReview: row.needsReview })),
+    total,
+    page: current,
+    pageSize,
+    helpful: totals[0]?.helpful ?? 0,
+    needsReview: totals[0]?.needsReview ?? 0,
   }
-  const titles = new Map((await Job.find({ _id: { $in: [...byJob.keys()] } }, 'title')).map((job) => [String(job._id), job.title]))
-  const jobs = [...byJob.entries()]
-    .map(([id, counts]) => ({ id, title: titles.get(id) ?? null, ...counts }))
-    .sort((a, b) => b.helpful + b.needsReview - (a.helpful + a.needsReview))
-  return { helpful: jobs.reduce((sum, job) => sum + job.helpful, 0), needsReview: jobs.reduce((sum, job) => sum + job.needsReview, 0), jobs }
 }

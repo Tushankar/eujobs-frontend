@@ -742,6 +742,13 @@
       "hybrid": "Hybride",
       "on_site": "Sur site"
     },
+    "employmentType": {
+      "full_time": "Temps plein",
+      "part_time": "Temps partiel",
+      "contract": "Contrat",
+      "internship": "Stage",
+      "volunteer": "Bénévolat"
+    },
     "jobLevel": {
       "junior": "Junior",
       "mid": "Confirmé",

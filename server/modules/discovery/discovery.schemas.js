@@ -2,6 +2,7 @@ import ISO6391 from 'iso-639-1'
 import { z } from 'zod'
 import { ENUMS } from '../../config/enums.js'
 import { LIMITS } from '../../config/limits.js'
+import { pageQueryOf } from '../../lib/pages.js'
 import { objectId } from '../../lib/validate.js'
 import { placeId } from '../places/places.schemas.js'
 
@@ -23,7 +24,12 @@ export const discoveryQuery = z.object({
   // "N relevant" on Jobs: only the job's relevant candidates (the same list its count is taken from).
   relevant: flag,
   sort: z.enum(['recommended', 'experience', 'name']).default('recommended'),
+  // 2026-12-03: a "Show more" feed.
+  ...pageQueryOf(LIMITS.pages.feed),
 })
+
+/** The notes and activity feeds of a candidate (2026-12-03: "Show more"). */
+export const feedQuery = z.object(pageQueryOf(LIMITS.pages.feed))
 
 export const candidateParams = z.object({ id: objectId })
 const noteText = z.string().trim().min(1).max(LIMITS.note.max)

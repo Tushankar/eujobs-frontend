@@ -25,8 +25,8 @@ const lessonParams = validate({ params: schemas.lessonParams })
 export const coursesRouter = Router()
 coursesRouter.use(...learner)
 
-coursesRouter.get('/', async (req, res) => {
-  res.json(await learning.listCourses(req.user))
+coursesRouter.get('/', validate({ query: schemas.catalogueQuery }), async (req, res) => {
+  res.json(await learning.listCourses(req.user, req.query))
 })
 
 coursesRouter.get('/:id', idParams, async (req, res) => {
@@ -37,8 +37,8 @@ coursesRouter.get('/:id', idParams, async (req, res) => {
 export const learningRouter = Router()
 learningRouter.use(...learner)
 
-learningRouter.get('/enrollments', async (req, res) => {
-  res.json(await learning.listEnrollments(req.user))
+learningRouter.get('/enrollments', validate({ query: schemas.enrollmentsQuery }), async (req, res) => {
+  res.json(await learning.listEnrollments(req.user, req.query))
 })
 
 learningRouter.post('/enrollments', validate({ body: schemas.enrollBody }), async (req, res) => {
@@ -98,8 +98,8 @@ adminCoursesRouter.get('/:id', view, idParams, async (req, res) => {
   res.json(await admin.getCourse(req.user, req.params.id))
 })
 
-adminCoursesRouter.get('/:id/learners', view, idParams, async (req, res) => {
-  res.json(await admin.listLearners(req.user, req.params.id))
+adminCoursesRouter.get('/:id/learners', view, idParams, validate({ query: schemas.learnersQuery }), async (req, res) => {
+  res.json(await admin.listLearners(req.user, req.params.id, req.query))
 })
 
 adminCoursesRouter.patch('/:id', manage, idParams, validate({ body: schemas.detailsBody }), async (req, res) => {

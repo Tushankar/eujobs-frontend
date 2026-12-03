@@ -128,6 +128,9 @@ describe('admin verification queue (M-166, M-092, M-162)', () => {
 
     const queue = await api().get('/api/v1/admin/moderation/verification').set(auth(owner))
     assert.deepEqual(queue.body.items.map((item) => item.candidate.email), [other.email, candidate.email])
+    // 2026-12-03: a page is a set of candidates (oldest submission first); `submissions` counts every submission.
+    const paged = (await api().get('/api/v1/admin/moderation/verification?pageSize=1&page=2').set(auth(owner))).body
+    assert.deepEqual([paged.total, paged.submissions, paged.page, paged.items.map((item) => item.candidate.email)], [2, 2, 2, [candidate.email]])
     const id = queue.body.items[1].id
     const detail = await api().get(`/api/v1/admin/moderation/verification/${id}`).set(auth(owner))
     assert.deepEqual(detail.body.claim, { fullName: 'Lucía Gómez' })

@@ -5,12 +5,13 @@ import { ArrowRight, ArrowUpRight, Bookmark, BriefcaseBusiness, Eye, Search, Shi
 import { useGetMeQuery } from '@/app/api.js'
 import { Button, Icon, SkeletonRegion } from '@/components/ui'
 import EmptyState from '@/components/common/EmptyState.jsx'
+import ShowMore from '@/components/common/ShowMore.jsx'
 import SegmentedTabs from '@/components/common/SegmentedTabs.jsx'
 import StatCard from '@/components/common/StatCard.jsx'
 import aiGlyph from '@/assets/icons/ai-glyph-blue.svg'
 import aiNavGlyph from '@/assets/icons/ai-nav.svg'
 import { useFormat } from '@/lib/preferences.js'
-import { useGetCandidateOverviewQuery, useGetRecommendedJobsQuery, useGetSavedJobsQuery, useSaveToggle, useSearchJobsQuery } from '@/features/candidate/jobs/api.js'
+import { useGetCandidateOverviewQuery, useGetRecommendedJobsQuery, useGetSavedJobsInfiniteQuery, useSaveToggle, useSearchJobsQuery } from '@/features/candidate/jobs/api.js'
 import JobCard, { JobCardSkeleton } from '@/features/candidate/jobs/components/JobCard.jsx'
 import { useCounters } from '@/app/counters.js'
 import ApplicationActivityCard from '../components/ApplicationActivityCard.jsx'
@@ -22,6 +23,8 @@ import styles from './OverviewPage.module.css'
 
 const TABS = ['for-you', 'recent', 'saved']
 const SHOWN = 3
+// 2026-12-03: the Saved tab is the whole saved list (the avatar menu's Saved jobs), nine at a time with "Show more".
+const SAVED_PAGE = 9
 const EMPTY_ICONS = { recent: Search, saved: Bookmark }
 
 const partOfDay = (hour) => (hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening')
@@ -53,13 +56,16 @@ export default function OverviewPage() {
   const [now] = useState(() => new Date())
   const { data: me } = useGetMeQuery()
   const { data: overview, isLoading: overviewLoading } = useGetCandidateOverviewQuery()
-  const { data: recommended, isLoading: recommendedLoading } = useGetRecommendedJobsQuery(undefined, { skip: tab !== 'for-you' })
-  const { data: recent, isLoading: recentLoading } = useSearchJobsQuery({ sort: 'newest' }, { skip: tab !== 'recent' })
-  const { data: saved, isLoading: savedLoading } = useGetSavedJobsQuery(undefined, { skip: tab !== 'saved' })
+  // 2026-12-03: For you and Recently added ask the server for the three they show.
+  const { data: recommended, isLoading: recommendedLoading } = useGetRecommendedJobsQuery({ pageSize: SHOWN }, { skip: tab !== 'for-you' })
+  const { data: recent, isLoading: recentLoading } = useSearchJobsQuery({ sort: 'newest', pageSize: SHOWN }, { skip: tab !== 'recent' })
+  const savedFeed = useGetSavedJobsInfiniteQuery({ pageSize: SAVED_PAGE }, { skip: tab !== 'saved' })
+  const savedLoading = savedFeed.isLoading
+  const saved = savedFeed.data && { items: savedFeed.data.pages.flatMap((page) => page.items), total: savedFeed.data.pages[0].total }
   const toggleSave = useSaveToggle()
   const counters = useCounters()
   const lists = { 'for-you': recommended, recent, saved }
-  const jobs = lists[tab]?.items.slice(0, SHOWN)
+  const jobs = tab === 'saved' ? saved?.items : lists[tab]?.items.slice(0, SHOWN)
   const jobsLoading = { 'for-you': recommendedLoading, recent: recentLoading, saved: savedLoading }[tab]
   const firstName = me?.fullName.split(/\s+/)[0] ?? ''
 
@@ -167,6 +173,7 @@ export default function OverviewPage() {
               jobs?.map((job) => <JobCard key={job.id} job={job} onToggleSave={toggleSave} />)
             )}
           </div>
+          {tab === 'saved' && saved && <ShowMore shown={saved.items.length} total={saved.total} loading={savedFeed.isFetchingNextPage} onMore={() => savedFeed.fetchNextPage()} />}
           <p className={styles.caption}>
             <Icon as={ShieldCheck} size={13} />
             {t('findJobs:overview.caption')}

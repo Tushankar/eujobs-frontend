@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BellOff, CheckCheck } from 'lucide-react'
 import { Button, Icon, Panel, SkeletonRegion } from '@/components/ui'
@@ -6,24 +6,29 @@ import EmptyState from '@/components/common/EmptyState.jsx'
 import LoadError from '@/components/common/LoadError.jsx'
 import FilterChips from '@/components/common/FilterChips.jsx'
 import PageTitle from '@/components/common/PageTitle.jsx'
-import Pagination from '@/components/common/Pagination.jsx'
+import ShowMore from '@/components/common/ShowMore.jsx'
 import { useFormat } from '@/lib/preferences.js'
-import { useGetNotificationsQuery, useNotificationCounts, useReadAllNotificationsMutation } from '../api.js'
+import { useUrlFilters } from '@/lib/useUrlFilters.js'
+import { useGetNotificationsFeedInfiniteQuery, useNotificationCounts, useReadAllNotificationsMutation } from '../api.js'
 import NotificationItem, { NotificationItemSkeleton } from '../components/NotificationItem.jsx'
 import { useOpenNotification } from '../useOpenNotification.js'
 import styles from './NotificationsPage.module.css'
 
 /**
  * Notifications (P11b-Q2), the same page in every workspace: All / Unread, "Mark all as read", newest first, the
- * server's page size. It refreshes when the counters poll sees the unread number change.
+ * server's page size. It refreshes when the counters poll sees the unread number change. 2026-12-03: "Show more" loads
+ * the next page below; the filter lives in the URL (?filter=unread).
  */
 export default function NotificationsPage() {
   const { t } = useTranslation()
   const format = useFormat()
-  const [filter, setFilter] = useState('all')
-  const [page, setPage] = useState(1)
+  const { params, setFilter } = useUrlFilters()
+  const filter = params.get('filter') === 'unread' ? 'unread' : 'all'
   const { unread } = useNotificationCounts()
-  const { data, refetch, isLoading: listLoading, isError, isFetching } = useGetNotificationsQuery({ filter, page })
+  const feed = useGetNotificationsFeedInfiniteQuery({ filter })
+  const { refetch, isLoading: listLoading, isError, isFetching } = feed
+  // The first page carries the totals (every page is refetched together).
+  const data = feed.data?.pages[0]
   const [readAll, { isLoading }] = useReadAllNotificationsMutation()
   const { openItem, isUnavailable } = useOpenNotification()
 
@@ -31,11 +36,8 @@ export default function NotificationsPage() {
     refetch()
   }, [unread, refetch])
 
-  const items = data?.items ?? []
-  const changeFilter = (value) => {
-    setFilter(value)
-    setPage(1)
-  }
+  const items = feed.data?.pages.flatMap((page) => page.items) ?? []
+  const changeFilter = (value) => setFilter('filter', value === 'unread' ? value : '')
 
   return (
     <>
@@ -86,7 +88,7 @@ export default function NotificationsPage() {
           </ul>
         </Panel>
       )}
-      {data && data.total > data.pageSize && <Pagination page={data.page} pageSize={data.pageSize} total={data.total} onChange={setPage} />}
+      {data && <ShowMore shown={items.length} total={data.total} loading={feed.isFetchingNextPage} onMore={() => feed.fetchNextPage()} />}
     </>
   )
 }

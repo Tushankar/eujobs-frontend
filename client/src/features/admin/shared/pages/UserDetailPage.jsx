@@ -1,12 +1,14 @@
 import { USER_LISTS } from '../components/UsersDirectory.jsx'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, FileText, ShieldCheck, UserX } from 'lucide-react'
-import { errorCode } from '@/app/api.js'
+import { errorCode, useGetConfigQuery } from '@/app/api.js'
 import { can } from '@/app/permissions.js'
 import { WORKSPACES, workspacePath } from '@/app/workspaces.js'
 import EmptyState from '@/components/common/EmptyState.jsx'
 import PillBadge from '@/components/common/PillBadge.jsx'
+import ShowMore from '@/components/common/ShowMore.jsx'
 import { Avatar, Icon, Panel, Skeleton, SkeletonRegion } from '@/components/ui'
 import EmailText from '@/components/common/EmailText.jsx'
 import { useAuditText } from '@/features/admin/audit-logs/useAuditText.js'
@@ -83,7 +85,7 @@ function History({ events }) {
   )
 }
 
-function Learning({ learning }) {
+function Learning({ learning, more }) {
   const { t } = useTranslation(['adminUsers', 'enums'])
   const format = useFormat()
   return (
@@ -106,6 +108,7 @@ function Learning({ learning }) {
           </li>
         )}
       />
+      <ShowMore shown={learning.items.length} total={learning.enrolled} loading={more.loading} onMore={() => more.show('courses', learning.items.length)} />
     </Facts>
   )
 }
@@ -129,7 +132,7 @@ function PlanFacts({ plan }) {
 }
 
 /** A candidate's sections: `part="main"` the growing ones (profile, verification, applications, learning), `part="side"` the short facts. */
-function CandidateSections({ user, part }) {
+function CandidateSections({ user, part, more }) {
   const { t } = useTranslation(['adminUsers', 'enums', 'adminPayments'])
   const format = useFormat()
   const { me } = usePreferences()
@@ -232,14 +235,15 @@ function CandidateSections({ user, part }) {
             </li>
           )}
         />
+        <ShowMore shown={user.applications.length} total={user.applicationsTotal} loading={more.loading} onMore={() => more.show('applications', user.applications.length)} />
       </Facts>
-      <Learning learning={user.learning} />
+      <Learning learning={user.learning} more={more} />
     </>
   )
 }
 
 /** A recruiter's sections: `part="main"` company, KYC files, review history, learning; `part="side"` the plan and the job counts. */
-function RecruiterSections({ user, part }) {
+function RecruiterSections({ user, part, more }) {
   const { t } = useTranslation(['adminUsers', 'enums'])
   const sectors = useSectors()
   const format = useFormat()
@@ -306,7 +310,7 @@ function RecruiterSections({ user, part }) {
           )}
         />
       </Facts>
-      <Learning learning={user.learning} />
+      <Learning learning={user.learning} more={more} />
     </>
   )
 }
@@ -391,13 +395,22 @@ function UserSkeleton({ candidate }) {
 /**
  * /admin/candidates/:userId and /admin/recruiters/:userId (M-161): account, then the role's sections (profile,
  * verification, plan, applications, learning; or company, KYC files, review history, jobs), then the audit history.
- * Files open only with `documents.view`.
+ * Files open only with `documents.view`. 2026-12-03: applications and courses show one page, then "Show more" asks the
+ * server for the next page's worth more (the page re-reads the user with the higher caps; the shown rows stay meanwhile).
  */
 export default function UserDetailPage({ role }) {
   const { t } = useTranslation(['adminUsers', 'enums'])
   const format = useFormat()
   const { userId } = useParams()
-  const { data: user, error, isLoading } = useGetAdminUserQuery(userId)
+  const { data: config } = useGetConfigQuery()
+  // The raised caps belong to this user only; another user starts at one page again.
+  const [caps, setCaps] = useState({ userId })
+  const shownCaps = caps.userId === userId ? caps : {}
+  const { data: user, error, isLoading, isFetching } = useGetAdminUserQuery({ id: userId, ...(shownCaps.applications && { applications: shownCaps.applications }), ...(shownCaps.courses && { courses: shownCaps.courses }) })
+  const more = {
+    loading: isFetching,
+    show: (list, shown) => setCaps({ ...shownCaps, userId, [list]: shown + (config?.limits.pages.pageSize ?? 20) }),
+  }
   const listPath = workspacePath(WORKSPACES.admin, USER_LISTS[role])
   const back = (
     <Link to={listPath} className={styles.back}>
@@ -464,7 +477,7 @@ export default function UserDetailPage({ role }) {
       {/* Two independent columns (LinkedIn-style): each stacks its own cards, so a long section never leaves a gap beside a short one. */}
       <div className={styles.layout}>
         <div className={`${styles.column} sticky-side`}>
-          {candidate ? <CandidateSections user={user} part="main" /> : <RecruiterSections user={user} part="main" />}
+          {candidate ? <CandidateSections user={user} part="main" more={more} /> : <RecruiterSections user={user} part="main" more={more} />}
           <History events={user.history} />
         </div>
         <aside className={`${styles.column} sticky-side`}>

@@ -2,12 +2,15 @@ import { LIMITS } from '../../config/limits.js'
 import { AppError, fieldError } from '../../lib/errors.js'
 import { removeFiles, signedUrl, storeFile } from '../../lib/files.js'
 import { reencodeImage } from '../../lib/images.js'
+import { findPage } from '../../lib/pages.js'
+import { foldedRegex } from '../../lib/search.js'
 import { searchText } from '../../lib/skills.js'
 import { sanitizeSvg } from '../../lib/svg.js'
 import { Company } from '../companies/companies.model.js'
 import { logoUrls } from '../companies/companies.service.js'
 import { File } from '../files/files.model.js'
 import { Job } from '../jobs/jobs.model.js'
+import { Sector } from '../meta/meta.model.js'
 import { sectorFields } from '../meta/sectors.service.js'
 import { resolvePlace } from '../places/places.service.js'
 import { User } from '../users/users.model.js'
@@ -78,11 +81,31 @@ export async function clientDto(client, viewerId) {
   return (await clientDtos([client], viewerId))[0]
 }
 
-/** GET /agency/clients: by name. */
-export async function listClients(user, company) {
-  const clients = await AgencyClient.find({ companyId: company._id }).collation({ locale: 'en' }).sort({ name: 1 })
-  const items = await clientDtos(clients, user._id)
-  return { items, total: items.length, page: 1, pageSize: items.length }
+/*
+ * GET /agency/clients?q=&page=: by name. 2026-12-03: Agency › Clients pages in Mongo, the search (as the page searched:
+ * the name, the sector in any language, the city and the linked company) too; `all` is how many clients the agency
+ * has, whatever the search. Without `page` the whole list (at most LIMITS.agencyClient.max) for the job form pickers.
+ */
+export async function listClients(user, company, { q, page, pageSize } = {}) {
+  const own = { companyId: company._id }
+  if (!page) {
+    const items = await clientDtos(await AgencyClient.find(own).collation({ locale: 'en' }).sort({ name: 1, _id: 1 }), user._id)
+    return { items, total: items.length, page: 1, pageSize: items.length, all: items.length }
+  }
+  const filter = { ...own }
+  if (q) {
+    const text = foldedRegex(q)
+    const [sectors, companies] = await Promise.all([
+      Sector.distinct('key', { $or: [{ 'name.en': text }, { 'name.es': text }, { 'name.fr': text }] }),
+      Company.distinct('_id', { displayName: text }),
+    ])
+    filter.$or = [{ name: text }, { industry: text }, { sector: { $in: sectors } }, { 'location.city': text }, { linkedCompanyId: { $in: companies } }]
+  }
+  const [result, all] = await Promise.all([
+    findPage(AgencyClient, filter, { sort: { name: 1, _id: 1 }, page, pageSize }, (find) => find.collation({ locale: 'en' })),
+    q ? AgencyClient.countDocuments(own) : null,
+  ])
+  return { ...result, items: await clientDtos(result.items, user._id), all: all ?? result.total }
 }
 
 export async function ownClient(company, id) {

@@ -4,7 +4,8 @@ import { api } from '@/app/api.js'
 export const usersApi = api.injectEndpoints({
   endpoints: (build) => ({
     getAdminUsers: build.query({ query: (params) => ({ url: '/admin/users', params }), providesTags: ['AdminUsers'] }),
-    getAdminUser: build.query({ query: (id) => `/admin/users/${id}`, providesTags: ['AdminUsers'] }),
+    // 2026-12-03: { id, applications?, courses? }: how many of those two lists to show (Show more raises them).
+    getAdminUser: build.query({ query: ({ id, ...params }) => ({ url: `/admin/users/${id}`, params }), providesTags: ['AdminUsers'] }),
   }),
 })
 

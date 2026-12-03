@@ -6,6 +6,8 @@ import { pricesFromEuro } from '../../lib/fxRates.js'
 import { removeFiles, signedUrl, storeFile } from '../../lib/files.js'
 import { reencodeImage } from '../../lib/images.js'
 import { renderMarkdown } from '../../lib/markdown.js'
+import { findPage } from '../../lib/pages.js'
+import { foldedRegex } from '../../lib/search.js'
 import { skillEntries } from '../../lib/skills.js'
 import { effectivePermissions } from '../admin/admin.service.js'
 import { File } from '../files/files.model.js'
@@ -198,14 +200,22 @@ async function learnerCounts(courseIds) {
 
 /**
  * GET /admin/courses?audience=: rows "{enrolled} enrolled, {purchased} purchased, {completions} completed" and the page
- * totals (M-111). Revenue, per row and in total, only for admins with `finance.view`.
+ * totals (M-111). Revenue, per row and in total, only for admins with `finance.view`. 2026-12-03: one page of the
+ * courses matching `status` and `q` (title or category); the stats and totals still cover the whole audience.
  */
-export async function listCourses(admin, { audience }) {
-  const courses = await Course.find({ audience }).sort({ updatedAt: -1 })
-  const counts = await learnerCounts(courses.map((course) => course._id))
+export async function listCourses(admin, { audience, status, q, page = 1, pageSize = LIMITS.pages.pageSize }) {
+  const search = q ? foldedRegex(q) : null
+  const filter = { audience, ...(status && { status }), ...(search && { $or: [{ title: search }, { category: search }] }) }
+  const [all, result] = await Promise.all([
+    Course.find({ audience }, 'status isFree').lean(),
+    findPage(Course, filter, { sort: { updatedAt: -1, _id: -1 }, page, pageSize }),
+  ])
+  const counts = await learnerCounts(all.map((course) => course._id))
   const finance = (await effectivePermissions(admin)).has('finance.view')
   const currency = (await userCurrency(admin)) ?? 'EUR'
-  const items = courses.map((course) => ({
+  const everyCount = all.map((course) => counts(course._id))
+  const sum = (field) => everyCount.reduce((total, item) => total + item[field], 0)
+  const items = result.items.map((course) => ({
     id: String(course._id),
     title: course.title,
     category: course.category ?? '',
@@ -218,27 +228,25 @@ export async function listCourses(admin, { audience }) {
     updatedAt: course.updatedAt,
     ...counts(course._id),
   }))
-  const sum = (field) => items.reduce((total, item) => total + item[field], 0)
-  const totals = { enrolled: sum('enrolled'), purchased: sum('purchased'), completions: sum('completions'), ...(finance && { revenue: byCurrency(items.flatMap((item) => item.revenue)) }) }
+  const totals = { enrolled: sum('enrolled'), purchased: sum('purchased'), completions: sum('completions'), ...(finance && { revenue: byCurrency(everyCount.flatMap((item) => item.revenue)) }) }
   return {
+    ...result,
     items: items.map(({ revenue, ...item }) => (finance ? { ...item, revenue } : item)),
-    total: items.length,
-    page: 1,
-    pageSize: items.length,
     stats: {
-      total: items.length,
-      published: items.filter((item) => item.status === 'published').length,
-      paid: items.filter((item) => !item.isFree).length,
+      total: all.length,
+      published: all.filter((course) => course.status === 'published').length,
+      paid: all.filter((course) => !course.isFree).length,
       activeLearners: sum('active'),
       ...totals,
     },
   }
 }
 
-/** GET /admin/courses/:id/learners (M-111): every enrollment with progress, best score and certificate. */
-export async function listLearners(admin, id) {
+/** GET /admin/courses/:id/learners (M-111): enrollments with progress, best score and certificate, one page (2026-12-03). */
+export async function listLearners(admin, id, { page = 1, pageSize = LIMITS.pages.pageSize } = {}) {
   const course = await findCourse(id)
-  const enrollments = await Enrollment.find({ courseId: course._id }).sort({ enrolledAt: -1 })
+  const result = await findPage(Enrollment, { courseId: course._id }, { sort: { enrolledAt: -1, _id: -1 }, page, pageSize })
+  const enrollments = result.items
   const [users, certificates] = await Promise.all([
     User.find({ _id: { $in: enrollments.map((enrollment) => enrollment.userId) } }, 'fullName email role'),
     certificatesById(enrollments.map((enrollment) => enrollment.certificateId)),
@@ -259,7 +267,7 @@ export async function listLearners(admin, id) {
       certificate: certificate ? certificateDto(certificate) : null,
     }
   })
-  return { course: { id: String(course._id), title: course.title, audience: course.audience, lessons: course.lessons.length }, items, total: items.length, page: 1, pageSize: items.length }
+  return { ...result, course: { id: String(course._id), title: course.title, audience: course.audience, lessons: course.lessons.length }, items }
 }
 
 export async function getCourse(admin, id) {

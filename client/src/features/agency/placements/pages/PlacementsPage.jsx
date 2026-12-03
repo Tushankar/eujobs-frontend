@@ -8,11 +8,14 @@ import ConfirmDialog from '@/components/common/ConfirmDialog.jsx'
 import EmptyState from '@/components/common/EmptyState.jsx'
 import FilterChips from '@/components/common/FilterChips.jsx'
 import PageTitle from '@/components/common/PageTitle.jsx'
+import Pagination from '@/components/common/Pagination.jsx'
 import PillBadge from '@/components/common/PillBadge.jsx'
 import { Avatar, Button, DatePicker, Modal, SelectField, Skeleton, SkeletonRegion } from '@/components/ui'
 import { useGetRecruiterJobsQuery } from '@/features/recruiter/jobs/api.js'
 import { useErrorText } from '@/lib/forms.js'
+import { usePrefetchNextPage, useUrlPaging } from '@/lib/paging.js'
 import { useFormat } from '@/lib/preferences.js'
+import { useUrlFilters } from '@/lib/useUrlFilters.js'
 import MatchBadge from '@/features/candidate/jobs/components/MatchBadge.jsx'
 import { useEndPlacementMutation, useGetPlacementsQuery, useOfferPlacementMutation, useRehireMutation, useWithdrawOfferMutation } from '../../api.js'
 import { RulesList } from '../../components/ContractRules.jsx'
@@ -20,7 +23,6 @@ import styles from './PlacementsPage.module.css'
 
 const TABS = ['running', 'upcoming', 'offered', 'over']
 const PHASE_TONE = { running: 'success', upcoming: 'info', over: 'neutral' }
-const tabOf = (placement) => (placement.status === 'offered' ? 'offered' : placement.phase)
 const todayText = () => new Date().toISOString().slice(0, 10)
 const dayBefore = (key) => new Date(Date.parse(key) - 86_400_000).toISOString().slice(0, 10)
 
@@ -130,13 +132,14 @@ function EndDialog({ placement, onClose }) {
 }
 
 /** Offer the same person another of the agency's published jobs (its dates, rate and contract). */
-function RehireDialog({ placement, placements, onClose }) {
+function RehireDialog({ placement, onClose }) {
   const { t } = useTranslation()
   const format = useFormat()
   const errorText = useErrorText()
   const { data: jobs } = useGetRecruiterJobsQuery()
   // 2026-11-23: not a job this person already holds or was offered (the server refuses those as already placed).
-  const taken = new Set(placements.filter((other) => other.candidate.id === placement.candidate.id && ['offered', 'confirmed'].includes(other.status)).map((other) => other.job.id))
+  // 2026-12-03: the server names them on the row (the list pages, so the other placements may not be loaded).
+  const taken = new Set(placement.heldJobIds ?? [])
   const open = (jobs?.items ?? []).filter((job) => job.status === 'published' && job.agency && job.agency.startDate >= todayText() && !taken.has(job.id))
   const [jobId, setJobId] = useState('')
   const [error, setError] = useState(null)
@@ -229,7 +232,14 @@ export default function PlacementsPage() {
   const dates = useDates()
   const [params, setParams] = useSearchParams()
   const tab = TABS.includes(params.get('tab')) ? params.get('tab') : 'running'
-  const { data, isLoading } = useGetPlacementsQuery()
+  // 2026-12-03: the server pages each view and counts them all.
+  const urlFilters = useUrlFilters()
+  const paging = useUrlPaging(urlFilters)
+  const query = { view: tab, ...paging.args }
+  const result = useGetPlacementsQuery(query)
+  usePrefetchNextPage('getPlacements', query, result.currentData)
+  const { data, isLoading } = result
+  const busy = result.isFetching && !result.currentData
   const [withdraw, withdrawal] = useWithdrawOfferMutation()
   const [withdrawing, setWithdrawing] = useState(null)
   const [offerPlacement] = useOfferPlacementMutation()
@@ -237,9 +247,8 @@ export default function PlacementsPage() {
   const [details, setDetails] = useState(null)
   const [dialog, setDialog] = useState(null)
   const [failure, setFailure] = useState(null)
-  const placements = data?.items ?? []
-  const visible = placements.filter((placement) => tabOf(placement) === tab)
-  const none = Boolean(data) && placements.length === 0
+  const visible = data?.items ?? []
+  const none = Boolean(data) && TABS.every((id) => !data.counts[id])
 
   return (
     <>
@@ -252,7 +261,7 @@ export default function PlacementsPage() {
             <FilterChips
               className={styles.tabs}
               label={t('agency:placements.tabsLabel')}
-              options={TABS.map((id) => ({ id, label: t(`agency:placements.tabs.${id}`), count: data ? placements.filter((placement) => tabOf(placement) === id).length : undefined }))}
+              options={TABS.map((id) => ({ id, label: t(`agency:placements.tabs.${id}`), count: data?.counts[id] }))}
               value={tab}
               onChange={(id) => setParams(id === 'running' ? {} : { tab: id }, { replace: true })}
             />
@@ -277,52 +286,55 @@ export default function PlacementsPage() {
           ) : visible.length === 0 ? (
             <EmptyState icon={CalendarClock} title={t(`agency:placements.empty.${tab}.title`)} description={t(`agency:placements.empty.${tab}.text`)} />
           ) : (
-            <section className={styles.card} aria-label={t(`agency:placements.tabs.${tab}`)}>
-              <ul className={styles.list}>
-                {visible.map((placement) => (
-                  <li key={placement.id} className={styles.row} data-placement={placement.candidate.name}>
-                    <Avatar name={placement.candidate.name ?? ''} size={40} />
-                    <button type="button" className={styles.text} onClick={() => setDetails(placement)}>
-                      <span className={styles.name}>{placement.candidate.name ?? t('common:deletedUser')}</span>
-                      <span className={styles.meta}>{[placement.job.title, placement.client?.name].filter(Boolean).join(' · ')}</span>
-                      <span className={styles.meta}>{dates(placement)}</span>
-                      {/* 2026-11-23 (owner screenshot): an open offer says who it waits for and since when. */}
-                      {placement.status === 'offered' && (
-                        <span className={styles.waiting} data-offer-waiting>
-                          {t('agency:placements.waitingFor', { name: placement.candidate.name ?? t('common:deletedUser'), date: format.date(placement.createdAt) })}
-                        </span>
-                      )}
-                    </button>
-                    {placement.phase && <PillBadge tone={PHASE_TONE[placement.phase]}>{t(`agency:placements.phase.${placement.phase}`)}</PillBadge>}
-                    {placement.status === 'offered' && <PillBadge tone="info">{t('enums:placementStatus.offered')}</PillBadge>}
-                    <div className={styles.actions}>
-                      {['running', 'upcoming'].includes(placement.phase) && (
-                        <Button size="sm" variant="outline" onClick={() => setDialog({ kind: 'end', placement })}>
-                          {t('agency:placements.end')}
-                        </Button>
-                      )}
-                      {placement.phase === 'over' && (
-                        <Button size="sm" variant="outline" onClick={() => setDialog({ kind: 'rehire', placement })}>
-                          {t('agency:placements.rehire')}
-                        </Button>
-                      )}
-                      {placement.status === 'offered' && (
-                        <Button size="sm" variant="outline" onClick={() => setWithdrawing(placement)} data-withdraw-offer>
-                          {t('agency:placements.withdraw')}
-                        </Button>
-                      )}
-                    </div>
-                    {placement.next && <FitsNext placement={placement} onOffer={(from, job) => setNextOffer({ placement: from, job })} />}
-                  </li>
-                ))}
-              </ul>
-            </section>
+            <div>
+              <section className={`${styles.card} ${busy ? styles.busy : ''}`} aria-label={t(`agency:placements.tabs.${tab}`)} aria-busy={busy || undefined}>
+                <ul className={styles.list}>
+                  {visible.map((placement) => (
+                    <li key={placement.id} className={styles.row} data-placement={placement.candidate.name}>
+                      <Avatar name={placement.candidate.name ?? ''} size={40} />
+                      <button type="button" className={styles.text} onClick={() => setDetails(placement)}>
+                        <span className={styles.name}>{placement.candidate.name ?? t('common:deletedUser')}</span>
+                        <span className={styles.meta}>{[placement.job.title, placement.client?.name].filter(Boolean).join(' · ')}</span>
+                        <span className={styles.meta}>{dates(placement)}</span>
+                        {/* 2026-11-23 (owner screenshot): an open offer says who it waits for and since when. */}
+                        {placement.status === 'offered' && (
+                          <span className={styles.waiting} data-offer-waiting>
+                            {t('agency:placements.waitingFor', { name: placement.candidate.name ?? t('common:deletedUser'), date: format.date(placement.createdAt) })}
+                          </span>
+                        )}
+                      </button>
+                      {placement.phase && <PillBadge tone={PHASE_TONE[placement.phase]}>{t(`agency:placements.phase.${placement.phase}`)}</PillBadge>}
+                      {placement.status === 'offered' && <PillBadge tone="info">{t('enums:placementStatus.offered')}</PillBadge>}
+                      <div className={styles.actions}>
+                        {['running', 'upcoming'].includes(placement.phase) && (
+                          <Button size="sm" variant="outline" onClick={() => setDialog({ kind: 'end', placement })}>
+                            {t('agency:placements.end')}
+                          </Button>
+                        )}
+                        {placement.phase === 'over' && (
+                          <Button size="sm" variant="outline" onClick={() => setDialog({ kind: 'rehire', placement })}>
+                            {t('agency:placements.rehire')}
+                          </Button>
+                        )}
+                        {placement.status === 'offered' && (
+                          <Button size="sm" variant="outline" onClick={() => setWithdrawing(placement)} data-withdraw-offer>
+                            {t('agency:placements.withdraw')}
+                          </Button>
+                        )}
+                      </div>
+                      {placement.next && <FitsNext placement={placement} onOffer={(from, job) => setNextOffer({ placement: from, job })} />}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+              <Pagination {...paging.pager(data)} />
+            </div>
           )}
         </>
       )}
       <PlacementDetails placement={details} onClose={() => setDetails(null)} />
       {dialog?.kind === 'end' && <EndDialog placement={dialog.placement} onClose={() => setDialog(null)} />}
-      {dialog?.kind === 'rehire' && <RehireDialog placement={dialog.placement} placements={placements} onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'rehire' && <RehireDialog placement={dialog.placement} onClose={() => setDialog(null)} />}
       <ConfirmDialog
         open={Boolean(withdrawing)}
         title={t('agency:placements.withdrawTitle', { name: withdrawing?.candidate.name ?? '' })}

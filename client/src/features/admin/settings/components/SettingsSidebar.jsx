@@ -31,9 +31,9 @@ function RowLink({ to, icon, label, caption, count }) {
 function TodoCard({ me }) {
   const { t } = useTranslation()
   const skip = !can(me, 'moderation.manage')
-  const { data: accounts, isLoading: accountsLoading } = useGetAccountQueueQuery({ status: 'pending_review', role: 'recruiter' }, { skip })
+  const { data: accounts, isLoading: accountsLoading } = useGetAccountQueueQuery({ status: 'pending_review', role: 'recruiter', page: 1 }, { skip })
   const { data: summary, isLoading: summaryLoading } = useGetModerationSummaryQuery(undefined, { skip })
-  const { data: checks, isLoading: checksLoading } = useGetVerificationQueueQuery('in_review', { skip })
+  const { data: checks, isLoading: checksLoading } = useGetVerificationQueueQuery({ status: 'in_review', page: 1 }, { skip })
   if (!skip && (accountsLoading || summaryLoading || checksLoading))
     return (
       <Panel padding={0} className={styles.card}>
@@ -62,7 +62,7 @@ function TodoCard({ me }) {
   const rows = [
     { key: 'accounts', to: '/admin/moderation/accounts', icon: Users, count: Object.values(accounts.pending ?? {}).reduce((sum, count) => sum + count, 0) },
     { key: 'content', to: '/admin/moderation', icon: TriangleAlert, count: summary.contentOpen },
-    { key: 'verification', to: '/admin/moderation/verification', icon: ShieldCheck, count: checks.total },
+    { key: 'verification', to: '/admin/moderation/verification', icon: ShieldCheck, count: checks.submissions },
   ].filter((row) => row.count > 0)
   return (
     <Panel padding={0} className={styles.card} data-card="todo">

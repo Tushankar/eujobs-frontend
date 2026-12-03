@@ -19,6 +19,7 @@ import { check, useErrorText, useFormState } from '@/lib/forms.js'
 import { useJobText } from '@/lib/jobText.js'
 import { useFormat, usePreferences } from '@/lib/preferences.js'
 import { useUrlFilters } from '@/lib/useUrlFilters.js'
+import { usePrefetchNextPage, useUrlPaging } from '@/lib/paging.js'
 import { useGetAdminJobSummaryQuery, useGetAdminJobsQuery, useOpenJobCaseMutation, useRegenerateAdminJobSummaryMutation } from '../api.js'
 import styles from './JobsPage.module.css'
 import CountryField from '@/components/common/CountryField.jsx'
@@ -115,10 +116,13 @@ export default function JobsPage() {
   const jobText = useJobText()
   const { me } = usePreferences()
   const countries = useCountryOptions()
-  const { params, setFilter, search, setSearch, clearFilters } = useUrlFilters()
+  const urlFilters = useUrlFilters()
+  const { params, setFilter, search, setSearch, clearFilters } = urlFilters
+  const paging = useUrlPaging(urlFilters)
   const filters = Object.fromEntries(['q', 'status', 'country'].map((name) => [name, params.get(name) ?? '']))
-  const request = { page: Number(params.get('page')) || 1, ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value)) }
-  const result = useGetAdminJobsQuery(request, { refetchOnMountOrArgChange: true })
+  const request = { ...paging.args, ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value)) }
+  const result = useGetAdminJobsQuery(request)
+  usePrefetchNextPage('getAdminJobs', request, result.currentData)
   const { data, isSuccess } = result
   const [caseJob, setCaseJob] = useState(null)
   const jobs = data?.items ?? []
@@ -192,7 +196,7 @@ export default function JobsPage() {
         {table.loading || jobs.length > 0 ? (
           <>
             <DataTable className={styles.table} loading={table.loading} busy={table.busy} caption={t('caption')} columns={columns} rows={jobs} getRowKey={(job) => job.id} />
-            {data && <Pagination page={data.page} pageSize={data.pageSize} total={data.total} onChange={(next) => setFilter('page', String(next))} />}
+            {data && <Pagination {...paging.pager(data)} />}
           </>
         ) : (
           isSuccess && (

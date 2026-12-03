@@ -4,6 +4,9 @@ import { actorFor, recordAudit } from '../../lib/audit.js'
 import { AppError, fieldError } from '../../lib/errors.js'
 import { t } from '../../lib/i18n.js'
 import { sendEmail } from '../../lib/mailer.js'
+import { findPage, paginate } from '../../lib/pages.js'
+import { foldedRegex } from '../../lib/search.js'
+import { searchText } from '../../lib/skills.js'
 import { EmailToken } from '../auth/auth.model.js'
 import { checkPassword, findEmailToken, hashPassword, issueEmailToken, useEmailToken } from '../auth/auth.service.js'
 import { resetForAdmin } from '../auth/twoFactor.service.js'
@@ -48,13 +51,21 @@ async function assignedCounts() {
   return new Map(rows.map((row) => [String(row._id), row.count]))
 }
 
-/** GET /admin/roles: active roles first (system roles, then by name), archived last. */
-export async function listRoles(language) {
+/**
+ * GET /admin/roles: active roles first (system roles, then by name), archived last. 2026-12-03: one page, searched in
+ * the name and description as they read in `language` (a system role's text is translated, so the few roles are
+ * filtered here, not in Mongo); `status` narrows it (the role pickers ask for the active ones). `stats` covers all roles.
+ */
+export async function listRoles(language, { q, status, page = 1, pageSize = LIMITS.pages.pageSize } = {}) {
   const [roles, counts] = await Promise.all([AdminRole.find(), assignedCounts()])
-  const items = roles
+  const all = roles
     .sort((a, b) => Number(a.status === 'archived') - Number(b.status === 'archived') || Number(b.system) - Number(a.system) || a.name.localeCompare(b.name))
     .map((role) => roleDto(role, counts.get(String(role._id)) ?? 0, language))
-  return { items, total: items.length, page: 1, pageSize: items.length }
+  const needle = q ? searchText(q) : ''
+  const shown = all.filter((role) => (!status || role.status === status) && (!needle || searchText(`${role.name} ${role.description}`).includes(needle)))
+  const active = all.filter((role) => role.status === 'active')
+  const stats = { active: active.length, custom: active.filter((role) => !role.system).length, assigned: all.reduce((total, role) => total + role.assignedCount, 0) }
+  return { ...paginate(shown, { page, pageSize }), stats }
 }
 
 async function findRole(id) {
@@ -157,13 +168,29 @@ async function accessDto(user, roles, language) {
   }
 }
 
-/** GET /admin/access/users (M-154): admin staff only, Owners first, then by name. */
-export async function listAccessUsers(language) {
-  const [users, roles] = await Promise.all([User.find({ role: 'admin' }), AdminRole.find()])
+/**
+ * GET /admin/access/users (M-154): admin staff only, Owners first, then by name. 2026-12-03: one page, searched in Mongo
+ * in the name, email and department, and by the role's name as it reads in `language`.
+ */
+export async function listAccessUsers(language, { q, page = 1, pageSize = LIMITS.pages.pageSize } = {}) {
+  const roles = await AdminRole.find()
   const byId = new Map(roles.map((role) => [String(role._id), role]))
-  users.sort((a, b) => Number(b.isOwner) - Number(a.isOwner) || a.fullName.localeCompare(b.fullName))
-  const items = await Promise.all(users.map((user) => accessDto(user, byId, language)))
-  return { items, total: items.length, page: 1, pageSize: items.length }
+  const filter = { role: 'admin' }
+  if (q) {
+    const search = foldedRegex(q)
+    const roleIds = roles.filter((role) => search.test(roleText(role, language).name)).map((role) => role._id)
+    filter.$or = [{ fullName: search }, { email: search }, { 'adminAccess.department': search }, { 'adminAccess.roleId': { $in: roleIds } }]
+  }
+  const result = await findPage(User, filter, { sort: { isOwner: -1, fullName: 1, _id: 1 }, page, pageSize }, (find) => find.collation({ locale: 'en' }))
+  return { ...result, items: await Promise.all(result.items.map((user) => accessDto(user, byId, language))) }
+}
+
+/** GET /admin/access/users/:id: one staff member, for the Manage access dialog opened by a link (2026-12-03). */
+export async function accessUser(language, id) {
+  const user = await User.findOne({ _id: id, role: 'admin' })
+  if (!user) throw new AppError('NOT_FOUND')
+  const role = user.adminAccess?.roleId ? await AdminRole.findById(user.adminAccess.roleId) : null
+  return accessDto(user, new Map(role ? [[String(role._id), role]] : []), language)
 }
 
 async function staffMember(id) {

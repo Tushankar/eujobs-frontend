@@ -5,6 +5,7 @@ import { actorFor, recordAudit, SYSTEM_ACTOR } from '../../lib/audit.js'
 import { AppError, fieldError } from '../../lib/errors.js'
 import { interpolate, t } from '../../lib/i18n.js'
 import { sendEmail } from '../../lib/mailer.js'
+import { findPage } from '../../lib/pages.js'
 import { callStripe, fromUnix, stripe } from '../../lib/stripe.js'
 import { Company } from '../companies/companies.model.js'
 import { pauseExtraJobs } from '../jobs/jobs.service.js'
@@ -213,9 +214,10 @@ export const paymentDto = (payment) => ({
   periodEnd: payment.periodEnd ?? null,
 })
 
-/** GET /me/payments: own rows, newest first (M-122). */
-export async function listOwnPayments(userId) {
-  return (await Payment.find({ userId }).sort({ paidAt: -1 })).map(paymentDto)
+/** GET /me/payments?page=&pageSize=: own rows, newest first (M-122), one page (2026-12-03). */
+export async function listOwnPayments(userId, paging) {
+  const list = await findPage(Payment, { userId }, { sort: { paidAt: -1, _id: -1 }, ...paging })
+  return { ...list, items: list.items.map(paymentDto) }
 }
 
 /* ---------- Webhook (§2.10) ---------- */

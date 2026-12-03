@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { CreditCard } from 'lucide-react'
 import EmptyState from '@/components/common/EmptyState.jsx'
-import { useGetMyPaymentsQuery } from '@/features/payments/api.js'
+import Pagination from '@/components/common/Pagination.jsx'
+import { useMyPaymentsTable } from '@/features/payments/api.js'
 import PaymentsTable from '@/features/payments/components/PaymentsTable.jsx'
 import PlanCard from '@/features/payments/components/PlanCard.jsx'
 import SettingsCard from '../components/SettingsCard.jsx'
@@ -16,7 +17,8 @@ export default function BillingSettingsPage() {
   // P11b-Q10: opening this item marks its notifications read.
   useMarkSeen('page', 'billing')
   const { t } = useTranslation('billing')
-  const { data: payments = [], isLoading } = useGetMyPaymentsQuery()
+  // 2026-12-03: the history pages on the server.
+  const { payments, total, isLoading, busy, pager } = useMyPaymentsTable()
 
   return (
     <div className={styles.stack}>
@@ -26,8 +28,11 @@ export default function BillingSettingsPage() {
 
       <SettingsCard wide title={t('page.historyTitle')} description={t('page.historyDescription')}>
         <div className={styles.history}>
-          {isLoading || payments.length > 0 ? (
-            <PaymentsTable payments={payments} loading={isLoading} />
+          {isLoading || total > 0 ? (
+            <>
+              <PaymentsTable payments={payments} loading={isLoading} busy={busy} />
+              {pager && <Pagination {...pager} />}
+            </>
           ) : (
             <EmptyState icon={CreditCard} title={t('page.emptyTitle')} description={t('page.emptyDescription')} />
           )}

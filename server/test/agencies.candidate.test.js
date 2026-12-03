@@ -133,6 +133,11 @@ describe('placements, from the candidate side', () => {
     const joined = (await api().post(`${v1}/candidate/agencies/${company._id}/join`).set(auth(candidate))).body
     await api().post(`${v1}/agency/talent/${joined.id}/accept`).set(auth(owner))
     await api().post(`${v1}/candidate/agencies/memberships/${joined.id}/agree`).set(auth(candidate)).send({ version: 1 })
+    // 2026-12-03: the agreement answers with its membership; the agencies list pages.
+    const agreement = (await api().get(`${v1}/candidate/agencies/memberships/${joined.id}/agreement`).set(auth(candidate))).body
+    assert.deepEqual([agreement.membership.id, agreement.membership.status], [joined.id, 'active'])
+    const agencies = (await api().get(`${v1}/candidate/agencies`).query({ pageSize: 1 }).set(auth(candidate))).body
+    assert.deepEqual([agencies.items.map((item) => item.id), agencies.total, agencies.page, agencies.pageSize], [[joined.id], 1, 1, 1])
 
     // Hired on an agency job.
     const job = await agencyJob(owner, acme.id, { start: 2, end: 20 })
@@ -151,6 +156,10 @@ describe('placements, from the candidate side', () => {
     assert.equal((await counters(candidate)).agencyActions, 1)
     const offers = (await api().get(`${v1}/candidate/placements`).query({ view: 'offered' }).set(auth(candidate))).body.items
     assert.deepEqual([offers[0].id, offers[0].rules.exclusivity.value, offers[0].sources.exclusivity], [offer.id, 'no_other_agency_work', 'default'])
+    // 2026-12-03: every placement grouped running, upcoming, over, a page at a time, with counts over all of them.
+    const placements = (await api().get(`${v1}/candidate/placements`).query({ view: 'confirmed', pageSize: 1, page: 2 }).set(auth(candidate))).body
+    assert.deepEqual([placements.items.map((item) => item.id), placements.total, placements.page], [[String(over._id)], 2, 2])
+    assert.deepEqual(placements.counts, { offered: 1, confirmed: 2, running: 0, upcoming: 1, over: 1 })
     // A confidential client stays hidden on the offer.
     await Job.updateOne({ _id: next.id }, { 'agency.showClient': false })
     assert.equal((await api().get(`${v1}/candidate/placements`).query({ view: 'offered' }).set(auth(candidate))).body.items[0].client, null)

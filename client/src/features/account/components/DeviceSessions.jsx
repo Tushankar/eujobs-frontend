@@ -9,7 +9,7 @@ import NoticeBanner from '@/components/common/NoticeBanner.jsx'
 import PillBadge from '@/components/common/PillBadge.jsx'
 import { useFormat } from '@/lib/preferences.js'
 import { cx } from '@/utils/cx.js'
-import { useGetSessionsQuery, useRevokeSessionMutation, useSignOutOtherSessionsMutation } from '../api.js'
+import { useGetSessionsInfiniteQuery, useRevokeSessionMutation, useSignOutOtherSessionsMutation } from '../api.js'
 import styles from './DeviceSessions.module.css'
 
 const DEVICE_ICON = { desktop: Laptop, mobile: Smartphone, tablet: Tablet }
@@ -28,14 +28,15 @@ export default function DeviceSessions() {
   const format = useFormat()
   const { hash } = useLocation()
   const cardRef = useRef(null)
-  const { data, isLoading } = useGetSessionsQuery()
+  const [filter, setFilter] = useState('all')
+  // 2026-12-03: the server filters and pages the history; "Show more" loads the next PAGE rows.
+  const { data: feed, isLoading, hasNextPage, fetchNextPage, isFetchingNextPage } = useGetSessionsInfiniteQuery({ filter, pageSize: PAGE })
+  const data = feed?.pages[0]
   const [revoke] = useRevokeSessionMutation()
   const [signOutOthers, { isLoading: signingOut }] = useSignOutOtherSessionsMutation()
   const [revoking, setRevoking] = useState(null)
   const [confirming, setConfirming] = useState(false)
   const [notice, setNotice] = useState(null)
-  const [filter, setFilter] = useState('all')
-  const [shown, setShown] = useState(PAGE)
 
   // The new-device email links to #devices.
   useEffect(() => {
@@ -69,10 +70,10 @@ export default function DeviceSessions() {
 
   const devices = data?.devices ?? []
   const others = devices.filter((row) => !row.current)
-  // Owner 2026-11-19: signed-out sessions are not listed (still kept for the data export).
-  const history = (data?.history ?? []).filter((row) => row.status !== 'signed_out')
-  const failed = history.filter((row) => row.status === 'failed')
-  const rows = filter === 'all' ? history : filter === 'failed' ? failed : history.filter((row) => row.status !== 'failed')
+  // Owner 2026-11-19: signed-out sessions are not listed (still kept for the data export); the server leaves them out.
+  const rows = feed?.pages.flatMap((page) => page.items) ?? []
+  const counts = data?.counts ?? { all: 0, success: 0, failed: 0 }
+  const remaining = (data?.total ?? 0) - rows.length
 
   return (
     <Panel padding={0} className={styles.card} id="devices" ref={cardRef} data-card="devices">
@@ -146,14 +147,11 @@ export default function DeviceSessions() {
             <FilterChips
               label={t('account:devices.activityTitle')}
               value={filter}
-              onChange={(value) => {
-                setFilter(value)
-                setShown(PAGE)
-              }}
+              onChange={setFilter}
               options={[
-                { id: 'all', label: t('account:devices.filters.all'), count: history.length },
-                { id: 'success', label: t('account:devices.filters.success'), count: history.length - failed.length },
-                { id: 'failed', label: t('account:devices.filters.failed'), count: failed.length },
+                { id: 'all', label: t('account:devices.filters.all'), count: counts.all },
+                { id: 'success', label: t('account:devices.filters.success'), count: counts.success },
+                { id: 'failed', label: t('account:devices.filters.failed'), count: counts.failed },
               ]}
             />
           </div>
@@ -161,7 +159,7 @@ export default function DeviceSessions() {
             <p className={styles.empty}>{t(filter === 'failed' ? 'account:devices.noFailed' : 'account:devices.noActivity')}</p>
           ) : (
             <ul className={styles.list} aria-label={t('account:devices.activityTitle')}>
-              {rows.slice(0, shown).map((row) => (
+              {rows.map((row) => (
                 <li key={row.id} className={styles.row} data-status={row.status}>
                   <Icon
                     as={row.status === 'failed' ? ShieldAlert : (DEVICE_ICON[row.deviceType] ?? Laptop)}
@@ -184,10 +182,10 @@ export default function DeviceSessions() {
               ))}
             </ul>
           )}
-          {rows.length > shown && (
+          {hasNextPage && (
             <div className={styles.footer}>
-              <Button variant="ghost" size="sm" onClick={() => setShown(shown + PAGE)}>
-                {t('account:devices.showMore', { count: Math.min(PAGE, rows.length - shown) })}
+              <Button variant="ghost" size="sm" loading={isFetchingNextPage} onClick={() => fetchNextPage()}>
+                {t('account:devices.showMore', { count: Math.min(PAGE, remaining) })}
               </Button>
             </div>
           )}

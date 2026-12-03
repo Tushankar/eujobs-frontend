@@ -7,14 +7,16 @@ export function useAgencySetup() {
   const clients = useGetClientsQuery()
   const agreement = useGetAgreementQuery()
   const jobs = useGetRecruiterJobsQuery()
-  const talent = useGetBooksQuery()
-  const placements = useGetPlacementsQuery()
+  // 2026-12-03: the lists page; one row each is enough, their counts cover everyone.
+  const talent = useGetBooksQuery({ tab: 'books', pageSize: 1 })
+  const placements = useGetPlacementsQuery({ pageSize: 1 })
   const loading = [clients, agreement, jobs, talent, placements].some((query) => query.isLoading)
   const hasClient = (clients.data?.items ?? []).length > 0
   const hasAgreement = Boolean(agreement.data?.current)
   const hasJob = (jobs.data?.items ?? []).some((job) => job.agency && job.status === 'published')
-  const hasBooks = (talent.data?.items ?? []).some((member) => member.status === 'active')
-  const hasPlacement = (placements.data?.items ?? []).some((placement) => placement.status === 'confirmed')
+  const hasBooks = (talent.data?.counts.active ?? 0) > 0
+  const { running = 0, upcoming = 0, over = 0 } = placements.data?.counts ?? {}
+  const hasPlacement = running + upcoming + over > 0
   const steps = [
     { key: 'client', done: hasClient, to: hiringPath('clients') },
     { key: 'agreement', done: hasAgreement, to: hiringPath('talent?tab=agreement') },

@@ -1,5 +1,6 @@
 import { config } from '../../config/env.js'
 import { HIRING_ROLES } from '../../config/enums.js'
+import { LIMITS } from '../../config/limits.js'
 import { actorFor, recordAudit } from '../../lib/audit.js'
 import { AppError, fieldError } from '../../lib/errors.js'
 import { t } from '../../lib/i18n.js'
@@ -53,9 +54,30 @@ const row = (user, company, logoUrl = null) => ({
   createdAt: user.createdAt,
 })
 
-/** Pending review oldest first; the other statuses most recently changed first. Recruiters or (2026-11-20) agencies. */
-export async function listAccounts(admin, status, role = 'recruiter') {
-  const users = await User.find({ role, status }).sort(status === 'pending_review' ? {} : { updatedAt: -1 })
+/**
+ * Pending review oldest first (by the company's submission, else the sign-up); the other statuses most recently
+ * changed first. Recruiters or (2026-11-20) agencies. 2026-12-03: one page, sorted in Mongo.
+ */
+export async function listAccounts(admin, status, role = 'recruiter', { page = 1, pageSize = LIMITS.pages.pageSize } = {}) {
+  const filter = { role, status }
+  const total = await User.countDocuments(filter)
+  const current = Math.min(page, Math.max(1, Math.ceil(total / pageSize)))
+  const skip = (current - 1) * pageSize
+  let users
+  if (status === 'pending_review') {
+    const ids = await User.aggregate([
+      { $match: filter },
+      { $lookup: { from: Company.collection.name, localField: '_id', foreignField: 'ownerUserId', as: 'company' } },
+      { $project: { since: { $ifNull: [{ $arrayElemAt: ['$company.submittedAt', 0] }, '$createdAt'] } } },
+      { $sort: { since: 1, _id: 1 } },
+      { $skip: skip },
+      { $limit: pageSize },
+    ])
+    const byId = new Map((await User.find({ _id: { $in: ids.map((entry) => entry._id) } })).map((user) => [String(user._id), user]))
+    users = ids.map((entry) => byId.get(String(entry._id))).filter(Boolean)
+  } else {
+    users = await User.find(filter).sort({ updatedAt: -1, _id: -1 }).skip(skip).limit(pageSize)
+  }
   const found = await Company.find({ ownerUserId: { $in: users.map((user) => user._id) } })
   const companies = new Map(found.map((company) => [String(company.ownerUserId), company]))
   const logos = await logoUrls(found, admin._id)
@@ -63,8 +85,7 @@ export async function listAccounts(admin, status, role = 'recruiter') {
     const company = companies.get(String(user._id))
     return row(user, company, company && logos.get(String(company._id)))
   })
-  if (status === 'pending_review') items.sort((a, b) => new Date(a.submittedAt ?? a.createdAt) - new Date(b.submittedAt ?? b.createdAt))
-  return { items, total: items.length, page: 1, pageSize: items.length }
+  return { items, total, page: current, pageSize }
 }
 
 /** Counts per status for the tab and the Moderation stats. */

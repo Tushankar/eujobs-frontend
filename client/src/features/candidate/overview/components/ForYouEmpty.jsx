@@ -124,8 +124,8 @@ export default function ForYouEmpty({ onToggleSave }) {
   const format = useFormat()
   const { me } = usePreferences()
   const { isPlus, plus, loading } = usePlan()
-  // The same request as the "Recently added" tab, so switching to it is instant.
-  const { data: newest, isLoading } = useSearchJobsQuery({ sort: 'newest' })
+  // The same request as the "Recently added" tab (its first three, 2026-12-03), so switching to it is instant.
+  const { data: newest, isLoading } = useSearchJobsQuery({ sort: 'newest', pageSize: 3 })
   const country = newest?.view.country
   const place = country === 'REMOTE' ? t('findJobs:forYou.remote') : country === 'WORLDWIDE' ? t('common:allCountries') : country && format.country(country)
 

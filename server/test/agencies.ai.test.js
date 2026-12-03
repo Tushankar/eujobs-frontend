@@ -119,6 +119,9 @@ describe('the books ranked for a job', () => {
     assert.deepEqual([body.items[2].match, body.items[2].overlap.count], [null, 2])
     assert.deepEqual(body.items.map((item) => [item.state, item.needsAgreement]), [['free', false], ['free', false], ['free', false]])
     assert.deepEqual(body.job, { id: job.id, title: 'Warehouse picker', status: 'published', startDate: day(5), endDate: day(20) })
+    // 2026-12-03: pages of the cached order, with the free count over everyone.
+    const second = (await api().get(`${v1}/agency/talent/ranking`).query({ jobId: job.id, page: 2, pageSize: 2 }).set(auth(owner))).body
+    assert.deepEqual([second.items.map((item) => item.candidate.name), second.total, second.page, second.free, second.hidden], [['Dev Skills'], 3, 2, 3, 1])
 
     // A direct offer: the person stays listed as offered; asking twice is a conflict.
     const offered = await api().post(`${v1}/agency/placements/offer`).set(auth(owner)).send({ jobId: job.id, candidateId: String(ben._id) })

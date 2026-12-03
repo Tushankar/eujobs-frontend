@@ -2,13 +2,13 @@ import { HIRING_ROLES } from '../../config/enums.js'
 import { csvAmount } from '../../lib/csv.js'
 import { AppError } from '../../lib/errors.js'
 import { t } from '../../lib/i18n.js'
-import { paginate } from '../../lib/pages.js'
+import { findPage } from '../../lib/pages.js'
+import { foldedRegex } from '../../lib/search.js'
 import { CandidateProfile } from '../candidates/candidates.model.js'
 import { Company } from '../companies/companies.model.js'
 import { User } from '../users/users.model.js'
 import { Payment, Subscription } from './payments.model.js'
 import { isPaid, PAID_PLAN, paymentDto } from './payments.service.js'
-import { searchText } from '../../lib/skills.js'
 
 /*
  * Admin › Payments (M-122, M-123, U34, P10-Q5 … Q7): every row of `payments`, Stripe and seeded, newest first.
@@ -39,30 +39,50 @@ const rowDto = (payment, countries) => ({
   source: payment.source,
 })
 
-/** Rows with their payer country; `country` keeps only that country's payers (P10-Q6). */
-async function rowsFor(filter, country) {
-  const payments = await Payment.find(filter).sort({ paidAt: -1, _id: -1 })
-  const countries = await payerCountries(payments.map((payment) => payment.userId).filter(Boolean))
-  const rows = payments.map((payment) => rowDto(payment, countries))
-  return country ? rows.filter((row) => row.payerCountry === country) : rows
+/** The payers whose country (as payerCountries reads it) is `country`: candidates by profile, hiring users by company. */
+async function payersIn(country) {
+  const [profiled, companies] = await Promise.all([CandidateProfile.distinct('userId', { 'location.countryCode': country }), Company.distinct('_id', { 'location.countryCode': country })])
+  const [candidates, hiring] = await Promise.all([
+    User.distinct('_id', { _id: { $in: profiled }, role: { $nin: HIRING_ROLES } }),
+    User.distinct('_id', { role: { $in: HIRING_ROLES }, companyId: { $in: companies } }),
+  ])
+  return [...candidates, ...hiring]
 }
 
-export async function filteredPayments({ q, status, payer, kind, source, country }) {
+const SORT = { paidAt: -1, _id: -1 }
+
+/** 2026-12-03: every filter runs in Mongo, so the table pages with skip/limit. */
+async function paymentFilter({ q, status, payer, kind, source, country }) {
   const filter = { ...(status && { status }), ...(payer && { payerRole: payer }), ...(kind && { kind }), ...(source && { source }) }
-  const rows = await rowsFor(filter, country)
-  const needle = q && searchText(q)
-  return needle ? rows.filter((row) => [row.reference, row.payerName, row.itemName].some((text) => searchText(text).includes(needle))) : rows
+  if (country) filter.userId = { $in: await payersIn(country) }
+  if (q) {
+    const text = foldedRegex(q)
+    filter.$or = [{ reference: text }, { payerName: text }, { itemName: text }]
+  }
+  return filter
+}
+
+/** Rows with their payer country (P10-Q6). */
+async function rowsOf(payments) {
+  const countries = await payerCountries(payments.map((payment) => payment.userId).filter(Boolean))
+  return payments.map((payment) => rowDto(payment, countries))
+}
+
+/** Every matching row: the export, the Dashboard and Analytics. */
+export async function filteredPayments(query) {
+  return rowsOf(await Payment.find(await paymentFilter(query)).sort(SORT))
 }
 
 export async function listPayments(query) {
-  return paginate(await filteredPayments(query), query)
+  const page = await findPage(Payment, await paymentFilter(query), { sort: SORT, ...query })
+  return { ...page, items: await rowsOf(page.items) }
 }
 
 /** M-123: the row with its Stripe references and, for a plan payment, the payer's subscription status and period. */
 export async function paymentDetail(id) {
   const payment = await Payment.findById(id)
   if (!payment) throw new AppError('NOT_FOUND')
-  const [row] = await rowsFor({ _id: payment._id })
+  const [row] = await rowsOf([payment])
   const subscription = payment.kind === 'subscription' && payment.userId ? await Subscription.findOne({ userId: payment.userId }) : null
   return {
     ...row,
@@ -98,7 +118,7 @@ const countByRole = (items, roleOf) => ({ total: items.length, ...Object.fromEnt
  * P11c-Q8: the plan cards are split by role (Plus = candidates, Recruiter Plus = recruiters).
  */
 export async function paymentStats({ country }) {
-  const rows = await rowsFor({}, country)
+  const rows = await filteredPayments({ country })
   const subscriptions = (await Subscription.find()).filter(isPaid)
   const countries = await payerCountries(subscriptions.map((subscription) => subscription.userId))
   const active = country ? subscriptions.filter((subscription) => countries.get(String(subscription.userId)) === country) : subscriptions

@@ -1,5 +1,6 @@
 import { AppError } from '../../lib/errors.js'
 import { signedUrl } from '../../lib/files.js'
+import { findPage } from '../../lib/pages.js'
 import { hasEntitlement, planRequired } from '../../middleware/entitlements.js'
 import { Application } from '../applications/applications.model.js'
 import { CandidateProfile } from '../candidates/candidates.model.js'
@@ -89,15 +90,24 @@ async function talentDtos(memberships, current) {
   })
 }
 
-/** GET /agency/talent?status=: the agency's memberships (newest change first) and counts by status. */
-export async function listTalent(company, status) {
-  const [memberships, current, counts] = await Promise.all([
-    AgencyMembership.find({ companyId: company._id, ...(status && { status }) }).sort({ updatedAt: -1 }),
+// 2026-12-03: the Talent page's tabs.
+const TAB_STATUSES = { books: ['active'], requests: ['requested', 'awaiting_agreement'] }
+
+/**
+ * GET /agency/talent?status=&tab=&candidateId=&page=: the agency's memberships (newest change first), paged in Mongo
+ * (2026-12-03), and counts by status over all of them.
+ */
+export async function listTalent(company, { status, tab, candidateId, page = 1, pageSize = 20 } = {}) {
+  const filter = { companyId: company._id }
+  if (status) filter.status = status
+  else if (tab) filter.status = { $in: TAB_STATUSES[tab] }
+  if (candidateId) filter.candidateId = candidateId
+  const [result, current, counts] = await Promise.all([
+    findPage(AgencyMembership, filter, { sort: { updatedAt: -1, _id: -1 }, page, pageSize }),
     currentAgreement(company._id),
     AgencyMembership.aggregate([{ $match: { companyId: company._id } }, { $group: { _id: '$status', count: { $sum: 1 } } }]),
   ])
-  const items = await talentDtos(memberships, current)
-  return { items, total: items.length, page: 1, pageSize: items.length, counts: Object.fromEntries(counts.map((count) => [count._id, count.count])) }
+  return { ...result, items: await talentDtos(result.items, current), counts: Object.fromEntries(counts.map((count) => [count._id, count.count])) }
 }
 
 async function ownMembership(company, id) {
@@ -180,10 +190,10 @@ async function candidateDtos(user, memberships) {
   })
 }
 
-/** GET /candidate/agencies: every agency the candidate asked to join, was invited by or is on the books of. */
-export async function myAgencies(user) {
-  const memberships = await AgencyMembership.find({ candidateId: user._id }).sort({ updatedAt: -1 })
-  return { items: await candidateDtos(user, memberships) }
+/** GET /candidate/agencies?page=&pageSize=: every agency the candidate asked to join, was invited by or is on the books of; one page (2026-12-03). */
+export async function myAgencies(user, paging) {
+  const list = await findPage(AgencyMembership, { candidateId: user._id }, { sort: { updatedAt: -1, _id: -1 }, ...paging })
+  return { ...list, items: await candidateDtos(user, list.items) }
 }
 
 async function myMembership(user, id) {
@@ -208,7 +218,14 @@ export async function agreementForCandidate(user, id) {
   const current = await currentAgreement(membership.companyId)
   if (!current) throw new AppError('NOT_FOUND')
   const file = await File.findById(current.file.fileId)
-  return { version: current.version, publishedAt: current.publishedAt, file: { name: current.file.name, url: file ? signedUrl(file, user._id) : null }, rules: rulesDto(current.rules) }
+  return {
+    version: current.version,
+    publishedAt: current.publishedAt,
+    file: { name: current.file.name, url: file ? signedUrl(file, user._id) : null },
+    rules: rulesDto(current.rules),
+    // 2026-12-03: the membership it is for (the agencies list pages, so the page can't look it up there).
+    membership: await candidateAnswer(user, membership),
+  }
 }
 
 /**

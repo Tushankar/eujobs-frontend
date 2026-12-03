@@ -5,13 +5,14 @@ import { ArrowLeft, ArrowUpRight, Bookmark, BriefcaseBusiness, CalendarDays, Glo
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CompanyLogo, Icon, SelectField, Skeleton, SkeletonRegion, Switch } from '@/components/ui'
+import ShowMore from '@/components/common/ShowMore.jsx'
 import SkillPills from '@/components/common/SkillPills.jsx'
 import VerifiedCompany from '@/components/common/VerifiedCompany.jsx'
 import { useDocumentTitle } from '@/components/layout/useDocumentTitle.js'
 import { useJobText } from '@/lib/jobText.js'
 import { useFormat } from '@/lib/preferences.js'
 import { cx } from '@/utils/cx.js'
-import { useGetPublicJobsQuery } from '../api.js'
+import { useGetPublicJobQuery, useGetPublicJobsFeedInfiniteQuery } from '../api.js'
 import PublicShell from '../components/PublicShell.jsx'
 import JobSearchForm from '../components/landing/JobSearchForm.jsx'
 import { useSplitScroll } from '../components/useSplitScroll.js'
@@ -43,7 +44,9 @@ const hostOf = (website) => new URL(website).hostname.replace(/^www\./, '')
 /**
  * /jobs (owner 2026-11-16): the public job list behind the landing page's job links, so visitors browse without signing
  * in. LinkedIn split view: category tabs with live counts and a search, the list on the left and the chosen job pinned on
- * the right; phones show one or the other. The URL holds the search, the tab and the open job (`?job=`).
+ * the right; phones show one or the other. The URL holds the search, the tab and the open job (`?job=`). 2026-12-03: the
+ * server filters and counts, the list loads a page at a time ("Show more" below it), and an open job beyond the loaded
+ * pages (a shared link) is fetched by id.
  */
 export default function PublicJobsPage() {
   const { t, i18n } = useTranslation()
@@ -59,12 +62,21 @@ export default function PublicJobsPage() {
   // 2026-11-24: on a sector site, its own jobs only.
   const { host: site, mainOrigin } = useSite()
   const query = { language: i18n.language, ...(site && { site }), q, location, ...Object.fromEntries(GROUPS.map((group) => [group, params.get(group)]).filter(([, value]) => value)), ...(visa && { visa: '1' }), ...(sector && { sector }) }
-  const { data, isFetching, isError } = useGetPublicJobsQuery(query)
+  const feed = useGetPublicJobsFeedInfiniteQuery(query)
+  const { isError } = feed
+  // A new search dims the list; "Show more" only shows its own loading.
+  const isFetching = feed.isFetching && !feed.isFetchingNextPage
+  // The first page carries the total and the counts.
+  const pages = feed.data?.pages ?? []
+  const data = pages[0]
   useDocumentTitle(t('website:jobs.title'))
   const root = useRef(null)
-  const items = data?.items ?? []
+  const items = pages.flatMap((page) => page.items)
   const openId = params.get('job')
-  const job = items.find((item) => item.id === openId) ?? items[0] ?? null
+  const loaded = openId ? items.find((item) => item.id === openId) : null
+  // A linked job not on the loaded pages comes by itself (none while it loads; the first result if it is gone).
+  const single = useGetPublicJobQuery({ id: openId, ...(site && { site }) }, { skip: !openId || !data || Boolean(loaded) })
+  const job = (openId ? (loaded ?? single.currentData ?? (single.isError ? items[0] : null)) : items[0]) ?? null
   // The open job's one public address: its home sector site, else the main site (so search engines see no copies).
   useCanonical(openId && job ? `${job.homeHost ? `https://${job.homeHost}` : mainOrigin}/jobs?job=${job.id}` : null)
   const split = useSplitScroll(job?.id)
@@ -97,15 +109,26 @@ export default function PublicJobsPage() {
     },
     { scope: root },
   )
-  const resultsKey = data ? items.map((item) => item.id).join() : ''
+  // A new result set cascades all its rows; "Show more" (2026-12-03) cascades only the rows it added.
+  const resultsKey = data ? data.items.map((item) => item.id).join() : ''
+  const animated = useRef({ key: '', pages: 0 })
   useGSAP(
     () => {
       if (!resultsKey) return
+      const before = animated.current
+      const fresh = before.key !== resultsKey
+      if (!fresh && pages.length <= before.pages) return undefined
+      animated.current = { key: resultsKey, pages: pages.length }
+      const rows = fresh ? '[data-row]' : pages.slice(before.pages).map((_, index) => `[data-row="${before.pages + index}"]`).join()
       const move = window.matchMedia(REDUCE).matches ? 0 : 1
       // Rows after the 12th rise with the 12th (owner 2026-11-24), so a long list doesn't cascade for seconds.
-      gsap.from('[data-row]', { y: 16 * move, opacity: 0, duration: 0.55, stagger: (index) => Math.min(index, 12) * 0.045, ease: 'power3.out', clearProps: 'transform,opacity' })
+      gsap.from(rows, { y: 16 * move, opacity: 0, duration: 0.55, stagger: (index) => Math.min(index, 12) * 0.045, ease: 'power3.out', clearProps: 'transform,opacity' })
+      // Reverted (unmount, or React's development double run): these rows count as not animated again.
+      return () => {
+        animated.current = before
+      }
     },
-    { scope: root, dependencies: [resultsKey] },
+    { scope: root, dependencies: [resultsKey, pages.length] },
   )
   useGSAP(
     () => {
@@ -128,7 +151,7 @@ export default function PublicJobsPage() {
           </p>
           <JobSearchForm key={`${q}|${location}`} q={q} location={location} onSearch={update} className={styles.search} data-intro />
           <div className={styles.filters} data-intro>
-            <Tabs active={tab} counts={data && { all: data.total, ...data.counts }} onChange={(key) => update(Object.fromEntries(GROUPS.map((group) => [group, key.startsWith(`${group}:`) ? key.split(':')[1] : null])))} />
+            <Tabs active={tab} counts={data?.counts} onChange={(key) => update(Object.fromEntries(GROUPS.map((group) => [group, key.startsWith(`${group}:`) ? key.split(':')[1] : null])))} />
           </div>
         </header>
 
@@ -136,7 +159,7 @@ export default function PublicJobsPage() {
         {data && !isError && (
           <div className={styles.resultsBar}>
             <p className={styles.results} aria-live="polite">
-              {t('website:jobs.results', { count: items.length })}
+              {t('website:jobs.results', { count: data.total })}
             </p>
             <div className={styles.barFilters}>
               {/* Sectors with jobs in this search and tab, and the chosen one even when it has none. */}
@@ -179,12 +202,15 @@ export default function PublicJobsPage() {
           <div ref={split.layout} className={cx(styles.layout, openId && styles.layoutOpen)}>
             <div ref={split.list} className={cx(styles.list, isFetching && styles.busy)} aria-busy={isFetching}>
               <ul className={styles.rows}>
-                {items.map((item) => (
-                  <li key={item.id} data-row>
-                    <JobRow job={item} active={item.id === job?.id} onOpen={() => open(item.id)} />
-                  </li>
-                ))}
+                {pages.map((page, pageIndex) =>
+                  page.items.map((item) => (
+                    <li key={item.id} data-row={pageIndex}>
+                      <JobRow job={item} active={item.id === job?.id} onOpen={() => open(item.id)} />
+                    </li>
+                  )),
+                )}
               </ul>
+              <ShowMore shown={items.length} total={data.total} loading={feed.isFetchingNextPage} onMore={() => feed.fetchNextPage()} />
             </div>
             {job && (
               <div className={styles.detailColumn}>

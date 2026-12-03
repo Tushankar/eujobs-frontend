@@ -16,6 +16,8 @@ import { Button, Icon } from '@/components/ui'
 import QueueTabs from '@/features/admin/moderation/components/QueueTabs.jsx'
 import { downloadFromApi } from '@/lib/download.js'
 import { useErrorText } from '@/lib/forms.js'
+import { usePrefetchNextPage, useUrlPaging } from '@/lib/paging.js'
+import { useUrlFilters } from '@/lib/useUrlFilters.js'
 import { useFormat, usePreferences } from '@/lib/preferences.js'
 import HomepageTab from '../components/HomepageTab.jsx'
 import NewsletterTab from '../components/NewsletterTab.jsx'
@@ -32,7 +34,10 @@ function BlogTab({ manage, onNotice }) {
   const { t } = useTranslation()
   const format = useFormat()
   const errorText = useErrorText()
-  const result = useGetAdminPostsQuery()
+  // 2026-12-03: paged on the server; page and page size live in the URL.
+  const paging = useUrlPaging(useUrlFilters())
+  const result = useGetAdminPostsQuery(paging.args)
+  usePrefetchNextPage('getAdminPosts', paging.args, result.currentData)
   const table = tableState(result, result.data?.items ?? [])
   const [setStatus] = useSetPostStatusMutation()
   const [deletePost] = useDeletePostMutation()
@@ -141,6 +146,7 @@ function BlogTab({ manage, onNotice }) {
         busy={table.busy}
         caption={t('website:admin.blog.caption')}
       />
+      {result.data && <Pagination {...paging.pager(result.data)} />}
       <ConfirmDialog
         open={Boolean(deleting)}
         title={t('website:admin.blog.deleteTitle')}
@@ -159,10 +165,14 @@ function SubscribersTab({ canExport, onNotice }) {
   const { t } = useTranslation()
   const format = useFormat()
   const errorText = useErrorText()
-  const [status, setStatus] = useState('confirmed')
-  const [page, setPage] = useState(1)
+  // 2026-12-03: the status tab, page and page size live in the URL (Back and reload keep them).
+  const urlFilters = useUrlFilters()
+  const paging = useUrlPaging(urlFilters)
+  const status = urlFilters.params.get('status') ?? 'confirmed'
   const [exporting, setExporting] = useState(false)
-  const result = useGetSubscribersQuery({ status, page })
+  const query = { status, ...paging.args }
+  const result = useGetSubscribersQuery(query)
+  usePrefetchNextPage('getSubscribers', query, result.currentData)
   const table = tableState(result, result.data?.items ?? [])
 
   async function exportCsv() {
@@ -195,10 +205,7 @@ function SubscribersTab({ canExport, onNotice }) {
           label={t('website:admin.subscribers.filter')}
           tabs={SUBSCRIBER_STATUSES.map((id) => ({ id, label: `${t(`website:admin.subscribers.statuses.${id}`)} (${result.data?.counts[id] ?? 0})` }))}
           value={status}
-          onChange={(next) => {
-            setStatus(next)
-            setPage(1)
-          }}
+          onChange={(next) => urlFilters.setFilter('status', next === 'confirmed' ? '' : next)}
         />
         {canExport && (
           <Button
@@ -224,7 +231,7 @@ function SubscribersTab({ canExport, onNotice }) {
             busy={table.busy}
             caption={t('website:admin.subscribers.caption')}
           />
-          {result.data && <Pagination page={page} pageSize={result.data.pageSize} total={result.data.total} onChange={setPage} />}
+          {result.data && <Pagination {...paging.pager(result.data)} />}
         </>
       )}
     </>
@@ -238,9 +245,9 @@ export default function WebsitePage() {
   const { pathname } = useLocation()
   const tab = ['homepage', 'subscribers', 'newsletter', 'sectors', 'sites'].find((id) => pathname.endsWith(`/${id}`)) ?? 'blog'
   const [notice, setNotice] = useState('')
-  const posts = useGetAdminPostsQuery()
+  const posts = useGetAdminPostsQuery({ page: 1 })
   const subscribers = useGetSubscribersQuery({ status: 'confirmed', page: 1 })
-  const issues = useGetNewsletterIssuesQuery()
+  const issues = useGetNewsletterIssuesQuery({ page: 1 })
   const sectors = useGetAdminSectorsQuery()
   const sites = useGetAdminSitesQuery()
 

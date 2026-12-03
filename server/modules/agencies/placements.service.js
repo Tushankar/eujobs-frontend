@@ -1,4 +1,5 @@
 import { AppError, fieldError } from '../../lib/errors.js'
+import { paginate, rowCache } from '../../lib/pages.js'
 import { dailyJobs } from '../../jobs/scheduler.js'
 import { Company } from '../companies/companies.model.js'
 import { logoUrls } from '../companies/companies.service.js'
@@ -161,16 +162,35 @@ function filtered(placements, view) {
 
 /* ---------- the agency ---------- */
 
-/** GET /agency/placements?view=: newest start first. */
-export async function agencyPlacements(user, company, view) {
-  const placements = filtered(await AgencyPlacement.find({ companyId: company._id, status: { $in: ['offered', 'confirmed'] } }).sort({ startDate: -1, createdAt: -1 }), view)
-  const items = await placementDtos(placements, user._id)
-  // Phase 6: a running placement that ends within the agency's alert window shows what fits that person next.
-  const alertDay = addDays(today(), AGENCY_ENDS_SOON_DAYS)
-  for (const [index, placement] of placements.entries()) {
-    if (placement.status === 'confirmed' && phaseOf(placement) === 'running' && effectiveEnd(placement) <= alertDay) items[index].next = await nextFitsOf(placement)
+/*
+ * 2026-12-03: the views split by the effective end (notice, earlier end) in JS, so an agency's open placements are read
+ * once per day and kept until a placement is written; each page filters and slices them.
+ */
+const agencyLists = rowCache(['AgencyPlacement'])
+const VIEWS = ['running', 'upcoming', 'offered', 'over']
+
+/**
+ * GET /agency/placements?view=&page=: newest start first, paged (2026-12-03), with counts per view. An over row names
+ * the jobs that person already holds or was offered here (`heldJobIds`), so a re-hire leaves them out.
+ */
+export async function agencyPlacements(user, company, { view, page = 1, pageSize = 20 } = {}) {
+  const day = today()
+  const placements = await agencyLists.get(`${company._id}:${day}`, () => AgencyPlacement.find({ companyId: company._id, status: { $in: ['offered', 'confirmed'] } }).sort({ startDate: -1, createdAt: -1, _id: -1 }).exec())
+  const viewOf = (placement) => (placement.status === 'offered' ? 'offered' : phaseOf(placement, day))
+  const counts = Object.fromEntries(VIEWS.map((name) => [name, 0]))
+  for (const placement of placements) counts[viewOf(placement)] += 1
+  const result = paginate(view ? placements.filter((placement) => viewOf(placement) === view) : placements, { page, pageSize })
+  const items = await placementDtos(result.items, user._id)
+  // Phase 6: a running placement that ends within the agency's alert window shows what fits that person next (only the page's rows).
+  const alertDay = addDays(day, AGENCY_ENDS_SOON_DAYS)
+  for (const [index, placement] of result.items.entries()) {
+    if (placement.status === 'confirmed' && phaseOf(placement, day) === 'running' && effectiveEnd(placement) <= alertDay) items[index].next = await nextFitsOf(placement)
+    if (viewOf(placement) === 'over') {
+      const held = placements.filter((other) => String(other.candidateId) === String(placement.candidateId))
+      items[index].heldJobIds = [...new Set(held.map((other) => String(other.jobId)))]
+    }
   }
-  return { items, total: items.length, page: 1, pageSize: items.length }
+  return { ...result, items, counts }
 }
 
 async function ownPlacement(company, id) {
@@ -273,15 +293,28 @@ export async function withdrawOffer(user, company, id) {
 
 /* ---------- the candidate ---------- */
 
-/** GET /candidate/placements?view=: the candidate's offers and placements. */
-export async function myPlacements(user, view) {
-  const placements = filtered(await AgencyPlacement.find({ candidateId: user._id, status: { $in: ['offered', 'confirmed'] } }).sort({ startDate: -1, createdAt: -1 }), view)
+const PHASE_ORDER = { running: 0, upcoming: 1, over: 2 }
+
+/**
+ * GET /candidate/placements?view=&page=&pageSize=: the candidate's offers and placements, one page (2026-12-03).
+ * `view=confirmed` lists every placement grouped running, upcoming, over (so a page keeps the groups in order);
+ * `counts` has the offers, the placements and each phase over all of them (the tabs and group headings).
+ */
+export async function myPlacements(user, { view, page, pageSize }) {
+  const all = await AgencyPlacement.find({ candidateId: user._id, status: { $in: ['offered', 'confirmed'] } }).sort({ startDate: -1, createdAt: -1, _id: -1 })
+  const confirmed = all.filter((placement) => placement.status === 'confirmed')
+  const counts = { offered: all.length - confirmed.length, confirmed: confirmed.length, running: 0, upcoming: 0, over: 0 }
+  for (const placement of confirmed) counts[phaseOf(placement)] += 1
+  const listed = view === 'confirmed' ? confirmed.toSorted((a, b) => PHASE_ORDER[phaseOf(a)] - PHASE_ORDER[phaseOf(b)]) : filtered(all, view)
+  const { items: placements, ...rest } = paginate(listed, { page, pageSize })
   // An offer shows the rules that would apply if accepted now (phase 5: read before accepting); nothing is saved.
-  for (const placement of placements.filter((entry) => entry.status === 'offered')) {
-    const job = await Job.findById(placement.jobId)
+  const offers = placements.filter((entry) => entry.status === 'offered')
+  const jobs = new Map((await Job.find({ _id: { $in: offers.map((offer) => offer.jobId) } })).map((job) => [String(job._id), job]))
+  for (const placement of offers) {
+    const job = jobs.get(String(placement.jobId))
     if (job) placement.set(await placementRules(job, user._id))
   }
-  return { items: await placementDtos(placements, user._id, { candidate: true }) }
+  return { ...rest, items: await placementDtos(placements, user._id, { candidate: true }), counts }
 }
 
 async function myPlacement(user, id) {

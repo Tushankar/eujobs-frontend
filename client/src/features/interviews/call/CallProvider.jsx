@@ -60,7 +60,8 @@ export function CallProvider({ children }) {
   const connectedAt = useRef(null)
 
   const conversationId = session?.interview.conversationId
-  const thread = messagesApi.useGetThreadQuery(conversationId, { skip: !conversationId, pollingInterval: 5000 })
+  // The thread's first step of messages: the same cache entry as the thread page before "Load earlier messages" (2026-12-03).
+  const thread = messagesApi.useGetThreadQuery({ id: conversationId }, { skip: !conversationId, pollingInterval: 5000 })
 
   /** Ends the call here. `quiet`: no "call ended" screen (Leave from the small window, signing out). */
   const leave = useCallback((reason = 'left', { quiet = false } = {}) => {

@@ -2,6 +2,8 @@ import { sideOf } from '../../config/enums.js'
 import { LIMITS } from '../../config/limits.js'
 import { AppError } from '../../lib/errors.js'
 import { signedUrl } from '../../lib/files.js'
+import { findPage } from '../../lib/pages.js'
+import { foldedRegex } from '../../lib/search.js'
 import { File } from '../files/files.model.js'
 import { userCurrency } from '../meta/meta.service.js'
 import { Payment } from '../payments/payments.model.js'
@@ -91,15 +93,29 @@ export async function courseCards(user, courses) {
   return courses.map((course) => cardDto(course, { ...context, enrollment: context.enrollments.get(String(course._id)) }))
 }
 
-/** GET /courses: the user's catalogue. */
-export async function listCourses(user) {
-  const enrolled = await Enrollment.find({ userId: user._id }, 'courseId')
-  const courses = await Course.find({
-    audience: sideOf(user.role),
-    $or: [{ status: 'published' }, { _id: { $in: enrolled.map((enrollment) => enrollment.courseId) } }],
-  }).sort({ publishedAt: -1 })
-  const items = await courseCards(user, courses)
-  return { items, total: items.length, page: 1, pageSize: items.length }
+/**
+ * GET /courses?level=&stream=&q=&page=&pageSize=: the user's catalogue a page at a time (2026-12-03), newest first.
+ * `streams` (the categories to filter by) and `stats` (courses in progress and completed) cover the whole catalogue.
+ */
+export async function listCourses(user, { level, stream, q, page, pageSize }) {
+  const enrolled = await Enrollment.find({ userId: user._id }, 'courseId lessons completedAt')
+  const catalogue = { audience: sideOf(user.role), $or: [{ status: 'published' }, { _id: { $in: enrolled.map((enrollment) => enrollment.courseId) } }] }
+  const filter = { ...catalogue, ...(level && { level }), ...(stream && { category: stream }) }
+  if (q) {
+    const pattern = foldedRegex(q)
+    filter.$and = [{ $or: [{ title: pattern }, { category: pattern }, { summary: pattern }, { 'skillTags.name': pattern }] }]
+  }
+  const [list, streams, withLessons] = await Promise.all([
+    findPage(Course, filter, { sort: { publishedAt: -1, _id: -1 }, page, pageSize }),
+    Course.distinct('category', catalogue),
+    Course.find({ _id: { $in: enrolled.map((enrollment) => enrollment.courseId) }, audience: sideOf(user.role) }, 'lessons._id'),
+  ])
+  // M-110: in progress = at least one lesson done and not completed.
+  const lessonsOf = new Map(withLessons.map((course) => [String(course._id), course.lessons]))
+  const mine = enrolled.filter((enrollment) => lessonsOf.has(String(enrollment.courseId)))
+  const lessonsDone = (enrollment) => lessonsOf.get(String(enrollment.courseId)).filter((lesson) => doneIds(enrollment).has(String(lesson._id))).length
+  const stats = { inProgress: mine.filter((enrollment) => !enrollment.completedAt && lessonsDone(enrollment) > 0).length, completed: mine.filter((enrollment) => enrollment.completedAt).length }
+  return { ...list, items: await courseCards(user, list.items), streams: streams.filter(Boolean).sort((a, b) => a.localeCompare(b)), stats }
 }
 
 /** GET /courses/:id: details, the derived "Included" counts and the curriculum states. */
@@ -177,9 +193,16 @@ async function enrolledCourses(userId, courseFields) {
   return enrollments.filter((enrollment) => courses.has(String(enrollment.courseId))).map((enrollment) => ({ enrollment, course: courses.get(String(enrollment.courseId)) }))
 }
 
-/** GET /learning/enrollments: "My courses" (owner 2026-11-05): own progress per course, with its purchase and certificate. */
-export async function listEnrollments(user) {
-  const rows = await enrolledCourses(user._id)
+/**
+ * GET /learning/enrollments: "My courses" (owner 2026-11-05): own progress per course, with its purchase and
+ * certificate; a page at a time, newest first (2026-12-03; enrollments of a deleted course are left out).
+ */
+export async function listEnrollments(user, { page, pageSize }) {
+  const enrolled = await Enrollment.find({ userId: user._id }, 'courseId')
+  const existing = await Course.distinct('_id', { _id: { $in: enrolled.map((enrollment) => enrollment.courseId) } })
+  const list = await findPage(Enrollment, { userId: user._id, courseId: { $in: existing } }, { sort: { enrolledAt: -1, _id: -1 }, page, pageSize })
+  const courses = new Map((await Course.find({ _id: { $in: list.items.map((enrollment) => enrollment.courseId) } })).map((course) => [String(course._id), course]))
+  const rows = list.items.filter((enrollment) => courses.has(String(enrollment.courseId))).map((enrollment) => ({ enrollment, course: courses.get(String(enrollment.courseId)) }))
   const [covers, payments, certificates] = await Promise.all([
     coverUrls(rows.map(({ course }) => course), user._id),
     Payment.find({ _id: { $in: rows.map(({ enrollment }) => enrollment.paymentId).filter(Boolean) } }),
@@ -199,7 +222,7 @@ export async function listEnrollments(user) {
       certificate: certificate ? { code: certificate.code, status: certificate.status } : null,
     }
   })
-  return { items, total: items.length, page: 1, pageSize: items.length }
+  return { ...list, items }
 }
 
 /** The courses a candidate takes or finished, for recruiters viewing the profile (owner 2026-11-05); no payment details. */

@@ -54,7 +54,7 @@ export function SubmissionsSkeleton() {
 }
 
 /** One candidate in the verification queue: who they are, then each of their submissions on its own aligned row. */
-export default function CandidateSubmissions({ candidate, items, basePath }) {
+export default function CandidateSubmissions({ candidate, items, basePath, search = '' }) {
   const { t } = useTranslation()
   const format = useFormat()
   const name = candidate?.fullName ?? ''
@@ -81,7 +81,7 @@ export default function CandidateSubmissions({ candidate, items, basePath }) {
               <p className={styles.when}>{t('moderation:verification.submitted', { date: format.dateTime(item.submittedAt) })}</p>
             </div>
             <PillBadge tone={SUBMISSION_TONES[item.status]}>{t(`enums:verificationStatus.${item.status}`)}</PillBadge>
-            <Link to={`${basePath}/${item.id}`} className={styles.review}>
+            <Link to={`${basePath}/${item.id}${search}`} className={styles.review}>
               {t('moderation:verification.review')}
               <Icon as={ChevronRight} size={14} />
             </Link>

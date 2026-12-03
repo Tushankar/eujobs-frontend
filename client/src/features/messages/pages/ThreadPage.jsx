@@ -1,9 +1,9 @@
 import { isHiring } from '@/app/roles.js'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDispatch } from 'react-redux'
 import { Link, useLocation, useParams } from 'react-router-dom'
-import { ArrowLeft, Lock, MessageSquareOff, Sparkles } from 'lucide-react'
+import { ArrowLeft, ChevronUp, Lock, MessageSquareOff, Sparkles } from 'lucide-react'
 import { openUpgrade } from '@/app/upgrade.js'
 import { Button, Icon, Panel, Skeleton, SkeletonRegion } from '@/components/ui'
 import EmptyState from '@/components/common/EmptyState.jsx'
@@ -69,7 +69,8 @@ function ThreadSkeleton() {
 
 /**
  * One thread (§3.5): the messages oldest first, read marking while the page is open, and the composer. A candidate
- * without `message_send` reads only and sees the upgrade prompt in place of the composer (M-118).
+ * without `message_send` reads only and sees the upgrade prompt in place of the composer (M-118). 2026-12-03: the newest
+ * messages first; "Load earlier messages" at the top raises how many (the thread is polled, so a poll refreshes them).
  */
 export default function ThreadPage() {
   const { t } = useTranslation()
@@ -77,7 +78,10 @@ export default function ThreadPage() {
   const dispatch = useDispatch()
   const { conversationId } = useParams()
   const { me } = usePreferences()
-  const { data, error, isLoading } = useThread(conversationId)
+  // How many messages this thread shows (null: the server's first step); a new thread starts again from the first step.
+  const [earlier, setEarlier] = useState({ conversationId: null, limit: null })
+  const limit = earlier.conversationId === conversationId ? earlier.limit : null
+  const { data, error, isLoading, isFetching } = useThread(conversationId, limit)
   const [markRead] = useMarkReadMutation()
   const [send] = useSendMessageMutation()
   const wide = useMediaQuery(SIDE_PANEL_QUERY)
@@ -87,7 +91,6 @@ export default function ThreadPage() {
   const [draft, setDraft] = useState(null)
   const inboxPath = `/${me.role}/messages`
   const unread = data?.conversation.unread ?? 0
-  const count = data?.items.length ?? 0
   // §3.23: the latest message of each interview or request shows its live card; the suggested replies answer typed messages only.
   const latestCard = new Map((data?.items ?? []).filter((message) => message.cardId).map((message) => [message.cardId, message.id]))
   const lastText = data?.items.filter((message) => message.kind === 'text').at(-1)
@@ -106,19 +109,39 @@ export default function ThreadPage() {
    * is what scrolls (the composer stays at the bottom), not the window.
    */
   const nearEnd = useRef(true)
+  // 2026-12-03: the first message in view and its distance from the top of the list, so that earlier messages loaded
+  // above it (or the oldest ones leaving as new ones come in) never move what the reader is reading.
+  const anchor = useRef(null)
+  const rows = useRef(null)
   const measure = () => {
     const list = scroller.current
-    if (list) nearEnd.current = list.scrollHeight - list.scrollTop - list.clientHeight <= NEAR_END_PX
+    if (!list) return
+    nearEnd.current = list.scrollHeight - list.scrollTop - list.clientHeight <= NEAR_END_PX
+    const items = rows.current?.children ?? []
+    const top = list.getBoundingClientRect().top
+    let low = 0
+    let high = items.length - 1
+    let first = null
+    while (low <= high) {
+      const middle = (low + high) >> 1
+      if (items[middle].getBoundingClientRect().bottom > top) {
+        first = items[middle]
+        high = middle - 1
+      } else low = middle + 1
+    }
+    anchor.current = first ? { id: first.dataset.messageId, offset: first.getBoundingClientRect().top - top } : null
   }
-  const shown = useRef({ conversationId: null, count: 0, focusCard: null })
+  const shown = useRef({ conversationId: null, lastId: null, focusCard: null })
+  const lastId = data?.items.at(-1)?.id ?? null
+  const firstId = data?.items[0]?.id ?? null
   const lastMine = data?.items.at(-1)?.mine ?? false
-  useEffect(() => {
+  useLayoutEffect(() => {
     const list = scroller.current
     if (!list) return
     const toEnd = () => (list.scrollTop = list.scrollHeight)
     const before = shown.current
-    shown.current = { conversationId, count, focusCard }
-    if (before.conversationId !== conversationId || before.count === 0 || before.focusCard !== focusCard) {
+    shown.current = { conversationId, lastId, focusCard }
+    if (before.conversationId !== conversationId || !before.lastId || before.focusCard !== focusCard) {
       // Owner 2026-12-02: a window shorter than the thread opens with the message box in view, not the top of the page.
       composer.current?.scrollIntoView({ block: 'end' })
       const card = focusCard && list.querySelector(`[data-interview-card="${focusCard}"], [data-document-request="${focusCard}"]`)
@@ -131,8 +154,14 @@ export default function ThreadPage() {
       list.scrollTop = top - (list.clientHeight - card.offsetHeight) / 2
       return
     }
-    if (count > before.count && (lastMine || nearEnd.current)) toEnd()
-  }, [conversationId, count, focusCard, lastMine])
+    if (lastId !== before.lastId && (lastMine || nearEnd.current)) {
+      toEnd()
+      return
+    }
+    // Earlier messages came in above, or the oldest left: the message in view stays where it was.
+    const row = anchor.current && list.querySelector(`[data-message-id="${anchor.current.id}"]`)
+    if (row) list.scrollTop += row.getBoundingClientRect().top - list.getBoundingClientRect().top - anchor.current.offset
+  }, [conversationId, firstId, lastId, focusCard, lastMine])
   // The composer grows (suggested replies load, a long draft): a reader at the end stays at the end.
   const loaded = Boolean(data)
   useEffect(() => {
@@ -175,9 +204,31 @@ export default function ThreadPage() {
             {isHiring(me.role) && !data.conversation.closed && !sidePanel && <RecruiterThreadActions applications={data.cards?.activeApplications} />}
           </header>
           <div ref={scroller} className={styles.scroll} onScroll={measure}>
-            <ol className={styles.messages} aria-label={t('messages:thread.messages')}>
+            {data.hasEarlier && (
+              <div className={styles.earlier}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  leftIcon={<Icon as={ChevronUp} size={14} />}
+                  loading={isFetching && limit > data.limit}
+                  onClick={() => {
+                    measure()
+                    setEarlier({ conversationId, limit: data.limit + data.step })
+                  }}
+                  data-load-earlier
+                >
+                  {t('messages:thread.earlier')}
+                </Button>
+              </div>
+            )}
+            <ol ref={rows} className={styles.messages} aria-label={t('messages:thread.messages')}>
               {data.items.map((message) => (
-                <li key={message.id} className={cx(styles.message, message.mine && styles.mine, message.cardId && styles.cardMessage)} data-message={message.mine ? 'mine' : 'theirs'}>
+                <li
+                  key={message.id}
+                  className={cx(styles.message, message.mine && styles.mine, message.cardId && styles.cardMessage)}
+                  data-message={message.mine ? 'mine' : 'theirs'}
+                  data-message-id={message.id}
+                >
                   {message.cardId ? (
                     <CardMessage message={message} latest={latestCard.get(message.cardId) === message.id} cards={data.cards} counterpartName={data.conversation.counterpart?.name ?? ''} />
                   ) : message.mine ? (

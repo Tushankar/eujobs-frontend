@@ -4,12 +4,13 @@ import { useTranslation } from 'react-i18next'
 import { ChevronDown, SearchX, Search, SlidersHorizontal } from 'lucide-react'
 import { Button, Icon, Skeleton, SkeletonRegion, TextField } from '@/components/ui'
 import EmptyState from '@/components/common/EmptyState.jsx'
+import ShowMore from '@/components/common/ShowMore.jsx'
 import { tableState } from '@/components/common/tableState.js'
 import PageTitle from '@/components/common/PageTitle.jsx'
 import aiGlyphDark from '@/assets/icons/ai-glyph-blue-dark.svg'
 import { useFormat } from '@/lib/preferences.js'
 import { cx } from '@/utils/cx.js'
-import { useSaveToggle, useSearchJobsQuery } from '../api.js'
+import { useSaveToggle, useSearchJobsFeedInfiniteQuery } from '../api.js'
 import JobCard, { JobCardSkeleton } from '../components/JobCard.jsx'
 import JobFiltersModal from '../components/JobFiltersModal.jsx'
 import { useUrlState } from '@/lib/urlState.js'
@@ -22,7 +23,7 @@ const DEBOUNCE_MS = 300
 
 /**
  * Find jobs (M-137, OD2, §3.6): the header country's jobs, or the Remote view, from the server with keyword search,
- * filters and sort; the list shows nine at a time. The page-level AI summary is gone (M-059). `?q=` fills the search
+ * filters and sort; the server sends nine at a time ("Show more", 2026-12-03). The page-level AI summary is gone (M-059). `?q=` fills the search
  * (the "See all" link of a job alert digest), `?employmentType=` the job types.
  */
 export default function FindJobsPage() {
@@ -40,12 +41,19 @@ export default function FindJobsPage() {
   useUrlState(urlState({ query: debounced, filters, sort, shown: visible > PAGE_SIZE ? String(visible) : '' }))
   const [filtersOpen, setFiltersOpen] = useState(false)
   const toggleSave = useSaveToggle()
-  const search = useSearchJobsQuery(searchParams({ query: debounced, filters, sort }))
-  const { data } = search
-  const results = data?.items ?? []
+  const search = useSearchJobsFeedInfiniteQuery({ ...searchParams({ query: debounced, filters, sort }), pageSize: PAGE_SIZE })
+  const { hasNextPage, fetchNextPage, isFetching, isFetchingNextPage } = search
+  const results = search.data?.pages.flatMap((page) => page.items) ?? []
+  // The first page carries the total and the view.
+  const data = search.data?.pages[0]
+  const total = data?.total ?? 0
   // A new search or filter dims the cards on screen; placeholders only when there is nothing to show yet.
   const { loading, busy } = tableState(search, results)
   const shown = results.slice(0, visible)
+  // 2026-12-03: "Show more" (and a `shown` count from the URL after a reload) loads pages until that many are here.
+  useEffect(() => {
+    if (results.length < visible && hasNextPage && !isFetching) fetchNextPage()
+  }, [results.length, visible, hasNextPage, isFetching, fetchNextPage])
   const activeFilters = countActiveFilters(filters)
   const remote = data?.view.country === 'REMOTE'
   const worldwide = data?.view.country === 'WORLDWIDE'
@@ -112,7 +120,7 @@ export default function FindJobsPage() {
           <Skeleton width={150} height={12} />
         ) : (
           <p className={styles.count} aria-live="polite">
-            <strong>{t('findJobs:page.count', { count: results.length })}</strong>
+            <strong>{t('findJobs:page.count', { count: total })}</strong>
             {t('findJobs:page.worth')}
           </p>
         )}
@@ -155,14 +163,7 @@ export default function FindJobsPage() {
               </li>
             ))}
           </ul>
-          {results.length > shown.length && (
-            <div className={styles.more}>
-              <p>{t('findJobs:page.showing', { shown: shown.length, total: results.length })}</p>
-              <Button variant="secondary" onClick={() => setVisible((count) => count + PAGE_SIZE)}>
-                {t('findJobs:page.more')}
-              </Button>
-            </div>
-          )}
+          <ShowMore shown={shown.length} total={total} loading={isFetchingNextPage} label={t('findJobs:page.more')} onMore={() => setVisible(shown.length + PAGE_SIZE)} />
         </>
       )}
 
@@ -171,7 +172,7 @@ export default function FindJobsPage() {
         onClose={() => setFiltersOpen(false)}
         filters={filters}
         onChange={change(setFilters)}
-        resultCount={results.length}
+        resultCount={total}
         remote={remote}
         worldwide={worldwide}
         currency={data?.view.currency}

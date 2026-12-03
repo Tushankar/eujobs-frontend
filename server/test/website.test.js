@@ -40,6 +40,9 @@ describe('reviews (landing testimonials)', () => {
 
     const queue = await api().get(`${v1}/admin/moderation/reviews`).set(auth(admin))
     assert.equal(queue.body.counts.pending, 1)
+    assert.deepEqual([queue.body.total, queue.body.page, queue.body.pageSize], [1, 1, 20])
+    const approvedPage = (await api().get(`${v1}/admin/moderation/reviews?status=approved&pageSize=5`).set(auth(admin))).body
+    assert.deepEqual([approvedPage.items, approvedPage.total, approvedPage.pageSize, approvedPage.counts.pending], [[], 0, 5, 1])
     assert.equal(queue.body.items[0].author.title, 'Marketing Associate')
     const id = queue.body.items[0].id
     assert.equal((await api().post(`${v1}/admin/moderation/reviews/${id}/decision`).set(auth(admin)).send({ action: 'approve' })).status, 200)
@@ -137,6 +140,18 @@ describe('blog', () => {
     const viewer = await createUser({ role: 'admin', adminAccess: { granted: ['content.view'] } })
     assert.equal((await api().get(`${v1}/admin/content/blog`).set(auth(viewer))).status, 200)
     assert.equal(code(await admin.create(viewer, post())), 'PERMISSION_DENIED')
+  })
+
+  it('pages the admin list, newest edit first (2026-12-03)', async () => {
+    const user = await owner()
+    const older = (await admin.create(user, post({ title: 'An older post about interviews' }))).body
+    await shiftBack(BlogPost, { _id: older.id }, 'updatedAt', 60_000)
+    const newer = (await admin.create(user, post({ title: 'A newer post about salaries' }))).body
+    const page = (number) => api().get(`${v1}/admin/content/blog?pageSize=1&page=${number}`).set(auth(user))
+    const second = (await page(2)).body
+    assert.deepEqual([second.total, second.page, second.pageSize, second.items.map((item) => item.id)], [2, 2, 1, [older.id]])
+    assert.deepEqual((await page(1)).body.items.map((item) => item.id), [newer.id])
+    assert.equal((await page(9)).body.page, 2, 'a page past the end answers the last one')
   })
 })
 

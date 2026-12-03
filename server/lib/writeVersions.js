@@ -24,9 +24,10 @@ export const writeVersion = (...names) => names.map((name) => counters.get(name)
 /**
  * A value cached per `key` while none of `models` was written and for at most `ttlMs`. `load(key)` reads it again;
  * concurrent callers share one load, a load that overlaps a write is kept under the older counters (so the next call
- * reads again) and a failed load is forgotten. Callers must not mutate the shared value.
+ * reads again) and a failed load is forgotten. Callers must not mutate the shared value. Past `maxEntries` keys
+ * (2026-12-03: caches keyed per user or per search) the oldest entry goes.
  */
-export function versionedCache({ models, ttlMs }) {
+export function versionedCache({ models, ttlMs, maxEntries = Infinity }) {
   const entries = new Map()
   return {
     get(key, load) {
@@ -34,7 +35,9 @@ export function versionedCache({ models, ttlMs }) {
       const entry = entries.get(key)
       if (entry && entry.version === version && entry.at > Date.now() - ttlMs) return entry.value
       const value = load(key)
+      entries.delete(key)
       entries.set(key, { value, version, at: Date.now() })
+      if (entries.size > maxEntries) entries.delete(entries.keys().next().value)
       value.catch(() => {
         if (entries.get(key)?.value === value) entries.delete(key)
       })

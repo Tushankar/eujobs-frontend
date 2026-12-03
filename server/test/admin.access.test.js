@@ -69,6 +69,11 @@ describe('roles (M-157, M-158)', () => {
     assert.deepEqual([edited.body.name, edited.body.permissions], ['Support lead', ['users.view', 'users.add']])
     const list = await api().get(`${v1}/admin/roles`).set(auth(admin))
     assert.ok(list.body.items.some((role) => role.name === 'Support lead' && role.assignedCount === 0))
+    // 2026-12-03: searched (accents and case ignored) and paged on the server; the stats cover every role.
+    const found = (await api().get(`${v1}/admin/roles?q=SUPPORT`).set(auth(admin))).body
+    assert.deepEqual(found.items.map((role) => role.name).sort(), ['Support desk', 'Support desk (copy 2)', 'Support lead'])
+    const paged = (await api().get(`${v1}/admin/roles?q=support&pageSize=2&page=2`).set(auth(admin))).body
+    assert.deepEqual([paged.total, paged.page, paged.items.length, paged.stats.active], [3, 2, 1, list.body.stats.active])
     const types = (await AuditEvent.find({ category: 'access' }).sort({ at: 1 })).map((event) => event.type)
     assert.deepEqual(types, ['access.role_created', 'access.role_duplicated', 'access.role_duplicated', 'access.role_updated'])
     await AdminRole.deleteMany({ system: false })
@@ -100,6 +105,15 @@ describe('user access and lock-out (M-154, M-160)', () => {
     assert.deepEqual(res.body.items.map((user) => user.fullName), ['Workspace admin', 'Ada Admin'])
     assert.deepEqual(res.body.items[1].permissions.sort(), ['audit.view', 'users.view'])
     assert.equal(res.body.items[1].role.name, 'Staff')
+    // 2026-12-03: paged and searched on the server (name, email, department, the role as it reads); one by id.
+    const page2 = (await api().get(`${v1}/admin/access/users?pageSize=1&page=2`).set(auth(admin))).body
+    assert.deepEqual([page2.total, page2.page, page2.items.map((user) => user.fullName)], [2, 2, ['Ada Admin']])
+    const byRole = (await api().get(`${v1}/admin/access/users?q=staff`).set(auth(admin))).body
+    assert.deepEqual(byRole.items.map((user) => user.fullName), ['Ada Admin'])
+    assert.deepEqual((await api().get(`${v1}/admin/access/users?q=ADA`).set(auth(admin))).body.items.map((user) => user.fullName), ['Ada Admin'])
+    const one = await api().get(`${v1}/admin/access/users/${res.body.items[1].id}`).set(auth(admin))
+    assert.deepEqual([one.body.fullName, one.body.role.name], ['Ada Admin', 'Staff'])
+    assert.equal((await api().get(`${v1}/admin/access/users/${(await createUser()).id}`).set(auth(admin))).status, 404)
   })
 
   it('never changes an Owner', async () => {

@@ -85,6 +85,9 @@ describe('reports (M-164, U20)', () => {
     assert.equal(limited.body.error.params.reason, 'reports_per_day')
     const spam = (await get(admin, '/admin/moderation/content')).body.items.find((entry) => entry.targetName === 'Job 0')
     assert.equal(spam.priority, 'standard')
+    // 2026-12-03: ten cases, four a page; the first case (its last report the oldest) closes the last page.
+    const last = (await get(admin, '/admin/moderation/content?pageSize=4&page=3')).body
+    assert.deepEqual([last.total, last.page, last.items.length, last.items.at(-1).id], [10, 3, 2, item.id])
   })
 
   it('lets candidates report jobs, companies and messages, and approved recruiters profiles and messages', async () => {

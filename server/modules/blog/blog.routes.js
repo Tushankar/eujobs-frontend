@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { ENUMS } from '../../config/enums.js'
 import { LIMITS } from '../../config/limits.js'
+import { pageQuery } from '../../lib/pages.js'
 import { objectId, siteLanguage, validate } from '../../lib/validate.js'
 import { requireAuth, requireRole } from '../../middleware/auth.js'
 import { requirePermission } from '../../middleware/permissions.js'
@@ -38,8 +39,8 @@ const view = requirePermission('content.view')
 const manage = requirePermission('content.manage')
 adminRouter.use(requireAuth, requireRole('admin'))
 
-adminRouter.get('/', view, async (req, res) => {
-  res.json(await blog.adminList())
+adminRouter.get('/', view, validate({ query: z.object(pageQuery) }), async (req, res) => {
+  res.json(await blog.adminList(req.query))
 })
 
 adminRouter.post('/', manage, validate({ body: createBody }), async (req, res) => {

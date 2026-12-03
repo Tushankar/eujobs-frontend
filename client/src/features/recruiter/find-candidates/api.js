@@ -21,7 +21,8 @@ const optimisticShortlist = (shortlisted) =>
         const patch = discoveryApi.util.updateQueryData(endpoint, args, (draft) => {
           if (!draft) return
           if (endpoint === 'getCandidateProfile') draft.shortlisted = shortlisted
-          else for (const candidate of draft.items ?? []) if (candidate.id === id) candidate.shortlisted = shortlisted
+          // 2026-12-03: Find candidates and the shortlist keep their pages ("Show more"), talent its items.
+          else for (const candidate of draft.pages ? draft.pages.flatMap((page) => page.items) : (draft.items ?? [])) if (candidate.id === id) candidate.shortlisted = shortlisted
         })
         patches.push(dispatch(patch))
       }
@@ -33,18 +34,30 @@ const optimisticShortlist = (shortlisted) =>
     }
   }
 
+/** 2026-12-03: a "Show more" feed asks for the next page while the pages so far are fewer than the total. */
+const feedPages = { initialPageParam: 1, getNextPageParam: (last) => (last.page * last.pageSize < last.total ? last.page + 1 : undefined) }
+/** A feed of `url` (a function of the arg) with the arg's other fields as parameters. */
+const feed = (url, tags) => ({
+  infiniteQueryOptions: feedPages,
+  query: ({ queryArg, pageParam }) => ({ url: url(queryArg), params: { ...(typeof queryArg === 'object' ? queryArg : {}), page: pageParam } }),
+  providesTags: tags,
+})
+
 export const discoveryApi = api.injectEndpoints({
   endpoints: (build) => ({
-    getCandidates: build.query({ query: (params) => ({ url: '/recruiter/candidates', params }), providesTags: ['Discovery'] }),
+    // Find candidates and the shortlist: `{ ...filters, pageSize }`, a page at a time (2026-12-03).
+    getCandidates: build.infiniteQuery(feed(() => '/recruiter/candidates', ['Discovery'])),
     getCandidateProfile: build.query({ query: ({ id, jobId }) => ({ url: `/recruiter/candidates/${id}`, params: jobId ? { jobId } : {} }), providesTags: ['Discovery'] }),
     getCandidateCv: build.query({ query: (id) => `/recruiter/candidates/${id}/cv`, providesTags: ['CandidateCv'] }),
     requestCv: build.mutation({ query: ({ id, ...body }) => ({ url: `/recruiter/candidates/${id}/cv-requests`, method: 'POST', body }), invalidatesTags: ['CandidateCv', 'CandidateActivity'] }),
-    getCandidateActivity: build.query({ query: (id) => `/recruiter/candidates/${id}/activity`, providesTags: ['CandidateActivity'] }),
-    getCandidateNotes: build.query({ query: (id) => `/recruiter/candidates/${id}/notes`, providesTags: ['CandidateNotes'] }),
+    getCandidateActivity: build.infiniteQuery(feed((id) => `/recruiter/candidates/${id}/activity`, ['CandidateActivity'])),
+    // The move dialog's notes: the newest 100 (it shows 3 and the count); the Notes tab pages them with getCandidateNoteFeed.
+    getCandidateNotes: build.query({ query: (id) => ({ url: `/recruiter/candidates/${id}/notes`, params: { pageSize: 100 } }), providesTags: ['CandidateNotes'] }),
+    getCandidateNoteFeed: build.infiniteQuery(feed((id) => `/recruiter/candidates/${id}/notes`, ['CandidateNotes'])),
     addCandidateNote: build.mutation({ query: ({ id, ...body }) => ({ url: `/recruiter/candidates/${id}/notes`, method: 'POST', body }), invalidatesTags: NOTE_CHANGES }),
     editCandidateNote: build.mutation({ query: ({ id, noteId, text }) => ({ url: `/recruiter/candidates/${id}/notes/${noteId}`, method: 'PATCH', body: { text } }), invalidatesTags: NOTE_CHANGES }),
     deleteCandidateNote: build.mutation({ query: ({ id, noteId }) => ({ url: `/recruiter/candidates/${id}/notes/${noteId}`, method: 'DELETE' }), invalidatesTags: NOTE_CHANGES }),
-    getShortlist: build.query({ query: (params) => ({ url: '/recruiter/shortlist', params }), providesTags: ['Shortlist'] }),
+    getShortlist: build.infiniteQuery(feed(() => '/recruiter/shortlist', ['Shortlist'])),
     addToShortlist: build.mutation({ query: (id) => ({ url: `/recruiter/shortlist/${id}`, method: 'PUT' }), invalidatesTags: SHORTLIST_CHANGES, onQueryStarted: optimisticShortlist(true) }),
     removeFromShortlist: build.mutation({ query: (id) => ({ url: `/recruiter/shortlist/${id}`, method: 'DELETE' }), invalidatesTags: SHORTLIST_CHANGES, onQueryStarted: optimisticShortlist(false) }),
     getRecruiterOverview: build.query({ query: () => '/recruiter/overview', providesTags: ['RecruiterOverview'] }),
@@ -53,16 +66,17 @@ export const discoveryApi = api.injectEndpoints({
 })
 
 export const {
-  useGetCandidatesQuery,
+  useGetCandidatesInfiniteQuery,
   useGetCandidateProfileQuery,
   useGetCandidateCvQuery,
   useRequestCvMutation,
-  useGetCandidateActivityQuery,
+  useGetCandidateActivityInfiniteQuery,
   useGetCandidateNotesQuery,
+  useGetCandidateNoteFeedInfiniteQuery,
   useAddCandidateNoteMutation,
   useEditCandidateNoteMutation,
   useDeleteCandidateNoteMutation,
-  useGetShortlistQuery,
+  useGetShortlistInfiniteQuery,
   useAddToShortlistMutation,
   useRemoveFromShortlistMutation,
   useGetRecruiterOverviewQuery,

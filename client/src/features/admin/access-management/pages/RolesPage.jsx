@@ -8,8 +8,11 @@ import { WORKSPACES, workspacePath } from '@/app/workspaces.js'
 import ConfirmDialog from '@/components/common/ConfirmDialog.jsx'
 import EmptyState from '@/components/common/EmptyState.jsx'
 import NoticeBanner from '@/components/common/NoticeBanner.jsx'
+import Pagination from '@/components/common/Pagination.jsx'
 import StatCard from '@/components/common/StatCard.jsx'
 import { useErrorText } from '@/lib/forms.js'
+import { usePrefetchNextPage, useUrlPaging } from '@/lib/paging.js'
+import { useUrlFilters } from '@/lib/useUrlFilters.js'
 import { usePreferences } from '@/lib/preferences.js'
 import { useArchiveRoleMutation, useDuplicateRoleMutation, useGetRolesQuery } from '../api.js'
 import AccessToolbar from '../components/AccessToolbar.jsx'
@@ -22,29 +25,34 @@ const admin = (to) => workspacePath(WORKSPACES.admin, to)
 /**
  * Roles tab (/admin/access-management), from the server (M-157, M-158). "Create custom role" (/roles/new) and the
  * prefilled edit dialog (/roles/:roleId/edit) open over this page. Each action shows only with its permission.
+ * 2026-12-03: the server searches and pages; the search and page live in the URL and the dialogs keep them.
  */
 export default function RolesPage() {
   const { t } = useTranslation('access')
   const errorText = useErrorText()
   const { me } = usePreferences()
   const navigate = useNavigate()
-  const { pathname, state } = useLocation()
+  const { pathname, search, state } = useLocation()
   const { roleId } = useParams()
-  const { data: roles = [], isLoading } = useGetRolesQuery()
+  const urlFilters = useUrlFilters()
+  const paging = useUrlPaging(urlFilters)
+  const q = urlFilters.params.get('q') ?? ''
+  const listQuery = { ...paging.args, ...(q && { q }) }
+  const result = useGetRolesQuery(listQuery)
+  usePrefetchNextPage('getRoles', listQuery, result.currentData)
+  const { data, isLoading } = result
+  const roles = data?.items ?? []
   const [duplicateRole] = useDuplicateRoleMutation()
   const [archiveRole] = useArchiveRoleMutation()
-  const [query, setQuery] = useState('')
   const [archiving, setArchiving] = useState(null)
   const [problem, setProblem] = useState('')
   const notice = state?.notice
 
   const creating = pathname.endsWith('/roles/new') && can(me, 'roles.create')
   const editing = roleId && can(me, 'roles.edit') ? roles.find((role) => role.id === roleId) : null
-  const needle = query.trim().toLowerCase()
-  const visibleRoles = roles.filter((role) => [role.name, role.description].some((text) => text.toLowerCase().includes(needle)))
-  const active = roles.filter((role) => role.status === 'active')
+  const toList = { pathname: admin('access-management'), search }
 
-  const showNotice = (message) => navigate(admin('access-management'), { replace: true, state: { notice: message } })
+  const showNotice = (message) => navigate(toList, { replace: true, state: { notice: message } })
 
   async function handleDuplicate(role) {
     setProblem('')
@@ -70,7 +78,7 @@ export default function RolesPage() {
 
   return (
     <>
-      <AccessToolbar active="roles" searchLabel={t('searchRoles')} query={query} onQueryChange={setQuery} />
+      <AccessToolbar active="roles" searchLabel={t('searchRoles')} query={urlFilters.search} onQueryChange={urlFilters.setSearch} />
 
       {notice && <NoticeBanner>{notice}</NoticeBanner>}
       {problem && (
@@ -80,11 +88,11 @@ export default function RolesPage() {
       )}
 
       <div className={styles.stats}>
-        <StatCard label={t('stats.activeRoles')} value={active.length} caption={t('stats.activeRolesCaption')} icon={ShieldCheck} loading={isLoading} />
-        <StatCard label={t('stats.customRoles')} value={active.filter((role) => !role.system).length} caption={t('stats.customRolesCaption')} icon={Settings2} loading={isLoading} />
+        <StatCard label={t('stats.activeRoles')} value={data?.stats.active ?? 0} caption={t('stats.activeRolesCaption')} icon={ShieldCheck} loading={isLoading} />
+        <StatCard label={t('stats.customRoles')} value={data?.stats.custom ?? 0} caption={t('stats.customRolesCaption')} icon={Settings2} loading={isLoading} />
         <StatCard
           label={t('stats.assignedUsers')}
-          value={roles.reduce((total, role) => total + role.assignedCount, 0)}
+          value={data?.stats.assigned ?? 0}
           caption={t('stats.assignedUsersCaption')}
           icon={Users}
           loading={isLoading}
@@ -94,21 +102,24 @@ export default function RolesPage() {
       <div className={styles.roles}>
         {isLoading ? (
           <RoleCardsSkeleton className={styles.grid} />
-        ) : visibleRoles.length > 0 ? (
-          <div className={styles.grid}>
-            {visibleRoles.map((role) => (
-              <RoleCard
-                key={role.id}
-                role={role}
-                manageUsersTo={admin('access-management/users')}
-                actions={{
-                  onDuplicate: can(me, 'roles.create') ? () => handleDuplicate(role) : null,
-                  onEdit: can(me, 'roles.edit') ? () => navigate(admin(`access-management/roles/${role.id}/edit`)) : null,
-                  onArchive: can(me, 'roles.archive') ? () => setArchiving(role) : null,
-                }}
-              />
-            ))}
-          </div>
+        ) : roles.length > 0 ? (
+          <>
+            <div className={styles.grid}>
+              {roles.map((role) => (
+                <RoleCard
+                  key={role.id}
+                  role={role}
+                  manageUsersTo={`${admin('access-management/users')}?q=${encodeURIComponent(role.name)}`}
+                  actions={{
+                    onDuplicate: can(me, 'roles.create') ? () => handleDuplicate(role) : null,
+                    onEdit: can(me, 'roles.edit') ? () => navigate({ pathname: admin(`access-management/roles/${role.id}/edit`), search }) : null,
+                    onArchive: can(me, 'roles.archive') ? () => setArchiving(role) : null,
+                  }}
+                />
+              ))}
+            </div>
+            {data && <Pagination {...paging.pager(data)} />}
+          </>
         ) : (
           <EmptyState icon={ShieldCheck} title={t('role.noRoles')} description={t('role.noRolesText')} />
         )}
@@ -118,7 +129,7 @@ export default function RolesPage() {
         <CreateRoleModal
           key={editing?.id ?? 'new'}
           role={editing}
-          onClose={() => navigate(admin('access-management'))}
+          onClose={() => navigate(toList)}
           onSaved={(saved) => showNotice(t(editing ? 'role.updated' : 'role.created', { name: saved.name }))}
         />
       )}

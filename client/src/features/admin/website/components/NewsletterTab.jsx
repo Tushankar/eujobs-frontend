@@ -5,10 +5,13 @@ import { Mail, Plus } from 'lucide-react'
 import ConfirmDialog from '@/components/common/ConfirmDialog.jsx'
 import DataTable from '@/components/common/DataTable.jsx'
 import EmptyState from '@/components/common/EmptyState.jsx'
+import Pagination from '@/components/common/Pagination.jsx'
 import PillBadge from '@/components/common/PillBadge.jsx'
 import { tableState } from '@/components/common/tableState.js'
 import { Button, Icon } from '@/components/ui'
 import { useErrorText } from '@/lib/forms.js'
+import { usePrefetchNextPage, useUrlPaging } from '@/lib/paging.js'
+import { useUrlFilters } from '@/lib/useUrlFilters.js'
 import { useFormat } from '@/lib/preferences.js'
 import { useCreateNewsletterIssueMutation, useDeleteNewsletterIssueMutation, useGetNewsletterIssuesQuery } from '../api.js'
 import { ISSUE_TONES } from '../issueTones.js'
@@ -20,7 +23,10 @@ export default function NewsletterTab({ manage, onNotice }) {
   const format = useFormat()
   const errorText = useErrorText()
   const navigate = useNavigate()
-  const result = useGetNewsletterIssuesQuery()
+  // 2026-12-03: paged on the server; page and page size live in the URL.
+  const paging = useUrlPaging(useUrlFilters())
+  const result = useGetNewsletterIssuesQuery(paging.args)
+  usePrefetchNextPage('getNewsletterIssues', paging.args, result.currentData)
   const table = tableState(result, result.data?.items ?? [])
   const [create, { isLoading: creating }] = useCreateNewsletterIssueMutation()
   const [remove] = useDeleteNewsletterIssueMutation()
@@ -111,6 +117,7 @@ export default function NewsletterTab({ manage, onNotice }) {
         busy={table.busy}
         caption={t('website:admin.newsletter.caption')}
       />
+      {result.data && <Pagination {...paging.pager(result.data)} />}
       <ConfirmDialog
         open={Boolean(deleting)}
         title={t('website:admin.newsletter.deleteTitle')}

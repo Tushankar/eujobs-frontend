@@ -142,6 +142,9 @@ describe('account review (M-165, OQ-2, P4-Q2, P4-D4)', () => {
     const list = (await api().get('/api/v1/admin/moderation/accounts').set(auth(owner))).body
     assert.deepEqual(list.items.map((item) => item.fullName), ['Second Applicant', 'First Applicant'])
     assert.equal(list.counts.pending_review, 2)
+    // 2026-12-03: paged in Mongo, still oldest submission first.
+    const nextPage = (await api().get('/api/v1/admin/moderation/accounts?pageSize=1&page=2').set(auth(owner))).body
+    assert.deepEqual([nextPage.total, nextPage.page, nextPage.items.map((item) => item.fullName)], [2, 2, ['First Applicant']])
 
     const detail = (await api().get(`/api/v1/admin/moderation/accounts/${first._id}`).set(auth(owner))).body
     assert.deepEqual([detail.emailVerified, detail.phone.verified, detail.company.legalName], [true, true, COMPANY.legalName])

@@ -5,6 +5,7 @@ import { toCsv } from '../../lib/csv.js'
 import { AppError } from '../../lib/errors.js'
 import { absolutePath, removeFiles, storeFile } from '../../lib/files.js'
 import { t } from '../../lib/i18n.js'
+import { findPage } from '../../lib/pages.js'
 import { activity, analytics, demandedSkills, overview, periodRange } from '../admin/admin.metrics.js'
 import { Application } from '../applications/applications.model.js'
 import { Company } from '../companies/companies.model.js'
@@ -101,9 +102,10 @@ function reportDto(report) {
   }
 }
 
-export async function listReports() {
-  const items = (await ReportExport.find().sort({ generatedAt: -1 })).map(reportDto)
-  return { items, total: items.length, page: 1, pageSize: items.length }
+/** The export history, newest first, one page (2026-12-03). */
+export async function listReports({ page, pageSize }) {
+  const result = await findPage(ReportExport, {}, { sort: { generatedAt: -1, _id: -1 }, page, pageSize })
+  return { ...result, items: result.items.map(reportDto) }
 }
 
 /** POST /admin/reports: the snapshot in the admin's language; a failed AI step stores nothing (the voice note goes too). */

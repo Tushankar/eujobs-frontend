@@ -14,10 +14,10 @@ import styles from './StartConversation.module.css'
 const FORM_ID = 'start-conversation-form'
 const messageIcon = <Icon as={MessageSquare} size={14} strokeWidth={2} />
 
-/** The thread with this counterpart (a company for candidates, a candidate for recruiters), if there is one. */
+/** The thread with this counterpart (a company for candidates, a candidate for recruiters), if there is one (ids only, 2026-12-03). */
 function useExistingConversation(counterpartId) {
-  const { data } = messagesApi.useGetConversationsQuery()
-  return data?.items.find((conversation) => conversation.counterpart?.id === counterpartId)
+  const { data } = messagesApi.useGetConversationIndexQuery()
+  return data?.items.find((conversation) => conversation.counterpartId === counterpartId)
 }
 
 function OpenConversationLink({ conversation, ...buttonProps }) {

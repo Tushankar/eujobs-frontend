@@ -187,14 +187,14 @@
   color: var(--primary);
 }
 
+/* The blog's pager (the shared Pagination, 2026-12-03) below the posts. */
 .pager {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
   margin-top: 36px;
-  font-size: 13px;
-  color: light-dark(#777c84, var(--muted-foreground));
+}
+
+.loadingPage {
+  opacity: 0.6;
+  transition: opacity 0.15s ease;
 }
 
 .empty {

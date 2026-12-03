@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Button, Skeleton, SkeletonRegion } from '@/components/ui'
+import { Skeleton, SkeletonRegion } from '@/components/ui'
+import Pagination from '@/components/common/Pagination.jsx'
 import { useDocumentTitle } from '@/components/layout/useDocumentTitle.js'
 import { useFormat } from '@/lib/preferences.js'
 import { useGetBlogPostsQuery } from '../api.js'
@@ -34,18 +35,18 @@ function Featured({ post }) {
   )
 }
 
-/** /blog: published posts in the UI language (English when it has none), newest first, 9 a page (2026-11-13). */
+/** /blog: published posts in the UI language (English when it has none), newest first, 9 a page (2026-11-13), the shared pager (2026-12-03). */
 export default function BlogListPage() {
   const { t, i18n } = useTranslation()
   const [params, setParams] = useSearchParams()
   const page = Math.max(1, Number(params.get('page')) || 1)
-  const { currentData: data, isError } = useGetBlogPostsQuery({ language: i18n.language, page })
+  // 2026-12-03: the shown page stays (dimmed) while the next one loads.
+  const { data, isError, isFetching } = useGetBlogPostsQuery({ language: i18n.language, page })
   useDocumentTitle(t('website:blog.title'))
-  const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1
   const goTo = (next) => setParams(next > 1 ? { page: String(next) } : {})
   // The newest post leads the first page as a wide feature.
   const items = data?.items ?? []
-  const featured = page === 1 ? items[0] : null
+  const featured = data?.page === 1 ? items[0] : null
   const rest = featured ? items.slice(1) : items
 
   return (
@@ -66,25 +67,17 @@ export default function BlogListPage() {
           </SkeletonRegion>
         )}
         {data && !data.items.length && <p className={styles.empty}>{t('website:blog.empty')}</p>}
-        {featured && <Featured post={featured} />}
-        {rest.length > 0 && (
-          <div className={styles.grid}>
-            {rest.map((post) => (
-              <BlogCard key={post.id} post={post} />
-            ))}
-          </div>
-        )}
-        {pages > 1 && (
-          <nav className={styles.pager} aria-label={t('website:blog.pages')}>
-            <Button variant="secondary" disabled={page <= 1} onClick={() => goTo(page - 1)}>
-              {t('website:blog.newer')}
-            </Button>
-            <span>{t('website:blog.page', { page, pages })}</span>
-            <Button variant="secondary" disabled={page >= pages} onClick={() => goTo(page + 1)}>
-              {t('website:blog.older')}
-            </Button>
-          </nav>
-        )}
+        <div className={isFetching ? styles.loadingPage : undefined} aria-busy={isFetching}>
+          {featured && <Featured post={featured} />}
+          {rest.length > 0 && (
+            <div className={styles.grid}>
+              {rest.map((post) => (
+                <BlogCard key={post.id} post={post} />
+              ))}
+            </div>
+          )}
+        </div>
+        {data && <Pagination className={styles.pager} page={data.page} pageSize={data.pageSize} total={data.total} onChange={goTo} />}
       </section>
     </PublicShell>
   )

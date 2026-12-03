@@ -9,7 +9,14 @@ const MOVE_CHANGES = ['CompanyApplications', 'Pipeline', 'RecruiterOverview', 'C
 
 export const recruiterApplicationsApi = api.injectEndpoints({
   endpoints: (build) => ({
+    // With `page` one table page (Applications); without it every row (the Hiring pipeline board).
     getCompanyApplications: build.query({ query: (params) => ({ url: '/recruiter/applications', params }), providesTags: ['CompanyApplications'] }),
+    // 2026-12-03: a job's applicants panel, a page at a time ("Show more").
+    getJobApplicants: build.infiniteQuery({
+      infiniteQueryOptions: { initialPageParam: 1, getNextPageParam: (last) => (last.page * last.pageSize < last.total ? last.page + 1 : undefined) },
+      query: ({ queryArg, pageParam }) => ({ url: '/recruiter/applications', params: { ...queryArg, page: pageParam } }),
+      providesTags: ['CompanyApplications'],
+    }),
     // P11b-Q9: one row, any status, for a notification's deep link.
     getCompanyApplication: build.query({ query: (id) => `/recruiter/applications/${id}`, providesTags: ['CompanyApplications'] }),
     moveApplication: build.mutation({ query: ({ id, stageId }) => ({ url: `/recruiter/applications/${id}/stage`, method: 'PATCH', body: { stageId } }), invalidatesTags: MOVE_CHANGES }),
@@ -30,6 +37,7 @@ export const recruiterApplicationsApi = api.injectEndpoints({
 
 export const {
   useGetCompanyApplicationsQuery,
+  useGetJobApplicantsInfiniteQuery,
   useGetCompanyApplicationQuery,
   useMoveApplicationMutation,
   useRejectApplicationMutation,

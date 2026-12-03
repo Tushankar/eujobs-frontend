@@ -19,7 +19,7 @@ import {
   useSetNoneMutation,
   useUploadPhotoMutation,
 } from '../api.js'
-import { useGetCertificatesQuery, useGetEnrollmentsQuery } from '@/features/learning/api.js'
+import { useGetCertificatesQuery, useMyCourses } from '@/features/learning/api.js'
 import MyCourses from '@/features/learning/components/MyCourses.jsx'
 import CertificateDialog from '../components/CertificateDialog.jsx'
 import CompletenessChecklist from '../components/CompletenessChecklist.jsx'
@@ -131,11 +131,11 @@ function CourseCertificates() {
 /** "Courses" (owner 2026-11-05): courses the candidate bought or joined, with progress; recruiters see them on the profile too. */
 function ProfileCourses() {
   const { t } = useTranslation()
-  const { data: enrollments = [], isLoading } = useGetEnrollmentsQuery()
+  const { items: enrollments, isLoading, more } = useMyCourses()
   return (
     <Section name="courses" title={t('profile:courses.title')}>
       {isLoading || enrollments.length > 0 ? (
-        <MyCourses items={enrollments} loading={isLoading} />
+        <MyCourses items={enrollments} loading={isLoading} more={more} />
       ) : (
         <Empty text={t('profile:courses.empty')}>
           <Link to="/candidate/learning" className={styles.emptyLink}>

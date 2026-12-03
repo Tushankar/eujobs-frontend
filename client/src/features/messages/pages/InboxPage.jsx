@@ -1,9 +1,12 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { MessageSquare } from 'lucide-react'
+import { useGetConfigQuery } from '@/app/api.js'
 import EmptyState from '@/components/common/EmptyState.jsx'
 import LoadError from '@/components/common/LoadError.jsx'
 import PageTitle from '@/components/common/PageTitle.jsx'
+import ShowMore from '@/components/common/ShowMore.jsx'
 import { Skeleton, SkeletonRegion } from '@/components/ui'
 import { usePreferences, useFormat } from '@/lib/preferences.js'
 import { cx } from '@/utils/cx.js'
@@ -36,12 +39,17 @@ function InboxSkeleton() {
   )
 }
 
-/** Messages (§3.5, OD16): every thread of this user, newest first, with the unread count per thread (M-094). */
+/**
+ * Messages (§3.5, OD16): this user's threads, newest first, with the unread count per thread (M-094). 2026-12-03: the
+ * newest few, "Show more" raises how many (the list is polled, so a poll refreshes exactly the threads shown).
+ */
 export default function InboxPage() {
   const { t } = useTranslation()
   const format = useFormat()
   const { me } = usePreferences()
-  const { data, isLoading, isError, isFetching, refetch } = useConversations()
+  const { data: config } = useGetConfigQuery()
+  const [limit, setLimit] = useState(null)
+  const { data, isLoading, isError, isFetching, refetch } = useConversations(limit)
   const conversations = data?.items ?? []
 
   return (
@@ -78,6 +86,14 @@ export default function InboxPage() {
               </li>
             ))}
           </ul>
+        )}
+        {data && (
+          <ShowMore
+            shown={conversations.length}
+            total={data.total}
+            loading={isFetching && limit > data.limit}
+            onMore={() => setLimit(data.limit + (config?.limits.pages.feed ?? data.limit))}
+          />
         )}
       </div>
     </div>

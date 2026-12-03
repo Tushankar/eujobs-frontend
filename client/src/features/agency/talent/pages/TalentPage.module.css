@@ -127,3 +127,9 @@
     padding: 14px 16px;
   }
 }
+
+/* 2026-12-03: the previous page, dimmed while the next one loads. */
+.busy {
+  opacity: 0.6;
+  transition: opacity var(--transition);
+}

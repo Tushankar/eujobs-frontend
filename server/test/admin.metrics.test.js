@@ -245,6 +245,8 @@ describe('Reports (M-181 … M-183, U23)', () => {
 
     const list = (await get(admin, '/admin/reports')).body
     assert.equal(list.items.length, 1)
+    assert.deepEqual([list.total, list.page, list.pageSize], [1, 1, 20])
+    assert.equal((await get(admin, '/admin/reports?page=3&pageSize=1')).body.page, 1, 'a page past the end answers the last one')
     const types = (await AuditEvent.find({ category: 'reports' }).sort({ at: 1 })).map((event) => event.type)
     assert.deepEqual(types, ['reports.report_generated', 'reports.report_downloaded', 'reports.report_downloaded'])
   })

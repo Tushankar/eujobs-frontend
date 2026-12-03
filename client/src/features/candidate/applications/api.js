@@ -9,13 +9,15 @@ const APPLICATION_CHANGES = ['Applications', 'Counters', 'Jobs', 'SavedJobs', 'C
 
 export const applicationsApi = api.injectEndpoints({
   endpoints: (build) => ({
-    getApplications: build.query({ query: () => '/candidate/applications', providesTags: ['Applications'] }),
+    // 2026-12-03: one page (`{ status, page, pageSize }`) with every status's count; one application by id (a linked dialog).
+    getApplications: build.query({ query: (params) => ({ url: '/candidate/applications', params }), providesTags: ['Applications'] }),
+    getApplication: build.query({ query: (id) => `/candidate/applications/${id}`, providesTags: ['Applications'] }),
     apply: build.mutation({ query: (body) => ({ url: '/candidate/applications', method: 'POST', body }), invalidatesTags: APPLICATION_CHANGES }),
     withdraw: build.mutation({ query: (id) => ({ url: `/candidate/applications/${id}/withdraw`, method: 'POST' }), invalidatesTags: APPLICATION_CHANGES }),
   }),
 })
 
-export const { useGetApplicationsQuery, useApplyMutation, useWithdrawMutation } = applicationsApi
+export const { useGetApplicationsQuery, useGetApplicationQuery, useApplyMutation, useWithdrawMutation } = applicationsApi
 
 /** The Applications sidebar badge: active applications, hidden at 0. */
 export function useActiveApplicationsBadge() {

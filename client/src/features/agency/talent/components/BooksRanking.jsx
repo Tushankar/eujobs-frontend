@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { Sparkles } from 'lucide-react'
 import { hiringPath } from '@/app/roles.js'
 import ConfirmDialog from '@/components/common/ConfirmDialog.jsx'
+import Pagination from '@/components/common/Pagination.jsx'
 import PillBadge from '@/components/common/PillBadge.jsx'
 import { Avatar, Button, Icon, Skeleton, SkeletonRegion } from '@/components/ui'
 import AiButton from '@/features/ai/components/AiButton.jsx'
@@ -11,7 +12,9 @@ import AiStatus from '@/features/ai/components/AiStatus.jsx'
 import MatchBadge from '@/features/candidate/jobs/components/MatchBadge.jsx'
 import { MessageCandidateButton } from '@/features/messages/components/StartConversation.jsx'
 import { useErrorText } from '@/lib/forms.js'
+import { usePrefetchNextPage, useUrlPaging } from '@/lib/paging.js'
 import { useFormat } from '@/lib/preferences.js'
+import { useUrlFilters } from '@/lib/useUrlFilters.js'
 import { useGetTalentRankingQuery, useOfferPlacementMutation, useTalentReasonsMutation } from '../../api.js'
 import styles from './BooksRanking.module.css'
 
@@ -91,13 +94,36 @@ function RankingRow({ item, job, reason, writing, onOffer }) {
 /**
  * Phase 6 (owner 2026-11-23): the agency's on-books talent for one agency job, best match first (every plan). People
  * whose placements block the job's dates are only counted; "AI reasons" (Agency Plus) adds a line per person.
- * `inJob` lays it out inside the job page's card.
+ * `inJob` lays it out inside the job page's card. 2026-12-03: server pages of the ranking; on the Talent page the page
+ * lives in the URL, inside the job page it is local (that page's URL is not this list's).
  */
 export default function BooksRanking({ jobId, inJob = false }) {
   const { t } = useTranslation()
   const format = useFormat()
   const errorText = useErrorText()
-  const { data, isLoading } = useGetTalentRankingQuery(jobId)
+  const urlPaging = useUrlPaging(useUrlFilters())
+  const [localPage, setLocalPage] = useState(1)
+  const [localSize, setLocalSize] = useState(undefined)
+  const paging = inJob
+    ? {
+        args: { page: localPage, ...(localSize && { pageSize: localSize }) },
+        pager: (page) => ({
+          page: page.page,
+          pageSize: page.pageSize,
+          total: page.total,
+          onChange: setLocalPage,
+          onPageSizeChange: (size) => {
+            setLocalSize(size)
+            setLocalPage(1)
+          },
+        }),
+      }
+    : urlPaging
+  const query = { jobId, ...paging.args }
+  const result = useGetTalentRankingQuery(query)
+  usePrefetchNextPage('getTalentRanking', query, result.currentData)
+  const { data, isLoading } = result
+  const busy = result.isFetching && !result.currentData
   const [askReasons, reasons] = useTalentReasonsMutation()
   const [offerPlacement, offering] = useOfferPlacementMutation()
   const [offer, setOffer] = useState(null)
@@ -105,7 +131,7 @@ export default function BooksRanking({ jobId, inJob = false }) {
   const items = data?.items ?? []
   const job = data?.job
   const reasonOf = new Map((reasons.data?.items ?? []).map((item) => [item.membershipId, item.reason]))
-  const free = items.filter((item) => item.state === 'free').length
+  const free = data?.free ?? 0
 
   async function sendOffer() {
     setFailure(null)
@@ -133,7 +159,7 @@ export default function BooksRanking({ jobId, inJob = false }) {
       <p className={styles.note}>{t('agency:ranking.text')}</p>
       {/* Only a failure shows here; the disclaimer sits under the list so nothing above the rows moves. */}
       {reasons.error && <AiStatus isLoading={false} error={reasons.error} onRetry={() => askReasons(jobId).catch(() => {})} />}
-      {job && job.status !== 'published' && items.length > 0 && <p className={styles.note}>{t('agency:ranking.publishFirst')}</p>}
+      {job && job.status !== 'published' && data.total > 0 && <p className={styles.note}>{t('agency:ranking.publishFirst')}</p>}
       {failure && (
         <p className={styles.failure} role="alert">
           {errorText.code(failure)}
@@ -147,11 +173,14 @@ export default function BooksRanking({ jobId, inJob = false }) {
           {!data.hidden && <Link to={hiringPath('talent')}>{t('agency:ranking.openTalent')}</Link>}
         </p>
       ) : (
-        <ul className={styles.list}>
-          {items.map((item) => (
-            <RankingRow key={item.membershipId} item={item} job={job} reason={reasonOf.get(item.membershipId)} writing={reasons.isLoading} onOffer={setOffer} />
-          ))}
-        </ul>
+        <div>
+          <ul className={`${styles.list} ${busy ? styles.busy : ''}`} aria-busy={busy || undefined}>
+            {items.map((item) => (
+              <RankingRow key={item.membershipId} item={item} job={job} reason={reasonOf.get(item.membershipId)} writing={reasons.isLoading} onOffer={setOffer} />
+            ))}
+          </ul>
+          <Pagination {...paging.pager(data)} />
+        </div>
       )}
       {reasons.data && !reasons.isLoading && items.length > 0 && (
         <AiStatus isLoading={false} error={null}>

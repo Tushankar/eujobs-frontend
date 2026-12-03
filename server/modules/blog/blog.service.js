@@ -4,6 +4,7 @@ import { AppError, fieldError } from '../../lib/errors.js'
 import { removeFiles, signedUrl, storeFile } from '../../lib/files.js'
 import { reencodeImage } from '../../lib/images.js'
 import { renderMarkdown } from '../../lib/markdown.js'
+import { findPage } from '../../lib/pages.js'
 import { File } from '../files/files.model.js'
 import { User } from '../users/users.model.js'
 import { BlogPost } from './blog.model.js'
@@ -72,10 +73,11 @@ const adminDto = (post, extra) => ({
   updatedAt: post.updatedAt,
 })
 
-export async function adminList() {
-  const posts = await BlogPost.find().sort({ updatedAt: -1 })
-  const extra = await related(posts)
-  return { items: posts.map((post) => adminDto(post, extra)), total: posts.length }
+/** 2026-12-03: one page of posts, newest edit first; covers are signed for that page only. */
+export async function adminList({ page = 1, pageSize = LIMITS.pages.pageSize } = {}) {
+  const result = await findPage(BlogPost, {}, { sort: { updatedAt: -1, _id: -1 }, page, pageSize })
+  const extra = await related(result.items)
+  return { ...result, items: result.items.map((post) => adminDto(post, extra)) }
 }
 
 export async function adminGet(id) {
@@ -163,7 +165,7 @@ export async function publicList(language, page = 1) {
   const { pageSize } = LIMITS.blog
   const filter = { status: 'published', language: await shownLanguage(language) }
   const [posts, total] = await Promise.all([
-    BlogPost.find(filter).sort({ publishedAt: -1 }).skip((page - 1) * pageSize).limit(pageSize),
+    BlogPost.find(filter).sort({ publishedAt: -1, _id: -1 }).skip((page - 1) * pageSize).limit(pageSize),
     BlogPost.countDocuments(filter),
   ])
   const extra = await related(posts)

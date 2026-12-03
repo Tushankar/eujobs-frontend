@@ -1,5 +1,6 @@
 import mongoose from 'mongoose'
 import { ENUMS } from '../../config/enums.js'
+import { trackWrites } from '../../lib/writeVersions.js'
 
 const { Schema } = mongoose
 const { ObjectId } = Schema.Types
@@ -77,6 +78,8 @@ const matchResultSchema = new Schema(
 matchResultSchema.index({ jobId: 1, candidateId: 1 }, { unique: true })
 matchResultSchema.index({ jobId: 1, score: -1 })
 matchResultSchema.index({ candidateId: 1 })
+// 2026-12-03: Find candidates caches its ordered rows (by score) until a result changes.
+trackWrites(matchResultSchema, 'MatchResult')
 
 export const Embedding = mongoose.model('Embedding', embeddingSchema)
 export const MatchingPolicy = mongoose.model('MatchingPolicy', policySchema)

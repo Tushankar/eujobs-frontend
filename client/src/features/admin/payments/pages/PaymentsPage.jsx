@@ -16,6 +16,7 @@ import { countryChoices, useCountryOptions } from '@/lib/countries.js'
 import { downloadFromApi } from '@/lib/download.js'
 import { useErrorText } from '@/lib/forms.js'
 import { useUrlFilters } from '@/lib/useUrlFilters.js'
+import { usePrefetchNextPage, useUrlPaging } from '@/lib/paging.js'
 import { useFormat, usePreferences } from '@/lib/preferences.js'
 import { useMarkSeen } from '@/features/notifications/api.js'
 import { useGetAdminPaymentQuery, useGetAdminPaymentsQuery, useGetAdminPlansQuery, useGetPaymentStatsQuery } from '../api.js'
@@ -138,7 +139,9 @@ export default function PaymentsPage() {
   const errorText = useErrorText()
   const { me } = usePreferences()
   const countries = useCountryOptions().filter((country) => !country.isRemote)
-  const { params, setFilter, search, setSearch, clearFilters } = useUrlFilters()
+  const urlFilters = useUrlFilters()
+  const { params, setFilter, search, setSearch, clearFilters } = urlFilters
+  const paging = useUrlPaging(urlFilters)
   // P11b-Q9: /admin/payments/:paymentId opens that payment's details; the list keeps its filters.
   // (the layout remounts a page when its path changes, so View keeps local state; closing a linked payment returns to
   // the list's URL)
@@ -153,8 +156,9 @@ export default function PaymentsPage() {
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState('')
   const filters = Object.fromEntries(['q', ...Object.keys(FILTERS), 'country'].map((name) => [name, params.get(name) ?? '']))
-  const query = { page: Number(params.get('page')) || 1, ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value)) }
-  const result = useGetAdminPaymentsQuery(query, { refetchOnMountOrArgChange: true })
+  const query = { ...paging.args, ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value)) }
+  const result = useGetAdminPaymentsQuery(query)
+  usePrefetchNextPage('getAdminPayments', query, result.currentData)
   const { data, isSuccess } = result
   const table = tableState(result, data?.items ?? [])
   const { data: stats, isLoading: statsLoading } = useGetPaymentStatsQuery(filters.country ? { country: filters.country } : {}, { refetchOnMountOrArgChange: true })
@@ -166,7 +170,7 @@ export default function PaymentsPage() {
     setExporting(true)
     setExportError('')
     try {
-      await downloadFromApi('/admin/payments/export', { ...query, page: undefined })
+      await downloadFromApi('/admin/payments/export', { ...query, page: undefined, pageSize: undefined })
     } catch (error) {
       setExportError(errorText.code(error))
     } finally {
@@ -244,7 +248,7 @@ export default function PaymentsPage() {
         {table.loading || data?.items.length > 0 ? (
           <>
             <PaymentsTable payments={data?.items ?? []} showPayer showSource onView={(payment) => setSelected(payment.id)} loading={table.loading} busy={table.busy} />
-            {data && <Pagination page={data.page} pageSize={data.pageSize} total={data.total} onChange={(next) => setFilter('page', String(next))} />}
+            {data && <Pagination {...paging.pager(data)} />}
           </>
         ) : (
           isSuccess && (

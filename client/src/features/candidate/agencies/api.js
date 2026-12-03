@@ -19,9 +19,16 @@ const celebrating = (moment) => async (arg, { dispatch, queryFulfilled }) => {
   }
 }
 
+/**
+ * 2026-12-03: the placements are paged; lookups by id (a hired application's placement, a lock's placement) read
+ * every confirmed placement at once (a candidate has a handful).
+ */
+export const PLACEMENT_LOOKUP = { view: 'confirmed', pageSize: 100 }
+
 export const candidateAgenciesApi = api.injectEndpoints({
   endpoints: (build) => ({
-    getMyAgencies: build.query({ query: () => '/candidate/agencies', providesTags: ['CandidateAgencies'] }),
+    // 2026-12-03: `{ page, pageSize }`.
+    getMyAgencies: build.query({ query: (params) => ({ url: '/candidate/agencies', params }), providesTags: ['CandidateAgencies'] }),
     joinAgency: build.mutation({
       // `companyId`, or { companyId, quiet } (quiet: no modal, e.g. joining along with an application, which has its own).
       query: (arg) => ({ url: `/candidate/agencies/${arg.companyId ?? arg}/join`, method: 'POST' }),
@@ -38,7 +45,8 @@ export const candidateAgenciesApi = api.injectEndpoints({
     // decline (a request or an invitation) or end (leave the books)
     membershipAction: build.mutation({ query: ({ id, action }) => ({ url: `/candidate/agencies/memberships/${id}/${action}`, method: 'POST' }), invalidatesTags: BOOKS }),
 
-    getMyPlacements: build.query({ query: () => '/candidate/placements', providesTags: ['CandidatePlacements'] }),
+    // 2026-12-03: `{ view, page, pageSize }` (view: offered, confirmed or a phase), with `counts` over all of them.
+    getMyPlacements: build.query({ query: (params) => ({ url: '/candidate/placements', params }), providesTags: ['CandidatePlacements'] }),
     // accept or decline a re-hire offer, or give notice
     placementAction: build.mutation({
       query: ({ id, action }) => ({ url: `/candidate/placements/${id}/${action}`, method: 'POST' }),

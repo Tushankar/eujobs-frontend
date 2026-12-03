@@ -3,6 +3,7 @@ import { ENUMS } from '../../config/enums.js'
 import { AppError, fieldError } from '../../lib/errors.js'
 import { signedUrl } from '../../lib/files.js'
 import { t } from '../../lib/i18n.js'
+import { findPage, paginate, rowCache } from '../../lib/pages.js'
 import { sendEmail } from '../../lib/mailer.js'
 import { matchesKeywords, searchText, skillOverlap, skillSet } from '../../lib/skills.js'
 import { AgencyMembership } from '../agencies/agencies.model.js'
@@ -151,7 +152,44 @@ function sortCards(cards, sort, language, scores = new Map()) {
 }
 
 /** Whether a Find candidates query uses search, a filter, a sort or a job (§3.22: Recruiter Plus only). */
-const isSearch = ({ q, sort, ...filters }) => Boolean(q) || sort !== 'recommended' || Object.values(filters).some((value) => value !== undefined)
+const isSearch = ({ q, sort, page, pageSize, ...filters }) => Boolean(q) || sort !== 'recommended' || Object.values(filters).some((value) => value !== undefined)
+
+/*
+ * 2026-12-03 (owner: every list pages): the filters, the verified check and the order (AI scores included) need the
+ * profiles in Node, so the whole ordered result is built once per recruiter and search and kept until a candidate,
+ * profile, verification, job, application, match result or shortlist entry changes; each "Show more" slices it. Only
+ * the page's rows become cards (signed photo, shortlist flag).
+ */
+const CANDIDATE_MODELS = ['User', 'CandidateProfile', 'VerificationSubmission', 'Job', 'Application', 'MatchResult']
+const candidateRows = rowCache(CANDIDATE_MODELS)
+const shortlistRows = rowCache([...CANDIDATE_MODELS, 'ShortlistEntry'])
+
+/** The cache key of one recruiter's search: everything that changes the rows or their order, not the page. */
+const searchKey = (user, company, job, { page, pageSize, ...query }, extra) =>
+  JSON.stringify([String(user._id), String(company._id), viewOf(user), user.language, job ? String(job._id) : null, query, extra])
+
+/** `entries` filtered by `verified` and ordered by `sort` (sortCards over the few fields it reads). */
+async function orderEntries(entries, { verified, sort }, language, job, scores) {
+  const approvals = verified ? await approvalsFor(entries.map(({ user }) => user._id)) : null
+  const rows = entries
+    .filter((entry) => !approvals || verificationOf(entry.profile, approvals.get(String(entry.user._id)).categories).verified)
+    .map((entry) => ({
+      entry,
+      id: String(entry.user._id),
+      fullName: entry.user.fullName,
+      yearsExperience: entry.profile.yearsExperience,
+      updatedAt: entry.profile.updatedAt,
+      overlap: job ? { count: skillOverlap(entry.profile.skills, job).matched.length } : null,
+    }))
+  return sortCards(rows, sort, language, scores).map((row) => row.entry)
+}
+
+/** One page of ordered entries as cards. */
+async function cardPage(user, company, entries, job, query) {
+  const page = paginate(entries, query)
+  const card = await cardContext(user, company, page.items, job)
+  return { ...page, items: page.items.map(card) }
+}
 
 /** Every candidate who applied to the company (any status), whose profile still opens (P4-D11). */
 async function applicantEntries(company) {
@@ -172,21 +210,19 @@ async function applicantEntries(company) {
 export async function listCandidates(user, company, query, entitlements) {
   if (!entitlements.includes('discovery')) {
     if (isSearch(query)) throw new AppError('PLAN_REQUIRED', { params: { entitlement: 'discovery' } })
-    const entries = await applicantEntries(company)
     const job = await matchJob(company)
-    const items = sortCards(entries.map(await cardContext(user, company, entries, job)), 'recommended', user.language)
-    return { items, total: items.length, page: 1, pageSize: items.length, matchJob: job ? { id: String(job._id), title: job.title } : null }
+    const entries = await candidateRows.get(searchKey(user, company, job, {}, 'applicants'), async () => orderEntries(await applicantEntries(company), { sort: 'recommended' }, user.language, job))
+    return { ...(await cardPage(user, company, entries, job, query)), matchJob: job ? { id: String(job._id), title: job.title } : null }
   }
   const country = viewOf(user)
   const job = await matchJob(company, query.jobId)
-  // `relevant`: the job's relevant candidates in its own market, so the list matches the count on Jobs.
-  const population = query.relevant && job ? (await relevantCandidates(job)).map(({ entry }) => entry) : await marketCandidates(country)
-  const entries = population.filter(keep(query, country))
-  const card = await cardContext(user, company, entries, job)
-  let items = entries.map(card)
-  if (query.verified) items = items.filter((item) => item.verification.verified)
-  items = sortCards(items, query.sort, user.language, job && entitlements.includes('ai') ? await resultsBy({ jobId: job._id }) : undefined)
-  return { items, total: items.length, page: 1, pageSize: items.length, matchJob: job ? { id: String(job._id), title: job.title } : null }
+  const ai = Boolean(job && entitlements.includes('ai'))
+  const entries = await candidateRows.get(searchKey(user, company, job, query, ai), async () => {
+    // `relevant`: the job's relevant candidates in its own market, so the list matches the count on Jobs.
+    const population = query.relevant && job ? (await relevantCandidates(job)).map(({ entry }) => entry) : await marketCandidates(country)
+    return orderEntries(population.filter(keep(query, country)), query, user.language, job, ai ? await resultsBy({ jobId: job._id }) : undefined)
+  })
+  return { ...(await cardPage(user, company, entries, job, query)), matchJob: job ? { id: String(job._id), title: job.title } : null }
 }
 
 /**
@@ -259,21 +295,24 @@ export async function candidateProfile(user, company, id, jobId) {
 
 /** M-079, M-137: the company shortlist in the picker country; candidates no longer listable are only counted. */
 export async function shortlist(user, company, query) {
-  const entries = await ShortlistEntry.find({ companyId: company._id }).sort({ createdAt: -1 })
-  const listable = await listableCandidates(entries.map((entry) => entry.candidateId))
-  const country = viewOf(user)
-  const shown = listable.filter(({ profile }) => inMarket(profile, country)).filter(keep(query, country))
   const job = await matchJob(company, query.jobId)
-  const card = await cardContext(user, company, shown, job)
-  const adders = new Map((await User.find({ _id: { $in: entries.map((entry) => entry.addedBy) } }, 'fullName')).map((adder) => [String(adder._id), adder.fullName]))
-  const byCandidate = new Map(entries.map((entry) => [String(entry.candidateId), entry]))
-  let items = shown.map((item) => {
-    const entry = byCandidate.get(String(item.user._id))
-    return { ...card(item), addedAt: entry.createdAt, addedBy: adders.get(String(entry.addedBy)) ?? null }
+  const { ordered, hiddenCount } = await shortlistRows.get(searchKey(user, company, job, query, 'shortlist'), async () => {
+    const entries = await ShortlistEntry.find({ companyId: company._id }).sort({ createdAt: -1 })
+    const listable = await listableCandidates(entries.map((entry) => entry.candidateId))
+    const country = viewOf(user)
+    const shown = listable.filter(({ profile }) => inMarket(profile, country)).filter(keep(query, country))
+    return { ordered: await orderEntries(shown, query, user.language, job, job ? await resultsBy({ jobId: job._id }) : undefined), hiddenCount: entries.length - listable.length }
   })
-  if (query.verified) items = items.filter((item) => item.verification.verified)
-  items = sortCards(items, query.sort, user.language, job ? await resultsBy({ jobId: job._id }) : undefined)
-  return { items, total: items.length, page: 1, pageSize: items.length, hiddenCount: entries.length - listable.length }
+  const page = await cardPage(user, company, ordered, job, query)
+  // Who added each card and when, for the page's rows only.
+  const added = await ShortlistEntry.find({ companyId: company._id, candidateId: { $in: page.items.map((item) => item.id) } }, 'candidateId addedBy createdAt')
+  const adders = new Map((await User.find({ _id: { $in: added.map((entry) => entry.addedBy) } }, 'fullName')).map((adder) => [String(adder._id), adder.fullName]))
+  const byCandidate = new Map(added.map((entry) => [String(entry.candidateId), entry]))
+  const items = page.items.map((item) => {
+    const entry = byCandidate.get(item.id)
+    return { ...item, addedAt: entry?.createdAt ?? null, addedBy: (entry && adders.get(String(entry.addedBy))) ?? null }
+  })
+  return { ...page, items, hiddenCount }
 }
 
 export async function addToShortlist(user, company, candidateId) {
@@ -305,13 +344,12 @@ function noteDto(note, authors, viewer) {
   }
 }
 
-/** M-080: the company's notes on a candidate, newest first. */
-export async function listNotes(user, company, candidateId) {
+/** M-080: the company's notes on a candidate, newest first, a page at a time (2026-12-03). */
+export async function listNotes(user, company, candidateId, page) {
   await accessibleCandidate(candidateId, company)
-  const notes = await CandidateNote.find({ companyId: company._id, candidateId }).sort({ createdAt: -1 })
-  const authors = new Map((await User.find({ _id: { $in: notes.map((note) => note.authorId) } }, 'fullName')).map((author) => [String(author._id), author.fullName]))
-  const items = notes.map((note) => noteDto(note, authors, user))
-  return { items, total: items.length, page: 1, pageSize: items.length }
+  const result = await findPage(CandidateNote, { companyId: company._id, candidateId }, { sort: { createdAt: -1, _id: -1 }, ...page })
+  const authors = new Map((await User.find({ _id: { $in: result.items.map((note) => note.authorId) } }, 'fullName')).map((author) => [String(author._id), author.fullName]))
+  return { ...result, items: result.items.map((note) => noteDto(note, authors, user)) }
 }
 
 /**
@@ -362,19 +400,19 @@ export async function noteCounts(companyId, candidateIds) {
   return new Map(rows.map((row) => [String(row._id), row.count]))
 }
 
-/** M-081: the company-wide timeline, newest first; an event without an actor is the candidate's own. */
-export async function activity(company, candidateId) {
+/** M-081: the company-wide timeline, newest first, a page at a time (2026-12-03); an event without an actor is the candidate's own. */
+export async function activity(company, candidateId, page) {
   await accessibleCandidate(candidateId, company)
-  const events = await RecruiterActivity.find({ companyId: company._id, candidateId }).sort({ at: -1 })
-  const actors = new Map((await User.find({ _id: { $in: events.map((event) => event.actorId).filter(Boolean) } }, 'fullName')).map((actor) => [String(actor._id), actor.fullName]))
-  const items = events.map((event) => ({
+  const result = await findPage(RecruiterActivity, { companyId: company._id, candidateId }, { sort: { at: -1, _id: -1 }, ...page })
+  const actors = new Map((await User.find({ _id: { $in: result.items.map((event) => event.actorId).filter(Boolean) } }, 'fullName')).map((actor) => [String(actor._id), actor.fullName]))
+  const items = result.items.map((event) => ({
     id: String(event._id),
     type: event.type,
     params: event.params ?? {},
     at: event.at,
     actor: event.actorId ? { id: String(event.actorId), name: actors.get(String(event.actorId)) ?? null } : null,
   }))
-  return { items, total: items.length, page: 1, pageSize: items.length }
+  return { ...result, items }
 }
 
 /* ---------- CV access and requests (M-029, M-187, U19, P4-D12) ---------- */

@@ -10,13 +10,15 @@ import EmptyState from '@/components/common/EmptyState.jsx'
 import LoadError from '@/components/common/LoadError.jsx'
 import NoticeBanner from '@/components/common/NoticeBanner.jsx'
 import PageTitle from '@/components/common/PageTitle.jsx'
+import Pagination from '@/components/common/Pagination.jsx'
 import InterviewStatus from '@/features/interviews/components/InterviewStatus.jsx'
 import ScheduleInterviewButton from '@/features/interviews/components/ScheduleInterviewButton.jsx'
 import UpcomingInterviews from '@/features/interviews/components/UpcomingInterviews.jsx'
 import { useMarkSeen } from '@/features/notifications/api.js'
 import { useGetRecruiterJobsQuery } from '@/features/recruiter/jobs/api.js'
+import { usePrefetchNextPage, useUrlPaging } from '@/lib/paging.js'
 import { useFormat } from '@/lib/preferences.js'
-import { foldText } from '@/lib/text.js'
+import { useUrlFilters } from '@/lib/useUrlFilters.js'
 import { useGetCompanyApplicationQuery, useGetCompanyApplicationsQuery, useGetPipelineQuery } from '../api.js'
 import BooksChip from '@/features/agency/components/BooksChip.jsx'
 import ApplicationStageSelect from '../components/ApplicationStageSelect.jsx'
@@ -30,24 +32,39 @@ const STATUS_FILTERS = ['not_selected', 'withdrawn']
  * a stage filter with "Not selected" and "Withdrawn", a stage select per row and a confirmed rejection.
  * `?jobId=` opens it filtered (the job details link). /recruiter/applications/:applicationId (a notification, P11b-Q9)
  * filters it to that application's job and status and highlights the row; an unknown id says it is no longer available.
+ * 2026-12-03: server pages with the search, job, stage and page in the URL; a notification's row opens on its page.
  */
 export default function ApplicationsPage() {
   const { t } = useTranslation()
   const format = useFormat()
-  const [params, setParams] = useSearchParams()
-  const [query, setQuery] = useState('')
+  const [, setParams] = useSearchParams()
+  const urlFilters = useUrlFilters()
+  const { params, setFilter, search, setSearch } = urlFilters
+  const paging = useUrlPaging(urlFilters)
+  const q = params.get('q') ?? ''
   const jobId = params.get('jobId') ?? ''
   const stageFilter = params.get('stage') ?? ''
   const status = STATUS_FILTERS.includes(stageFilter) ? stageFilter : undefined
-  const result = useGetCompanyApplicationsQuery({ ...(jobId && { jobId }), ...(status ? { status } : stageFilter && { stageId: stageFilter }) })
+  const focusId = useParams().applicationId
+  const { data: focus, isError: focusMissing } = useGetCompanyApplicationQuery(focusId, { skip: !focusId })
+  useMarkSeen('application', focus?.id)
+  // The notified row's page is asked for until the recruiter turns a page themselves.
+  const [followFocus, setFollowFocus] = useState(true)
+  const query = {
+    ...paging.args,
+    ...(q && { q }),
+    ...(jobId && { jobId }),
+    ...(status ? { status } : stageFilter && { stageId: stageFilter }),
+    ...(focus && followFocus && !params.get('page') && { focusId: focus.id }),
+  }
+  const result = useGetCompanyApplicationsQuery(query)
+  // The next page is asked for without the notified row (what "Next" sends).
+  usePrefetchNextPage('getCompanyApplications', { ...query, focusId: undefined }, result.currentData)
   const { data } = result
   const table = tableState(result, data?.items ?? [])
   const { data: pipeline } = useGetPipelineQuery()
   const { data: jobs } = useGetRecruiterJobsQuery()
   const stages = pipeline?.items ?? []
-  const focusId = useParams().applicationId
-  const { data: focus, isError: focusMissing } = useGetCompanyApplicationQuery(focusId, { skip: !focusId })
-  useMarkSeen('application', focus?.id)
 
   // Once per opened application: the list shows its job and, for a closed one, its status.
   const filtered = useRef(null)
@@ -65,13 +82,6 @@ export default function ApplicationsPage() {
     if (focusShown) document.querySelector(`[data-application-row="${focus.id}"]`)?.scrollIntoView({ block: 'center' })
   }, [focusShown, focus?.id])
 
-  function setFilter(name, value) {
-    const next = new URLSearchParams(params)
-    if (value) next.set(name, value)
-    else next.delete(name)
-    setParams(next, { replace: true })
-  }
-
   const jobOptions = [{ value: '', label: t('applications:recruiter.allJobs') }, ...(jobs?.items ?? []).filter((job) => job.status !== 'draft').map((job) => ({ value: job.id, label: job.title }))]
   const stageOptions = [
     { value: '', label: t('applications:recruiter.allStages') },
@@ -79,8 +89,7 @@ export default function ApplicationsPage() {
     { value: 'not_selected', label: t('applications:recruiter.notSelectedFilter', { count: data?.counts.not_selected ?? 0 }) },
     { value: 'withdrawn', label: t('applications:recruiter.withdrawnFilter', { count: data?.counts.withdrawn ?? 0 }) },
   ]
-  const needle = foldText(query.trim())
-  const rows = (data?.items ?? []).filter((row) => !needle || foldText(`${row.candidate.fullName} ${row.candidate.headline} ${row.job.title}`).includes(needle))
+  const rows = data?.items ?? []
 
   const columns = [
     {
@@ -157,8 +166,8 @@ export default function ApplicationsPage() {
           type="search"
           aria-label={t('applications:recruiter.search')}
           placeholder={t('applications:recruiter.search')}
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
         />
         <SelectField variant="filter" className={styles.stageFilter} aria-label={t('applications:recruiter.jobFilter')} name="jobId" options={jobOptions} value={jobId} onChange={(event) => setFilter('jobId', event.target.value)} />
         <SelectField variant="filter" className={styles.stageFilter} aria-label={t('applications:recruiter.stageFilter')} name="stage" options={stageOptions} value={stageFilter} onChange={(event) => setFilter('stage', event.target.value)} />
@@ -166,15 +175,26 @@ export default function ApplicationsPage() {
 
       <div className={styles.table}>
         {table.loading || rows.length > 0 ? (
-          <DataTable
-            loading={table.loading}
-            busy={table.busy}
-            caption={t('applications:recruiter.caption')}
-            columns={columns}
-            rows={rows}
-            getRowKey={(row) => row.id}
-            getRowProps={(row) => ({ 'data-application-row': row.id, ...(row.id === focus?.id && { className: styles.focused, 'aria-current': 'true' }) })}
-          />
+          <>
+            <DataTable
+              loading={table.loading}
+              busy={table.busy}
+              caption={t('applications:recruiter.caption')}
+              columns={columns}
+              rows={rows}
+              getRowKey={(row) => row.id}
+              getRowProps={(row) => ({ 'data-application-row': row.id, ...(row.id === focus?.id && { className: styles.focused, 'aria-current': 'true' }) })}
+            />
+            {data && (
+              <Pagination
+                {...paging.pager(data)}
+                onChange={(next) => {
+                  setFollowFocus(false)
+                  paging.pager(data).onChange(next)
+                }}
+              />
+            )}
+          </>
         ) : result.isError && !data ? (
           <LoadError onRetry={result.refetch} retrying={result.isFetching} />
         ) : !data ? null : nothingYet ? (

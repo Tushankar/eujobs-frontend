@@ -13,7 +13,14 @@ export const publicApi = api.injectEndpoints({
     getLegal: build.query({ query: ({ doc, language }) => `/legal/${doc}?language=${language}`, providesTags: ['Legal'] }),
     // `site`: the sector site's host (2026-11-24), whose own jobs and counts it returns.
     getLanding: build.query({ query: ({ language, site }) => ({ url: '/landing', params: { language, ...(site && { site }) } }), providesTags: ['Landing'] }),
+    // The search form's suggestions (a few matching jobs, or `places: '1'` for the places that have jobs).
     getPublicJobs: build.query({ query: (params) => ({ url: '/landing/jobs', params }) }),
+    // 2026-12-03: /jobs loads the next page below ("Show more"); a `?job=` beyond the loaded pages opens by id.
+    getPublicJobsFeed: build.infiniteQuery({
+      infiniteQueryOptions: { initialPageParam: 1, getNextPageParam: (last) => (last.page * last.pageSize < last.total ? last.page + 1 : undefined) },
+      query: ({ queryArg, pageParam }) => ({ url: '/landing/jobs', params: { ...queryArg, page: pageParam } }),
+    }),
+    getPublicJob: build.query({ query: ({ id, site }) => ({ url: `/landing/jobs/${id}`, params: site ? { site } : {} }) }),
     getCityNear: build.query({ query: (params) => ({ url: '/landing/near', params }) }),
     acceptLegal: build.mutation({ query: () => ({ url: '/me/legal/accept', method: 'POST' }), ...writesMe }),
     getBlogPosts: build.query({ query: ({ language, page }) => ({ url: '/blog', params: { language, page } }) }),
@@ -53,6 +60,8 @@ export const {
   useGetLegalQuery,
   useGetLandingQuery,
   useGetPublicJobsQuery,
+  useGetPublicJobsFeedInfiniteQuery,
+  useGetPublicJobQuery,
   useLazyGetCityNearQuery,
   useAcceptLegalMutation,
   useGetBlogPostsQuery,

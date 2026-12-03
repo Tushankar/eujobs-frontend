@@ -216,6 +216,25 @@ describe('messages, reading and access (M-086, M-087, M-094)', () => {
     assert.equal((await read(stranger, body.conversation.id)).status, 404)
     assert.deepEqual((await inbox(otherRecruiter)).items, [])
   })
+
+  it('grows the inbox and a thread by a limit (2026-12-03): the newest rows, the total, and whether earlier messages exist', async () => {
+    const { user: recruiter } = await approvedRecruiter()
+    const candidates = [await listedCandidate(), await listedCandidate(), await listedCandidate()]
+    const ids = []
+    for (const candidate of candidates) ids.push((await start(recruiter, { candidateId: String(candidate._id), body: 'Hi' })).body.conversation.id)
+    const page = (await api().get(`${v1}/conversations?limit=2`).set(auth(recruiter))).body
+    assert.deepEqual([page.items.map((item) => item.id), page.total, page.limit], [[ids[2], ids[1]], 3, 2])
+    assert.equal((await inbox(recruiter)).items.length, 3)
+    const index = (await api().get(`${v1}/conversations/index`).set(auth(recruiter))).body.items
+    assert.deepEqual(index.map((item) => item.counterpartId).sort(), candidates.map((candidate) => String(candidate._id)).sort())
+
+    const base = Date.now()
+    await Message.insertMany([1, 2, 3, 4].map((n) => ({ conversationId: ids[0], senderId: recruiter._id, senderRole: 'recruiter', body: `Note ${n}`, createdAt: new Date(base + n * 1000) })))
+    const latest = (await api().get(`${v1}/conversations/${ids[0]}/messages?limit=2`).set(auth(recruiter))).body
+    assert.deepEqual([latest.items.map((message) => message.body), latest.total, latest.hasEarlier], [['Note 3', 'Note 4'], 5, true])
+    const all = (await thread(recruiter, ids[0])).body
+    assert.deepEqual([all.items.map((message) => message.body), all.hasEarlier], [['Hi', 'Note 1', 'Note 2', 'Note 3', 'Note 4'], false])
+  })
 })
 
 describe('the new-message email (M-089, U13)', () => {

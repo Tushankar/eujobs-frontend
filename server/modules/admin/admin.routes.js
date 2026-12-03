@@ -28,8 +28,8 @@ router.get('/permissions', requirePermission('roles.view'), async (req, res) => 
 
 /* ---------- Access management (§3.13) ---------- */
 
-router.get('/roles', requirePermission('roles.view'), async (req, res) => {
-  res.json(await access.listRoles(req.user.language))
+router.get('/roles', requirePermission('roles.view'), validate({ query: schemas.rolesQuery }), async (req, res) => {
+  res.json(await access.listRoles(req.user.language, req.query))
 })
 
 router.post('/roles', requirePermission('roles.create'), validate({ body: schemas.roleBody }), async (req, res) => {
@@ -48,8 +48,12 @@ router.post('/roles/:id/archive', requirePermission('roles.archive'), validate({
   res.json(await access.archiveRole(req.user, req.params.id))
 })
 
-router.get('/access/users', requirePermission('roles.view'), async (req, res) => {
-  res.json(await access.listAccessUsers(req.user.language))
+router.get('/access/users', requirePermission('roles.view'), validate({ query: schemas.accessUsersQuery }), async (req, res) => {
+  res.json(await access.listAccessUsers(req.user.language, req.query))
+})
+
+router.get('/access/users/:id', requirePermission('roles.view'), validate({ params: idParams }), async (req, res) => {
+  res.json(await access.accessUser(req.user.language, req.params.id))
 })
 
 router.put('/access/users/:id', requirePermission('roles.assign'), validate({ params: idParams, body: schemas.accessBody }), async (req, res) => {
@@ -81,8 +85,8 @@ router.get('/users/export', requirePermission('users.view'), requirePermission('
   await auditedExport(req, res, { type: `${list}_exported`, name: list, rows })
 })
 
-router.get('/users/:id', requirePermission('users.view'), validate({ params: idParams }), async (req, res) => {
-  res.json(await users.userDetail(req.user, req.params.id))
+router.get('/users/:id', requirePermission('users.view'), validate({ params: idParams, query: schemas.userDetailQuery }), async (req, res) => {
+  res.json(await users.userDetail(req.user, req.params.id, req.query))
 })
 
 /* ---------- Audit logs (M-162, M-163) ---------- */
@@ -141,8 +145,8 @@ router.get('/recruitment', requirePermission('candidates.view'), validate({ quer
 
 /* ---------- Reports (M-181 … M-183, §3.18) ---------- */
 
-router.get('/reports', requirePermission('reports.view'), async (req, res) => {
-  res.json(await reports.listReports())
+router.get('/reports', requirePermission('reports.view'), validate({ query: schemas.listQuery }), async (req, res) => {
+  res.json(await reports.listReports(req.query))
 })
 
 router.post('/reports', requirePermission('reports.view'), requirePermission('reports.export'), upload('report_voice', { optional: true }), validate({ body: schemas.reportBody }), async (req, res) => {

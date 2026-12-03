@@ -5,6 +5,7 @@ import { config } from '../../config/env.js'
 import { AppError } from '../../lib/errors.js'
 import { interpolate, t } from '../../lib/i18n.js'
 import { sendEmail } from '../../lib/mailer.js'
+import { findPage } from '../../lib/pages.js'
 import { parseUserAgent } from '../../lib/userAgent.js'
 import { User } from '../users/users.model.js'
 import { LoginEvent, TrustedDevice } from './auth.model.js'
@@ -12,7 +13,6 @@ import { signToken } from './auth.service.js'
 
 /* Devices and sign-in history (owner 2026-11-18): sessions, failed attempts, the new-device email and sign-outs. */
 const SEEN_EVERY_MS = 60 * 1000
-const HISTORY_LIMIT = 100
 const SETTINGS_PATH = { candidate: '/candidate/settings/data-account', recruiter: '/recruiter/settings/data-account', admin: '/admin/settings', agency: '/agency/settings/data-account' }
 
 // geoip-lite loads its city database into memory, so only once (preloadGeoip after startup, or the first sign-in).
@@ -113,11 +113,31 @@ function statusOf(event, user, now) {
   return event.expiresAt > now ? 'active' : 'expired'
 }
 
-/** { devices: active sessions (most recent first), history: the last 100 sign-ins and failed attempts }. */
-export async function listSessions(user, currentSid) {
+/*
+ * 2026-12-03: the history pages on the server. Signed-out sessions are not listed (owner 2026-11-19; kept for the data
+ * export): a success counts while it is not revoked and carries the account's current tokenVersion (statusOf).
+ */
+const historyFilter = (user, filter) => {
+  const own = { userId: user._id }
+  const kept = { outcome: { $ne: 'failed' }, revokedAt: null, tv: user.tokenVersion }
+  if (filter === 'failed') return { ...own, outcome: 'failed' }
+  if (filter === 'success') return { ...own, ...kept }
+  return { ...own, $or: [{ outcome: 'failed' }, kept] }
+}
+
+/**
+ * GET /me/sessions?filter=&page=&pageSize=: `devices` (every active session, this one first), one page of the history
+ * (sign-ins and failed attempts, newest first; `filter` all, success or failed) and the count of each filter.
+ */
+export async function listSessions(user, currentSid, { filter = 'all', page, pageSize }) {
   const now = new Date()
-  const events = await LoginEvent.find({ userId: user._id }).sort({ createdAt: -1 }).limit(HISTORY_LIMIT).lean()
-  const rows = events.map((event) => ({
+  const [list, devices, success, failed] = await Promise.all([
+    findPage(LoginEvent, historyFilter(user, filter), { sort: { createdAt: -1, _id: -1 }, page, pageSize }, (find) => find.lean()),
+    LoginEvent.find({ userId: user._id, outcome: { $ne: 'failed' }, revokedAt: null, tv: user.tokenVersion, expiresAt: { $gt: now } }).lean(),
+    LoginEvent.countDocuments(historyFilter(user, 'success')),
+    LoginEvent.countDocuments(historyFilter(user, 'failed')),
+  ])
+  const rowOf = (event) => ({
     id: String(event._id),
     current: String(event._id) === currentSid,
     status: statusOf(event, user, now),
@@ -130,9 +150,13 @@ export async function listSessions(user, currentSid) {
     country: event.country ?? null,
     signedInAt: event.createdAt,
     lastSeenAt: event.lastSeenAt ?? event.createdAt,
-  }))
-  const devices = rows.filter((row) => row.status === 'active').sort((a, b) => b.current - a.current || b.lastSeenAt - a.lastSeenAt)
-  return { devices, history: rows }
+  })
+  return {
+    ...list,
+    items: list.items.map(rowOf),
+    devices: devices.map(rowOf).sort((a, b) => b.current - a.current || b.lastSeenAt - a.lastSeenAt),
+    counts: { all: success + failed, success, failed },
+  }
 }
 
 /**

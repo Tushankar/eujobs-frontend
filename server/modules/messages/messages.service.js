@@ -17,6 +17,7 @@ import { markSeen, notify, notifyCompany } from '../notifications/notifications.
 import { User } from '../users/users.model.js'
 import { scheduleMessageEmail } from './messages.emails.js'
 import { Conversation, Message } from './messages.model.js'
+import { THREAD_STEP } from './messages.schemas.js'
 
 /*
  * Two-way messages (§3.5): one thread per company and candidate (M-086). A paid candidate starts only with a company
@@ -93,10 +94,18 @@ const messageDto = (message, side) => ({
 /** Typed messages: everything that is not an interview or document-request event (older rows have no kind). */
 const TEXT_ONLY = { kind: { $nin: ['interview', 'document_request'] } }
 
-export async function listConversations(user, company) {
-  const conversations = await Conversation.find({ ...ownFilter(user, company), lastMessageAt: { $ne: null } }).sort({ lastMessageAt: -1 })
-  const items = await conversationDtos(user, conversations)
-  return { items, total: items.length, page: 1, pageSize: items.length }
+/** GET /conversations: the newest `limit` threads (2026-12-03: "Show more" raises it; the inbox polls what it shows) and how many there are. */
+export async function listConversations(user, company, { limit }) {
+  const filter = { ...ownFilter(user, company), lastMessageAt: { $ne: null } }
+  const [conversations, total] = await Promise.all([Conversation.find(filter).sort({ lastMessageAt: -1, _id: -1 }).limit(limit), Conversation.countDocuments(filter)])
+  return { items: await conversationDtos(user, conversations), total, limit }
+}
+
+/** GET /conversations/index (2026-12-03): each thread's id and counterpart (company or candidate), for "Open conversation". */
+export async function conversationIndex(user, company) {
+  const field = user.role === 'candidate' ? 'companyId' : 'candidateId'
+  const conversations = await Conversation.find({ ...ownFilter(user, company), lastMessageAt: { $ne: null } }, field).lean()
+  return { items: conversations.map((conversation) => ({ id: String(conversation._id), counterpartId: String(conversation[field]) })) }
 }
 
 /** The recruiter's side panel (owner 2026-12-02): the candidate and their open applications to the company, with the stage. */
@@ -153,16 +162,21 @@ async function candidateContext(user, conversation) {
   }
 }
 
-/** The thread and every message, oldest first (threads are short; §2.3 all rows), with the live interview and request cards (§3.23). */
-export async function getMessages(user, company, id) {
+/**
+ * The thread and its newest `limit` messages, shown oldest first (2026-12-03: "Load earlier messages" raises the
+ * limit; `hasEarlier` while older ones exist), with the live interview and request cards (§3.23).
+ */
+export async function getMessages(user, company, id, { limit = THREAD_STEP } = {}) {
   const conversation = await ownConversation(user, company, id)
-  const [messages, [dto], cards, context] = await Promise.all([
-    Message.find({ conversationId: conversation._id }).sort({ createdAt: 1 }),
+  const [latest, total, [dto], cards, context] = await Promise.all([
+    Message.find({ conversationId: conversation._id }).sort({ createdAt: -1, _id: -1 }).limit(limit),
+    Message.countDocuments({ conversationId: conversation._id }),
     conversationDtos(user, [conversation]),
     cardsFor(user, conversation),
     isHiring(user.role) ? hiringContext(user, company, conversation) : candidateContext(user, conversation),
   ])
-  return { conversation: dto, items: messages.map((message) => messageDto(message, sideOf(user.role))), cards, context }
+  const items = latest.reverse().map((message) => messageDto(message, sideOf(user.role)))
+  return { conversation: dto, items, total, limit, step: THREAD_STEP, hasEarlier: total > items.length, cards, context }
 }
 
 /**

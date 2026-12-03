@@ -181,15 +181,25 @@ const queueRow = (submission, user, photoUrl = null) => ({
   reviewedAt: submission.reviewedAt ?? null,
 })
 
-/** P3-D8: oldest first. Evidence withdrawn by an entry change (U27) leaves the "In review" queue. */
-export async function listQueue(admin, status) {
-  const submissions = await VerificationSubmission.find({ status, ...(status === 'in_review' && { resetAt: null }) }).sort({ submittedAt: 1 })
-  const userIds = submissions.map((submission) => submission.userId)
+/**
+ * P3-D8: oldest first. Evidence withdrawn by an entry change (U27) leaves the "In review" queue. 2026-12-03: the admin
+ * page groups per candidate, so a page is a set of candidates (by their oldest submission) with all their submissions
+ * in this status: `total` counts candidates, `submissions` the submissions.
+ */
+export async function listQueue(admin, status, { page = 1, pageSize = LIMITS.pages.pageSize } = {}) {
+  const filter = { status, ...(status === 'in_review' && { resetAt: null }) }
+  const byCandidate = [{ $match: filter }, { $group: { _id: '$userId', oldest: { $min: '$submittedAt' } } }]
+  const [[counted], submissionCount] = await Promise.all([VerificationSubmission.aggregate([...byCandidate, { $count: 'total' }]), VerificationSubmission.countDocuments(filter)])
+  const total = counted?.total ?? 0
+  const current = Math.min(page, Math.max(1, Math.ceil(total / pageSize)))
+  const candidates = await VerificationSubmission.aggregate([...byCandidate, { $sort: { oldest: 1, _id: 1 } }, { $skip: (current - 1) * pageSize }, { $limit: pageSize }])
+  const userIds = candidates.map((candidate) => candidate._id)
+  const submissions = await VerificationSubmission.find({ ...filter, userId: { $in: userIds } }).sort({ submittedAt: 1, _id: 1 })
   const [users, profiles] = await Promise.all([User.find({ _id: { $in: userIds } }, 'fullName email'), CandidateProfile.find({ userId: { $in: userIds } }, 'userId photo')])
   const userOf = new Map(users.map((user) => [String(user._id), user]))
   const photos = await photoUrls(profiles, admin._id)
   const items = submissions.map((submission) => queueRow(submission, userOf.get(String(submission.userId)), photos.get(String(submission.userId))))
-  return { items, total: items.length, page: 1, pageSize: items.length }
+  return { items, total, page: current, pageSize, submissions: submissionCount }
 }
 
 /** The profile claim the evidence must match (A: admin §9.2): the name, or the linked entry as it is now. */

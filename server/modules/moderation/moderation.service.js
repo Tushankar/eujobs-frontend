@@ -168,11 +168,23 @@ function actionsOf(item) {
   return RESTRICTABLE.includes(item.targetType) ? ['dismiss', 'restrict'] : ['dismiss']
 }
 
-/** The content queue: open cases first, then decided ones, newest report first. */
-export async function listCases() {
-  const cases = await ModerationCase.find().sort({ updatedAt: -1 })
-  const items = cases.map(caseDto).sort((a, b) => Number(b.status === 'open') - Number(a.status === 'open') || b.reportedAt - a.reportedAt)
-  return { items, total: items.length, page: 1, pageSize: items.length }
+/** The content queue: open cases first, then decided ones, newest report first; one page, sorted in Mongo (2026-12-03). */
+export async function listCases({ page = 1, pageSize = LIMITS.pages.pageSize } = {}) {
+  const total = await ModerationCase.countDocuments()
+  const current = Math.min(page, Math.max(1, Math.ceil(total / pageSize)))
+  const cases = await ModerationCase.aggregate([
+    {
+      $addFields: {
+        openFirst: { $cond: [{ $eq: ['$status', 'open'] }, 1, 0] },
+        // caseDto's reportedAt: the latest report, else the opening.
+        latestAt: { $ifNull: [{ $arrayElemAt: ['$reports.at', -1] }, '$createdAt'] },
+      },
+    },
+    { $sort: { openFirst: -1, latestAt: -1, _id: -1 } },
+    { $skip: (current - 1) * pageSize },
+    { $limit: pageSize },
+  ])
+  return { items: cases.map(caseDto), total, page: current, pageSize }
 }
 
 export async function summary() {

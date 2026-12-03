@@ -1,7 +1,10 @@
 import { config } from '../../config/env.js'
 import { ENUMS, JOB_TYPES, SITE_LANGUAGES } from '../../config/enums.js'
+import { LIMITS } from '../../config/limits.js'
+import { AppError } from '../../lib/errors.js'
 import { signedUrl } from '../../lib/files.js'
 import { t } from '../../lib/i18n.js'
+import { paginate } from '../../lib/pages.js'
 import { matchesKeywords, searchText } from '../../lib/skills.js'
 import { versionedCache } from '../../lib/writeVersions.js'
 import { latestPosts } from '../blog/blog.service.js'
@@ -197,14 +200,42 @@ function placeText(job, language, region) {
   return searchText([job.location?.city, country, country && region.of(country), job.country === 'REMOTE' && t(language, 'labels.workPreference.remote')].filter(Boolean).join(' '))
 }
 
+/** A public job as /jobs shows it: what a candidate reads (no saved, applied or match state). */
+function publicJobDto(job, { companyById, logos, clients }, sites) {
+  const company = companyById.get(String(job.companyId))
+  return {
+    ...jobFieldsDto(job),
+    // 2026-11-24: the sector site this job's public page lives on (null: the main site), for its canonical link.
+    homeHost: homeHost(job, sites),
+    agency: agencyCard(job, clients),
+    // The list only holds jobs of approved, active recruiters, so a verified company is one with a verification date.
+    company: { ...publicCompanyDto(company, logos.get(String(job.companyId))), verified: Boolean(company.verifiedAt) },
+  }
+}
+
+/** 2026-12-03: the places that have jobs and how many (the search form's place suggestions), remote ones together. */
+function placeCounts(jobs) {
+  const byKey = new Map()
+  for (const job of jobs) {
+    const remote = job.country === 'REMOTE'
+    if (!remote && !job.location?.city) continue
+    const key = remote ? 'REMOTE' : `${job.location.city}|${job.location.countryCode}`
+    const entry = byKey.get(key) ?? { remote, city: remote ? null : job.location.city, countryCode: remote ? null : job.location.countryCode, count: 0 }
+    entry.count += 1
+    byKey.set(key, entry)
+  }
+  return [...byKey.values()].sort((a, b) => b.count - a.count)
+}
+
 /**
  * GET /landing/jobs (owner 2026-11-16): the public job list behind the landing page's job links, so signed-out visitors
  * browse without signing in. Keywords and place narrow the list and its tab counts; one work mode or employment type
- * picks the tab. Every visible job is returned with the details a candidate reads (no saved, applied or match state).
+ * picks the tab. 2026-12-03: one page of the list ("Show more" asks for the next), `total` the jobs of the list and
+ * `counts.all` the "All jobs" tab; `places=1` adds the places that have jobs (unsearched).
  */
-export async function publicJobs({ language, q, location, workPreference, employmentType, sector, visa, site: host }) {
+export async function publicJobs({ language, q, location, workPreference, employmentType, sector, visa, site: host, page = 1, pageSize = LIMITS.pages.feed, places }) {
   const [cachedData, site, sites] = await Promise.all([publicJobsCache.get('all', publicJobsData), siteByHost(host), activeSites()])
-  const { sectors, companyById, logos, clients } = cachedData
+  const { sectors, companyById } = cachedData
   // 2026-11-24: a sector site lists only its own jobs.
   const jobs = site ? cachedData.jobs.filter((job) => jobOnSite(site, job)) : cachedData.jobs
   const company = (job) => companyById.get(String(job.companyId))
@@ -216,29 +247,32 @@ export async function publicJobs({ language, q, location, workPreference, employ
   )
   // 2026-11-24: one sector narrows the list like a tab; the sector counts come from the searched jobs of the current tab.
   const tabbed = searched.filter((job) => (!workPreference || job.workPreference === workPreference) && (!employmentType || isJobType(job, employmentType)))
-  const items = tabbed.filter((job) => !sector || job.sector === sector)
+  const listed = paginate(sector ? tabbed.filter((job) => job.sector === sector) : tabbed, { page, pageSize })
   return {
-    total: searched.length,
+    ...listed,
+    items: listed.items.map((job) => publicJobDto(job, cachedData, sites)),
     // 2026-11-20: "agency" counts every agency job (the Agency tab).
     counts: {
+      all: searched.length,
       workPreference: countBy(searched, 'workPreference'),
       employmentType: Object.fromEntries(JOB_TYPES.map((type) => [type, searched.filter((job) => isJobType(job, type)).length])),
       sector: sectorCounts(tabbed),
     },
-    items: items.map((job) => ({
-      ...jobFieldsDto(job),
-      // 2026-11-24: the sector site this job's public page lives on (null: the main site), for its canonical link.
-      homeHost: homeHost(job, sites),
-      agency: agencyCard(job, clients),
-      // The list only holds jobs of approved, active recruiters, so a verified company is one with a verification date.
-      company: { ...publicCompanyDto(company(job), logos.get(String(job.companyId))), verified: Boolean(company(job).verifiedAt) },
-    })),
+    ...(places && { places: placeCounts(jobs) }),
   }
+}
+
+/** GET /landing/jobs/:id (2026-12-03): one visible job of this site, for a `?job=` link to a job not on the pages loaded. */
+export async function publicJob({ id, site: host }) {
+  const [cachedData, site, sites] = await Promise.all([publicJobsCache.get('all', publicJobsData), siteByHost(host), activeSites()])
+  const job = cachedData.jobs.find((item) => String(item._id) === id && (!site || jobOnSite(site, item)))
+  if (!job) throw new AppError('NOT_FOUND')
+  return publicJobDto(job, cachedData, sites)
 }
 
 /** What every /landing/jobs answer starts from (cached, see above): the visible jobs, newest first, with their companies, logos and agency clients. */
 async function publicJobsData() {
-  const [jobs, sectors] = await Promise.all([Job.find(await visibleFilter()).sort({ publishedAt: -1 }), sectorNames()])
+  const [jobs, sectors] = await Promise.all([Job.find(await visibleFilter()).sort({ publishedAt: -1, _id: -1 }), sectorNames()])
   const companies = await Company.find({ _id: { $in: [...new Set(jobs.map((job) => String(job.companyId)))] } })
   const [logos, clients] = await Promise.all([logoUrls(companies), agencyClients(jobs)])
   return { jobs, sectors, companyById: new Map(companies.map((company) => [String(company._id), company])), logos, clients }

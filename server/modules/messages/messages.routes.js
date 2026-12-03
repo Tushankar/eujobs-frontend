@@ -26,16 +26,21 @@ async function outreachUnlessOnBooks(req, res, next) {
 
 router.use(requireAuth, requireRole('candidate', ...HIRING_ROLES), (req, res, next) => (isHiring(req.user.role) ? requireApprovedRecruiter(req, res, next) : next()))
 
-router.get('/', async (req, res) => {
-  res.json(await messages.listConversations(req.user, req.company))
+router.get('/', validate({ query: schemas.listQuery }), async (req, res) => {
+  res.json(await messages.listConversations(req.user, req.company, req.query))
+})
+
+// 2026-12-03: which counterparts already have a thread (the "Open conversation" buttons), ids only.
+router.get('/index', async (req, res) => {
+  res.json(await messages.conversationIndex(req.user, req.company))
 })
 
 router.post('/', requireEntitlement('message_send'), outreachUnlessOnBooks, validate({ body: schemas.startBody }), async (req, res) => {
   res.status(201).json(await messages.start(req.user, req.company, req.body))
 })
 
-router.get('/:id/messages', idParams, async (req, res) => {
-  res.json(await messages.getMessages(req.user, req.company, req.params.id))
+router.get('/:id/messages', idParams, validate({ query: schemas.threadQuery }), async (req, res) => {
+  res.json(await messages.getMessages(req.user, req.company, req.params.id, req.query))
 })
 
 router.post('/:id/messages', idParams, requireEntitlement('message_send'), validate({ body: schemas.messageBody }), async (req, res) => {

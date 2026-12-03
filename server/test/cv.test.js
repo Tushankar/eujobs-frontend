@@ -3,13 +3,13 @@ import { existsSync } from 'node:fs'
 import { describe, it } from 'node:test'
 import { absolutePath } from '../lib/files.js'
 import { CandidateProfile } from '../modules/candidates/candidates.model.js'
-import { CvVersion } from '../modules/cv/cv.model.js'
-import { File } from '../modules/files/files.model.js'
+import { CvAccessRequest, CvVersion } from '../modules/cv/cv.model.js'
+import { File, FileAccessLog } from '../modules/files/files.model.js'
 import { User } from '../modules/users/users.model.js'
 import { docx, imagePdf, MB, padded, textPdf } from './helpers/fixtures.js'
 import { api, attach, auth, createUser, useTestDb, useTestUploads } from './helpers/index.js'
 
-useTestDb([User, CvVersion, CandidateProfile, File])
+useTestDb([User, CvVersion, CandidateProfile, File, CvAccessRequest, FileAccessLog])
 useTestUploads()
 
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
@@ -84,5 +84,28 @@ describe('live, download and delete (M-028, M-030)', () => {
     assert.equal(await File.exists({ _id: file._id }), null)
     assert.equal((await CvVersion.findById(two.id)).fileId, null)
     assert.equal((await api().get(`/api/v1/candidate/cv/versions/${two.id}/download`).set(auth(user))).status, 404)
+  })
+})
+
+describe('requests and the download log page (2026-12-03)', () => {
+  it('lists pending requests first, newest first, a page at a time, and pages the download log', async () => {
+    const user = await createUser()
+    const company = new User()._id
+    const day = (n) => new Date(Date.UTC(2026, 10, n))
+    const request = (status, n) => ({ companyId: company, candidateId: user._id, requestedBy: company, reason: 'other', status, createdAt: day(n), updatedAt: day(n) })
+    await CvAccessRequest.insertMany([request('approved', 3), request('pending', 1), request('declined', 2)])
+    const requests = async (query) => (await api().get(`/api/v1/candidate/cv/requests${query}`).set(auth(user))).body
+    const first = await requests('?pageSize=2')
+    assert.deepEqual([first.items.map((item) => item.status), first.total, first.pageSize], [['pending', 'approved'], 3, 2])
+    assert.deepEqual((await requests('?pageSize=2&page=2')).items.map((item) => item.status), ['declined'])
+    // Past the last page: the last page.
+    assert.equal((await requests('?pageSize=2&page=9')).page, 2)
+
+    const fileId = new User()._id
+    await FileAccessLog.insertMany([1, 2, 3].map((n) => ({ fileId, ownerId: user._id, accessorId: company, companyId: company, at: day(n) })))
+    // A view by the candidate themselves (no company) is not listed.
+    await FileAccessLog.create({ fileId, ownerId: user._id, accessorId: user._id, at: day(4) })
+    const log = (await api().get('/api/v1/candidate/cv/downloads?pageSize=2&page=2').set(auth(user))).body
+    assert.deepEqual([log.items.map((item) => item.at), log.total, log.page], [[day(1).toISOString()], 3, 2])
   })
 })

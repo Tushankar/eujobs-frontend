@@ -1,5 +1,6 @@
 import { LIMITS } from '../../config/limits.js'
 import { AppError } from '../../lib/errors.js'
+import { paginate, rowCache } from '../../lib/pages.js'
 import { skillOverlap } from '../../lib/skills.js'
 import { jobFacts, write } from '../ai/ai.facts.js'
 import { PROMPTS } from '../ai/ai.prompts.js'
@@ -76,14 +77,26 @@ async function ranked(company, job) {
   return { people, hidden }
 }
 
-/** GET /agency/talent/ranking?jobId=: the on-books talent for the job, best first, and how many a placement hides. */
-export async function rankTalent(company, jobId) {
+/*
+ * 2026-12-03: the ranking is ordered in JS (scores, skill overlap, the rule check), so it is built once per agency and
+ * job and kept until something it reads is written; each page slices it.
+ */
+const rankings = rowCache(['AgencyMembership', 'AgencyPlacement', 'AgencyAgreement', 'AgencyClient', 'Job', 'User', 'CandidateProfile', 'MatchResult'])
+
+/**
+ * GET /agency/talent/ranking?jobId=&page=: the on-books talent for the job, best first (paged), how many a placement
+ * hides and how many are free for an offer.
+ */
+export async function rankTalent(company, jobId, { page = 1, pageSize = 20 } = {}) {
   const job = await ownAgencyJob(company, jobId)
-  const { people, hidden } = await ranked(company, job)
+  const { people, hidden } = await rankings.get(`${company._id}:${job._id}`, () => ranked(company, job))
+  const result = paginate(people, { page, pageSize })
   return {
     job: { id: String(job._id), title: job.title, status: job.status, startDate: job.agency.startDate ?? null, endDate: job.agency.endDate ?? null },
     hidden,
-    items: people.map(({ membership, user, profile, result, overlap, state, needsAgreement }) => ({
+    free: people.filter((person) => person.state === 'free').length,
+    ...result,
+    items: result.items.map(({ membership, user, profile, result, overlap, state, needsAgreement }) => ({
       membershipId: String(membership._id),
       candidate: {
         id: String(user._id),

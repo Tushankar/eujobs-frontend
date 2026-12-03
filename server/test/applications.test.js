@@ -145,6 +145,13 @@ describe('the apply gate (§3.4, M-043, M-073)', () => {
     assert.notEqual(again.body.id, first.id)
     const list = (await api().get(`${v1}/candidate/applications`).set(auth(user))).body.items
     assert.deepEqual(list.map((item) => item.status), ['applied', 'withdrawn'])
+    // The withdrawn one can't be applied to again while the new application is active.
+    assert.equal(list[1].canReapply, false)
+    // 2026-12-03: one page at a time, filtered by status on the server, with every status's count.
+    const paged = (await api().get(`${v1}/candidate/applications?pageSize=1&page=2`).set(auth(user))).body
+    assert.deepEqual([paged.items.map((item) => item.status), paged.total, paged.page, paged.pageSize, paged.counts], [['withdrawn'], 2, 2, 1, { applied: 1, withdrawn: 1, all: 2 }])
+    assert.deepEqual((await api().get(`${v1}/candidate/applications?status=active`).set(auth(user))).body.items.map((item) => item.status), ['applied'])
+    assert.deepEqual((await api().get(`${v1}/candidate/applications?status=withdrawn`).set(auth(user))).body.total, 1)
 
     // A rejected candidate cannot apply again: not selected is not withdrawn.
     await reject(recruiter, again, false)
@@ -594,5 +601,23 @@ describe('recruiter access to applicants (P4-D11, M-030, M-073)', () => {
     assert.equal((await profile()).status, 200)
     const { recruiter: stranger } = await market()
     assert.equal((await api().get(`${v1}/recruiter/candidates/${hidden._id}`).set(auth(stranger))).status, 404)
+  })
+})
+
+describe('recruiter Applications pages (2026-12-03)', () => {
+  it('pages the table in Mongo, searches names and job titles, opens a notified row on its page and keeps the board whole', async () => {
+    const { recruiter, job } = await market()
+    const rows = []
+    for (const fullName of ['Ana Núñez', 'Ben Ode', 'Cleo Park']) rows.push(await applied(await applicantCandidate({ fullName }), job))
+    const list = async (query) => (await api().get(`${v1}/recruiter/applications${query}`).set(auth(recruiter))).body
+    const second = await list('?page=2&pageSize=2')
+    assert.deepEqual([second.total, second.page, second.pageSize, second.items.length, second.counts.active], [3, 2, 2, 1, 3])
+    // Newest first: the first applicant is on the last page.
+    assert.equal(second.items[0].id, rows[0].id)
+    assert.deepEqual((await list('?page=1&q=nunez')).items.map((row) => row.candidate.fullName), ['Ana Núñez'])
+    assert.equal((await list('?page=1&q=product designer')).total, 3)
+    assert.equal((await list(`?page=1&pageSize=2&focusId=${rows[0].id}`)).page, 2)
+    // Without `page` every row (the Hiring pipeline board).
+    assert.equal((await list(`?jobId=${job._id}`)).items.length, 3)
   })
 })

@@ -123,11 +123,18 @@ describe('admin Candidates and Recruiters (M-161, M-169, M-206)', () => {
     assert.equal(candidate.verification.state, 'verified')
     assert.equal(candidate.verification.submissions.length, 3)
     assert.deepEqual(candidate.applications.map((row) => [row.job.title, row.company, row.status]), [['Senior Product Designer', 'Rae Recruiter Studio', 'applied']])
+    // 2026-12-03: one page of applications and courses by default; "Show more" asks for more, the totals stay.
+    assert.deepEqual([candidate.applicationsTotal, candidate.learning.enrolled, candidate.learning.items.length], [1, 0, 0])
     assert.deepEqual(candidate.plan, { plan: 'free', subscription: null })
     assert.equal(candidate.profile.completeness.percent, 100)
     const detail = (await get(admin, `/admin/users/${recruiter._id}`)).body
     assert.deepEqual([detail.state, detail.company.displayName, detail.jobs.published, detail.applications.total], ['approved', 'Rae Recruiter Studio', 1, 1])
     assert.equal((await get(admin, `/admin/users/${admin._id}`)).status, 404)
+
+    const job2 = await Job.create({ ...jobBody(), companyId: company._id, createdBy: recruiter._id, status: 'published', country: 'GB', requiredSkills: [], preferredSkills: [] })
+    await Application.create({ candidateId: verified._id, jobId: job2._id, companyId: company._id, stageId: stage._id, status: 'applied', consentAt: new Date(), appliedAt: new Date(Date.now() + 1000) })
+    const capped = (await get(admin, `/admin/users/${verified._id}?applications=1`)).body
+    assert.deepEqual([capped.applicationsTotal, capped.applications.map((row) => row.job.id)], [2, [String(job2._id)]])
   })
 })
 

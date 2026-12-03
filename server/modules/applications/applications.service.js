@@ -5,6 +5,8 @@ import { assertAllowed, hire, unhire } from '../agencies/placements.service.js'
 import mongoose from 'mongoose'
 import { AppError, fieldError } from '../../lib/errors.js'
 import { signedUrl } from '../../lib/files.js'
+import { findPage } from '../../lib/pages.js'
+import { foldedRegex } from '../../lib/search.js'
 import { skillOverlap } from '../../lib/skills.js'
 import { candidateSummary, loadProfile } from '../candidates/candidates.service.js'
 import { CandidateProfile } from '../candidates/candidates.model.js'
@@ -68,6 +70,11 @@ async function candidateDtos(user, applications) {
   const jobById = new Map(jobs.map((job) => [String(job._id), job]))
   const companyById = new Map(companies.map((company) => [String(company._id), company]))
   const interviews = await interviewsByApplication(user, applications.map((application) => application._id))
+  // 2026-12-03: Apply again needs the candidate's other active applications, which may be on another page.
+  const withdrawnJobs = applications.filter((application) => application.status === 'withdrawn').map((application) => application.jobId)
+  const activeJobs = new Set(
+    withdrawnJobs.length ? (await Application.distinct('jobId', { candidateId: user._id, jobId: { $in: withdrawnJobs }, status: { $ne: 'withdrawn' } })).map(String) : [],
+  )
 
   return applications.map((application) => {
     const job = jobById.get(String(application.jobId))
@@ -84,6 +91,8 @@ async function candidateDtos(user, applications) {
       // §3.23: the application's interviews, for its activity.
       interviews: interviews.get(String(application._id)) ?? [],
       cv: version ? { number: version.number, originalName: version.originalName, removed: !version.fileId } : null,
+      // Withdrawn, the job still open and no other active application to it: Apply again (a new record).
+      canReapply: application.status === 'withdrawn' && visible.has(String(job._id)) && !activeJobs.has(String(job._id)),
       job: {
         id: String(job._id),
         title: job.title,
@@ -97,9 +106,20 @@ async function candidateDtos(user, applications) {
   })
 }
 
-export async function listCandidateApplications(user) {
-  const items = await candidateDtos(user, await Application.find({ candidateId: user._id }).sort({ appliedAt: -1 }))
-  return { items, total: items.length, page: 1, pageSize: items.length }
+/**
+ * GET /candidate/applications?status=&page=&pageSize= (2026-12-03): one page, newest first; `status` is one status or
+ * `active` (not withdrawn or not selected). `counts` has every status over all the candidate's applications (the tabs).
+ */
+export async function listCandidateApplications(user, { status, page, pageSize }) {
+  const own = { candidateId: user._id }
+  const filter = status === 'active' ? { ...own, ...ACTIVE_FILTER } : { ...own, ...(status && { status }) }
+  const [list, groups] = await Promise.all([
+    findPage(Application, filter, { sort: { appliedAt: -1, _id: -1 }, page, pageSize }),
+    Application.aggregate([{ $match: own }, { $group: { _id: '$status', count: { $sum: 1 } } }]),
+  ])
+  const counts = Object.fromEntries(groups.map((group) => [group._id, group.count]))
+  counts.all = groups.reduce((sum, group) => sum + group.count, 0)
+  return { ...list, items: await candidateDtos(user, list.items), counts }
 }
 
 export async function getCandidateApplication(user, id) {
@@ -268,25 +288,50 @@ async function recruiterDtos(viewer, applications) {
   })
 }
 
+const APPLICATION_ORDER = { appliedAt: -1, _id: -1 }
+
+/** 2026-12-03: the table search (candidate name or headline, job title), as ids for the Mongo filter. */
+async function applicationSearch(scope, q) {
+  const text = foldedRegex(q)
+  const applicants = await Application.distinct('candidateId', scope)
+  const [names, headlines, jobs] = await Promise.all([
+    User.distinct('_id', { _id: { $in: applicants }, fullName: text }),
+    CandidateProfile.distinct('userId', { userId: { $in: applicants }, headline: text }),
+    Job.distinct('_id', { companyId: scope.companyId, title: text }),
+  ])
+  return [{ candidateId: { $in: [...names, ...headlines] } }, { jobId: { $in: jobs } }]
+}
+
+/** The page holding application `focusId` in this filter and order (a notification opens its row), else `page`. */
+async function focusPage(filter, focusId, { page, pageSize }) {
+  const focus = focusId && (await Application.findOne({ ...filter, _id: focusId }, 'appliedAt'))
+  if (!focus) return page
+  const before = await Application.countDocuments({ ...filter, $and: [{ $or: [{ appliedAt: { $gt: focus.appliedAt } }, { appliedAt: focus.appliedAt, _id: { $gt: focus._id } }] }] })
+  return Math.floor(before / pageSize) + 1
+}
+
 /**
  * GET /recruiter/applications. Without a status filter the active applications (board and KPI definition, M-082);
  * `status` lists the withdrawn or not selected ones (M-076, M-090). `counts` follow the job filter only.
+ * 2026-12-03: with `page` one table page (Applications, a job's applicants) searched by `q` in Mongo, and with
+ * `focusId` the page holding that application; without it every row (the Hiring pipeline board needs a job's
+ * whole list to build its columns).
  */
-export async function listCompanyApplications(viewer, company, { jobId, stageId, status }) {
+export async function listCompanyApplications(viewer, company, { jobId, stageId, status, q, focusId, page, pageSize }) {
   const scope = { companyId: company._id, ...(jobId && { jobId }) }
   const filter = status ? { ...scope, status } : { ...scope, ...ACTIVE_FILTER, ...(stageId && { stageId }) }
-  const [applications, counts] = await Promise.all([
-    Application.find(filter).sort({ appliedAt: -1 }),
+  if (q) filter.$or = await applicationSearch(scope, q)
+  const [result, counts] = await Promise.all([
+    page
+      ? focusPage(filter, focusId, { page, pageSize }).then((target) => findPage(Application, filter, { sort: APPLICATION_ORDER, page: target, pageSize }))
+      : Application.find(filter).sort(APPLICATION_ORDER).then((items) => ({ items, total: items.length, page: 1, pageSize: items.length })),
     // Aggregation does not cast ids as queries do.
     Application.aggregate([{ $match: { ...scope, ...(jobId && { jobId: new mongoose.Types.ObjectId(jobId) }) } }, { $group: { _id: '$status', count: { $sum: 1 } } }]),
   ])
   const countOf = (statuses) => counts.filter((entry) => statuses.includes(entry._id)).reduce((sum, entry) => sum + entry.count, 0)
-  const items = await recruiterDtos(viewer, applications)
   return {
-    items,
-    total: items.length,
-    page: 1,
-    pageSize: items.length,
+    ...result,
+    items: await recruiterDtos(viewer, result.items),
     counts: { active: countOf(['applied', 'under_review', 'interview', 'offer', 'hired']), not_selected: countOf(['not_selected']), withdrawn: countOf(['withdrawn']) },
   }
 }

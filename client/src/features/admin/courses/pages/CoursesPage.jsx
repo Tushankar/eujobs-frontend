@@ -6,12 +6,15 @@ import { tableState } from '@/components/common/tableState.js'
 import EmptyState from '@/components/common/EmptyState.jsx'
 import NoticeBanner from '@/components/common/NoticeBanner.jsx'
 import PageTitle from '@/components/common/PageTitle.jsx'
+import Pagination from '@/components/common/Pagination.jsx'
 import StatCard from '@/components/common/StatCard.jsx'
 import ViewToggle from '@/components/common/ViewToggle.jsx'
 import { Button, Icon, SelectField, TextField } from '@/components/ui'
 import { WORKSPACES, workspacePath } from '@/app/workspaces.js'
 import { useGetConfigQuery } from '@/app/api.js'
 import { useErrorText } from '@/lib/forms.js'
+import { usePrefetchNextPage, useUrlPaging } from '@/lib/paging.js'
+import { useUrlFilters } from '@/lib/useUrlFilters.js'
 import { cx } from '@/utils/cx.js'
 import { useGetAdminCoursesQuery, useSetCourseStatusMutation } from '../api.js'
 import CoursesTable from '../components/CoursesTable.jsx'
@@ -29,18 +32,21 @@ export default function CoursesPage() {
   const navigate = useNavigate()
   const audience = useLocation().pathname.endsWith('/recruiter') ? 'recruiter' : 'candidate'
   const { data: config } = useGetConfigQuery()
-  const result = useGetAdminCoursesQuery(audience)
+  // 2026-12-03: the status filter, search, page and page size live in the URL; the server filters and pages.
+  const urlFilters = useUrlFilters()
+  const paging = useUrlPaging(urlFilters)
+  const status = urlFilters.params.get('status') ?? 'all'
+  const q = urlFilters.params.get('q') ?? ''
+  const listQuery = { audience, ...paging.args, ...(status !== 'all' && { status }), ...(q && { q }) }
+  const result = useGetAdminCoursesQuery(listQuery)
+  usePrefetchNextPage('getAdminCourses', listQuery, result.currentData)
   const { data } = result
   const [setStatus] = useSetCourseStatusMutation()
   const moneyLines = useMoneyLines()
-  const [query, setQuery] = useState('')
-  const [status, setStatusFilter] = useState('all')
   const [notice, setNotice] = useState('')
 
-  const courses = data?.items ?? []
-  const table = tableState(result, courses)
-  const needle = query.trim().toLocaleLowerCase()
-  const visible = courses.filter((course) => (status === 'all' || course.status === status) && [course.title, course.category].some((text) => text.toLocaleLowerCase().includes(needle)))
+  const visible = data?.items ?? []
+  const table = tableState(result, visible)
   const tabs = [
     { id: 'candidate', label: t('tabs.candidate'), icon: Users, iconSize: 15 },
     { id: 'recruiter', label: t('tabs.recruiter'), icon: BriefcaseBusiness, iconSize: 15 },
@@ -79,7 +85,10 @@ export default function CoursesPage() {
         value={audience}
         onChange={(next) => {
           setNotice('')
-          navigate(workspacePath(WORKSPACES.admin, next === 'recruiter' ? 'courses/recruiter' : 'courses'))
+          // The search and status filter carry over to the other audience (as before 2026-12-03); the page starts at 1.
+          const keep = new URLSearchParams(urlFilters.params)
+          keep.delete('page')
+          navigate({ pathname: workspacePath(WORKSPACES.admin, next === 'recruiter' ? 'courses/recruiter' : 'courses'), search: keep.size ? `?${keep}` : '' })
         }}
       />
 
@@ -91,15 +100,25 @@ export default function CoursesPage() {
       </div>
 
       <div className={styles.filters}>
-        <TextField variant="filter" className={styles.search} type="search" aria-label={t('filters.search')} placeholder={t('filters.search')} value={query} onChange={(event) => setQuery(event.target.value)} />
-        <SelectField variant="filter" className={styles.status} aria-label={t('filters.status')} value={status} onChange={(event) => setStatusFilter(event.target.value)} options={statusOptions} />
+        <TextField variant="filter" className={styles.search} type="search" aria-label={t('filters.search')} placeholder={t('filters.search')} value={urlFilters.search} onChange={(event) => urlFilters.setSearch(event.target.value)} />
+        <SelectField
+          variant="filter"
+          className={styles.status}
+          aria-label={t('filters.status')}
+          value={status}
+          onChange={(event) => urlFilters.setFilter('status', event.target.value === 'all' ? '' : event.target.value)}
+          options={statusOptions}
+        />
       </div>
 
       {notice && <NoticeBanner>{notice}</NoticeBanner>}
 
       <div className={cx(styles.results, audience === 'recruiter' && styles.recruiterResults)}>
         {table.loading || visible.length > 0 ? (
-          <CoursesTable courses={visible} accentActions={audience === 'recruiter'} onToggleStatus={handleToggleStatus} loading={table.loading} busy={table.busy} />
+          <>
+            <CoursesTable courses={visible} accentActions={audience === 'recruiter'} onToggleStatus={handleToggleStatus} loading={table.loading} busy={table.busy} />
+            {data && <Pagination {...paging.pager(data)} />}
+          </>
         ) : (
           <EmptyState icon={Search} title={t('empty.title')} description={t('empty.text')} />
         )}

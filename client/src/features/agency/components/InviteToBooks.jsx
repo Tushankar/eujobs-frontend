@@ -128,7 +128,8 @@ export default function InviteToBooks({ candidate }) {
   const { t } = useTranslation()
   const errorText = useErrorText()
   const { me } = usePreferences()
-  const { data } = useGetBooksQuery(undefined, { skip: me?.role !== 'agency' })
+  // 2026-12-03: only this person's row (the books page).
+  const { data } = useGetBooksQuery({ candidateId: candidate.id }, { skip: me?.role !== 'agency' })
   const [invite, { isLoading: inviting }] = useInviteTalentMutation()
   const [act, { isLoading: accepting }] = useTalentActionMutation()
   const [failure, setFailure] = useState(null)

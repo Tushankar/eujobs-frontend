@@ -147,6 +147,14 @@ describe('the books', () => {
     await publish(agency)
     const [onBooks] = (await talent(agency, 'active')).items
     assert.deepEqual([onBooks.status, onBooks.acceptedVersion, onBooks.needsAgreement], ['active', 1, true])
+    // 2026-12-03: a Talent tab, one person's row, and pages with counts over everyone.
+    const tab = async (query) => (await api().get(`${v1}/agency/talent`).query(query).set(auth(agency))).body
+    assert.deepEqual((await tab({ tab: 'books' })).items.map((item) => item.id), [request.id])
+    assert.deepEqual([(await tab({ tab: 'requests' })).total, (await tab({ candidateId: String(candidate._id) })).items.length], [0, 1])
+    await join(await listedCandidate(), company)
+    await join(await listedCandidate(), company)
+    const paged = await tab({ tab: 'requests', page: 2, pageSize: 1 })
+    assert.deepEqual([paged.items.length, paged.total, paged.page, paged.pageSize, paged.counts], [1, 2, 2, 1, { active: 1, requested: 2 }])
     assert.equal((await api().get(`${v1}/agency/agreement`).set(auth(agency))).body.current.agreed, 0)
     assert.equal((await agree(candidate, request.id, 2)).body.needsAgreement, false)
     assert.deepEqual((await agree(candidate, request.id, 2)).body.error.params, { reason: 'already_agreed' })

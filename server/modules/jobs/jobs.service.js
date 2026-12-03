@@ -4,7 +4,9 @@ import { addStandardNames } from '../../lib/ai.js'
 import { removeFiles, signedUrl, storeFile } from '../../lib/files.js'
 import { actorFor, recordAudit, SYSTEM_ACTOR } from '../../lib/audit.js'
 import { AppError, fieldError } from '../../lib/errors.js'
-import { paginate } from '../../lib/pages.js'
+import { t } from '../../lib/i18n.js'
+import { findPage } from '../../lib/pages.js'
+import { foldedRegex } from '../../lib/search.js'
 import { searchText, skillEntries } from '../../lib/skills.js'
 import { validationError } from '../../lib/validate.js'
 import { Company } from '../companies/companies.model.js'
@@ -279,16 +281,17 @@ async function ownJob(company, id) {
 /**
  * Admin › Jobs (M-046, P9-Q5, P10-Q4, P10-Q15): every job of every status, newest first, with its company's display
  * name and its open moderation case; filtered by status, country (`job.country`, REMOTE included) and a search in
- * the title and company, server-paginated.
+ * the title and company, paged in Mongo (2026-12-03).
  */
 export async function adminJobs(admin, { q, status, country, ...page }) {
-  const jobs = await Job.find({ ...(status && { status }), ...(country && { country }) }).sort({ publishedAt: -1, createdAt: -1 })
-  const companies = new Map((await Company.find({ _id: { $in: jobs.map((job) => job.companyId) } }, 'displayName')).map((company) => [String(company._id), company]))
-  const needle = q && searchText(q)
   // A job whose company no longer exists is not listed (nothing can be done with it).
-  const listed = jobs.filter((job) => companies.has(String(job.companyId)))
-  const matching = needle ? listed.filter((job) => [job.title, companies.get(String(job.companyId)).displayName].some((text) => searchText(text).includes(needle))) : listed
-  const result = paginate(matching, page)
+  const filter = { ...(status && { status }), ...(country && { country }), companyId: { $in: await Company.distinct('_id') } }
+  if (q) {
+    const text = foldedRegex(q)
+    filter.$or = [{ title: text }, { companyId: { $in: await Company.distinct('_id', { displayName: text }) } }]
+  }
+  const result = await findPage(Job, filter, { sort: { publishedAt: -1, createdAt: -1, _id: -1 }, ...page })
+  const companies = new Map((await Company.find({ _id: { $in: result.items.map((job) => job.companyId) } }, 'displayName')).map((company) => [String(company._id), company]))
   const [found, logos] = await Promise.all([
     ModerationCase.find({ targetType: 'job', targetId: { $in: result.items.map((job) => job._id) }, status: 'open' }, 'targetId'),
     logoUrlsById(result.items.map((job) => job.companyId), admin._id),
@@ -303,11 +306,62 @@ export async function adminJobs(admin, { q, status, country, ...page }) {
   }
 }
 
-export async function listJobs(company) {
-  const jobs = await Job.find({ companyId: company._id }).sort({ updatedAt: -1 })
-  const statusCounts = Object.fromEntries(Job.schema.path('status').enumValues.map((status) => [status, jobs.filter((job) => job.status === status).length]))
-  const items = jobs.map((job) => jobDto(job, company))
-  return { items, total: items.length, page: 1, pageSize: items.length, statusCounts }
+/** The catalogue order of the tabs and the Status sort (published, paused, draft, closed). */
+const JOB_STATUSES = Job.schema.path('status').enumValues
+
+/**
+ * 2026-12-03: the Jobs table's search runs in Mongo over what the recruiter reads in a row: the title, the city, the
+ * country name, the work preference and the employment type (labels in the recruiter's language).
+ */
+async function recruiterJobSearch(company, q, language) {
+  const needle = searchText(q)
+  const label = (key, value) => searchText(t(language, `labels.${key}.${value}`)).includes(needle)
+  const names = new Intl.DisplayNames([language], { type: 'region' })
+  const regionName = (code) => {
+    try {
+      return names.of(code) ?? ''
+    } catch {
+      return ''
+    }
+  }
+  const codes = (await Job.distinct('location.countryCode', { companyId: company._id })).filter((code) => code && searchText(regionName(code)).includes(needle))
+  const text = foldedRegex(q)
+  return [
+    { title: text },
+    { 'location.city': text },
+    ...(codes.length ? [{ 'location.countryCode': { $in: codes } }] : []),
+    ...(label('workPreference', 'remote') ? [{ country: 'REMOTE' }] : []),
+    { workPreference: { $in: Job.schema.path('workPreference').enumValues.filter((value) => label('workPreference', value)) } },
+    { employmentType: { $in: Job.schema.path('employmentType').enumValues.filter((value) => label('employmentType', value)) } },
+  ]
+}
+
+/**
+ * The recruiter's jobs (M-040) with the count per status over all of them. Without `page` (pickers, Overview, the
+ * publish lock) every job, last edited first; with it (2026-12-03) one page of the Jobs table, filtered by the tab
+ * (`status`) and the search, sorted by Role (in the recruiter's language), Candidates or Status (catalogue order).
+ */
+export async function listJobs(company, { page, pageSize, status, q, sort, direction } = {}, language = 'en') {
+  const counted = await Job.aggregate([{ $match: { companyId: company._id } }, { $group: { _id: '$status', count: { $sum: 1 } } }])
+  const statusCounts = Object.fromEntries(JOB_STATUSES.map((name) => [name, counted.find((row) => row._id === name)?.count ?? 0]))
+  if (!page) {
+    const items = (await Job.find({ companyId: company._id }).sort({ updatedAt: -1, _id: -1 })).map((job) => jobDto(job, company))
+    return { items, total: items.length, page: 1, pageSize: items.length, statusCounts }
+  }
+  const filter = { companyId: company._id, ...(status && { status }), ...(q && { $or: await recruiterJobSearch(company, q, language) }) }
+  const way = direction === 'asc' ? 1 : -1
+  const order = { title: { title: way }, relevantCount: { relevantCount: way }, status: { statusRank: way } }[sort] ?? { updatedAt: -1 }
+  const total = await Job.countDocuments(filter)
+  const current = Math.min(page, Math.max(1, Math.ceil(total / pageSize)))
+  const pipeline = Job.aggregate([
+    { $match: filter },
+    { $addFields: { statusRank: { $indexOfArray: [JOB_STATUSES, '$status'] } } },
+    { $sort: { ...order, _id: sort ? way : -1 } },
+    { $skip: (current - 1) * pageSize },
+    { $limit: pageSize },
+  ])
+  const rows = await (sort === 'title' ? pipeline.collation({ locale: language }) : pipeline)
+  return { items: rows.map((row) => jobDto(Job.hydrate(row), company)), total, page: current, pageSize, statusCounts }
 }
 
 export async function getJob(company, id) {

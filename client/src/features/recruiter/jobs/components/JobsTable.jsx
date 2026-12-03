@@ -116,8 +116,8 @@ function ManageMenu({ job, onStatus, onRequestClose, onRequestDelete, publishLoc
  * Role / Candidates / Status headers sortable. Publishing an incomplete draft opens the wizard at the first
  * invalid step (M-039).
  */
-/** `loading` shows the header over placeholder rows while the jobs load. */
-export default function JobsTable({ jobs, sort, onSort, caption, loading = false }) {
+/** `loading` shows the header over placeholder rows while the jobs load; `busy` dims the rows while another page loads. */
+export default function JobsTable({ jobs, sort, onSort, caption, loading = false, busy = false }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const errorText = useErrorText()
@@ -154,7 +154,7 @@ export default function JobsTable({ jobs, sort, onSort, caption, loading = false
         </p>
       )}
       <div className={styles.scroll}>
-        <table className={styles.table} aria-busy={loading || undefined}>
+        <table className={styles.table} aria-busy={loading || busy || undefined}>
           <caption className="sr-only">{loading ? `${caption} — ${t('common:loading')}` : caption}</caption>
           <colgroup>
             <col style={{ width: '32%' }} />
@@ -176,7 +176,7 @@ export default function JobsTable({ jobs, sort, onSort, caption, loading = false
               </th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className={cx(busy && !loading && styles.busy)}>
             {loading &&
               Array.from({ length: SKELETON_ROWS }, (_, row) => (
                 <tr key={row} className={styles.row} aria-hidden="true">

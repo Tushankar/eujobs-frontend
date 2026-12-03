@@ -141,7 +141,8 @@ describe('finding jobs by sector', () => {
     const landing = (await api().get(`${v1}/landing`)).body
     assert.deepEqual(landing.counts.sector, { healthcare: 1, it_software: 1 })
     const list = (await api().get(`${v1}/landing/jobs?sector=healthcare`)).body
-    assert.deepEqual([list.items.map((job) => job.id), list.counts.sector, list.total], [[nurse.id], { healthcare: 1, it_software: 1 }, 2])
+    // 2026-12-03: `total` counts the list (one page of it is returned), `counts.all` the "All jobs" tab.
+    assert.deepEqual([list.items.map((job) => job.id), list.counts.sector, list.total, list.counts.all], [[nurse.id], { healthcare: 1, it_software: 1 }, 1, 2])
     assert.equal((await api().get(`${v1}/landing/jobs?q=nurse&sector=it_software`)).body.items.length, 0)
   })
 

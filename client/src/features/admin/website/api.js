@@ -3,7 +3,8 @@ import { api, formData } from '@/app/api.js'
 /* Admin › Website (2026-11-13): blog posts (`content.view` / `content.manage`), newsletter subscribers and job sectors (2026-11-24). */
 export const websiteApi = api.injectEndpoints({
   endpoints: (build) => ({
-    getAdminPosts: build.query({ query: () => '/admin/content/blog', providesTags: ['AdminBlog'] }),
+    // 2026-12-03: paged ({ page, pageSize }); the tab count reads `total` of page 1.
+    getAdminPosts: build.query({ query: (params) => ({ url: '/admin/content/blog', params }), providesTags: ['AdminBlog'] }),
     getAdminPost: build.query({ query: (id) => `/admin/content/blog/${id}`, providesTags: ['AdminBlog'] }),
     createPost: build.mutation({ query: (body) => ({ url: '/admin/content/blog', method: 'POST', body }), invalidatesTags: ['AdminBlog'] }),
     updatePost: build.mutation({ query: ({ id, ...body }) => ({ url: `/admin/content/blog/${id}`, method: 'PATCH', body }), invalidatesTags: ['AdminBlog'] }),
@@ -52,7 +53,7 @@ export const websiteApi = api.injectEndpoints({
       providesTags: ['Subscribers'],
     }),
     // 2026-11-19: newsletter issues (jobs, posts and a per-language intro, sent to the confirmed subscribers).
-    getNewsletterIssues: build.query({ query: () => '/admin/content/newsletter', providesTags: ['NewsletterIssues'] }),
+    getNewsletterIssues: build.query({ query: (params) => ({ url: '/admin/content/newsletter', params }), providesTags: ['NewsletterIssues'] }),
     getNewsletterIssue: build.query({
       query: (id) => `/admin/content/newsletter/${id}`,
       providesTags: ['NewsletterIssues'],

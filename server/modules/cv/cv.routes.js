@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
+import { pageQueryOf } from '../../lib/pages.js'
 import { objectId, validate } from '../../lib/validate.js'
 import { requireAuth, requireRole } from '../../middleware/auth.js'
 import { requireEntitlement } from '../../middleware/entitlements.js'
@@ -58,8 +59,10 @@ router.delete('/drafts/:id', versionParams, async (req, res) => {
   res.json(await cv.listVersions(req.user))
 })
 
-router.get('/requests', async (req, res) => {
-  res.json(await cv.listRequests(req.user))
+// 2026-12-03: the requests and the download log page.
+const logQuery = validate({ query: z.object(pageQueryOf(cv.CV_LOG_PAGE)) })
+router.get('/requests', logQuery, async (req, res) => {
+  res.json(await cv.listRequests(req.user, req.query))
 })
 
 const decisionBody = z.object({ decision: z.enum(['approved', 'declined']), versionId: objectId.optional() })
@@ -68,8 +71,8 @@ router.post('/requests/:id/decision', versionParams, validate({ body: decisionBo
   res.json(await cv.listRequests(req.user))
 })
 
-router.get('/downloads', async (req, res) => {
-  res.json(await cv.listDownloads(req.user))
+router.get('/downloads', logQuery, async (req, res) => {
+  res.json(await cv.listDownloads(req.user, req.query))
 })
 
 export default router

@@ -2,6 +2,8 @@ import { HIRING_ROLES, isHiring } from '../../config/enums.js'
 import { Router } from 'express'
 import { assertApprovedRecruiter, requireAuth, requireVerifiedEmail } from '../../middleware/auth.js'
 import { z } from 'zod'
+import { LIMITS } from '../../config/limits.js'
+import { pageQueryOf } from '../../lib/pages.js'
 import { objectId, validate } from '../../lib/validate.js'
 import { switchesBody } from '../notifications/notifications.schemas.js'
 import { setEmailSwitches } from '../notifications/notifications.service.js'
@@ -60,9 +62,10 @@ router.post('/tour', async (req, res) => {
   res.json(await users.meDto(req.user))
 })
 
-// 2026-11-18: signed-in devices and sign-in history (Settings › Data & account; admin Settings).
-router.get('/sessions', async (req, res) => {
-  res.json(await sessions.listSessions(req.user, req.sessionId))
+// 2026-11-18: signed-in devices and sign-in history (Settings › Data & account; admin Settings); 2026-12-03: paged.
+const sessionsQuery = z.object({ filter: z.enum(['all', 'success', 'failed']).default('all'), ...pageQueryOf(LIMITS.pages.feed) })
+router.get('/sessions', validate({ query: sessionsQuery }), async (req, res) => {
+  res.json(await sessions.listSessions(req.user, req.sessionId, req.query))
 })
 
 router.delete('/sessions/:id', validate({ params: z.object({ id: objectId }) }), async (req, res) => {

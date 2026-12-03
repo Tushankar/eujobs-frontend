@@ -301,6 +301,9 @@ describe('reading notifications (P11b-Q2, Q4, Q10)', () => {
     assert.deepEqual([all.total, all.unread, all.items[0].path], [3, 3, `/recruiter/applications/${applications[2].id}`])
     assert.deepEqual(await counters(recruiter), { unread: 3, sections: { applications: 3 } })
     assert.equal((await feed(recruiter, '?pageSize=2')).items.length, 2)
+    // 2026-12-03: the page's "Show more" asks for the next page.
+    const second = await feed(recruiter, '?pageSize=2&page=2')
+    assert.deepEqual([second.items.map((item) => item.path), second.total, second.page], [[`/recruiter/applications/${applications[0].id}`], 3, 2])
 
     const opened = await post(recruiter, `/notifications/${all.items[0].id}/open`)
     assert.deepEqual(opened.body, { available: true, path: `/recruiter/applications/${applications[2].id}` })

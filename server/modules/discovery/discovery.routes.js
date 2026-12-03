@@ -50,12 +50,12 @@ candidatesRouter.post('/:id/cv-requests', candidateParams, requireEntitlement('o
   res.status(201).json(await discoveryService.candidateCv(req.user, req.company, req.params.id))
 })
 
-candidatesRouter.get('/:id/activity', ...candidate, async (req, res) => {
-  res.json(await discoveryService.activity(req.company, req.params.id))
+candidatesRouter.get('/:id/activity', ...candidate, validate({ query: schemas.feedQuery }), async (req, res) => {
+  res.json(await discoveryService.activity(req.company, req.params.id, req.query))
 })
 
-candidatesRouter.get('/:id/notes', ...candidate, async (req, res) => {
-  res.json(await discoveryService.listNotes(req.user, req.company, req.params.id))
+candidatesRouter.get('/:id/notes', ...candidate, validate({ query: schemas.feedQuery }), async (req, res) => {
+  res.json(await discoveryService.listNotes(req.user, req.company, req.params.id, req.query))
 })
 
 candidatesRouter.post('/:id/notes', ...candidate, validate({ body: schemas.noteBody }), async (req, res) => {

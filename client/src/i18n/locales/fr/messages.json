@@ -20,6 +20,7 @@
   "deletedUser": "Utilisateur supprimé",
   "thread": {
     "back": "Retour aux messages",
+    "earlier": "Charger les messages précédents",
     "messages": "Messages de cette conversation",
     "notFound": "Conversation introuvable",
     "notFoundText": "Elle a peut-être été supprimée, ou elle appartient à un autre compte.",

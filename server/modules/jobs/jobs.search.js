@@ -1,6 +1,7 @@
 import { HIRING_ROLES } from '../../config/enums.js'
 import { AppError } from '../../lib/errors.js'
 import { t } from '../../lib/i18n.js'
+import { paginate, rowCache } from '../../lib/pages.js'
 import { matchesKeywords, searchText, skillOverlap, skillSet } from '../../lib/skills.js'
 import { versionedCache } from '../../lib/writeVersions.js'
 import { AgencyClient, AgencyMembership, AgencyPlacement } from '../agencies/agencies.model.js'
@@ -84,7 +85,7 @@ export function agencyCard(job, clients) {
  * that do not depend on each other run together (perf 2026-11-24); `cards: false` skips what only cards and For you's
  * order read (logos, verified owners, saved ids, memberships) for callers that only count.
  */
-async function cardContext(user, jobs, { cards = true } = {}) {
+async function cardContext(user, jobs, { cards = true, memberships: withMemberships = cards } = {}) {
   const jobIds = jobs.map((job) => job._id)
   const agencyIds = [...new Set(jobs.filter((job) => job.agency).map((job) => String(job.companyId)))]
   const [{ companies, logos, activeOwners }, profile, saved, applied, clients, memberships, placements, { scored, results }] = await Promise.all([
@@ -104,7 +105,7 @@ async function cardContext(user, jobs, { cards = true } = {}) {
     ),
     // 2026-11-20: agency jobs: the client, the candidate's membership with the agency and the placement rule check.
     agencyClients(jobs),
-    cards && agencyIds.length
+    withMemberships && agencyIds.length
       ? AgencyMembership.find({ candidateId: user._id, companyId: { $in: agencyIds } }, 'companyId status').then((entries) => new Map(entries.map((entry) => [String(entry.companyId), { id: String(entry._id), status: entry.status }])))
       : new Map(),
     AgencyPlacement.find({ candidateId: user._id, status: 'confirmed' }),
@@ -198,11 +199,39 @@ export function haystack(job, company, language, sectors) {
 
 const newest = (a, b) => (b.publishedAt?.getTime() ?? 0) - (a.publishedAt?.getTime() ?? 0)
 
-/** GET /jobs: the view's jobs with filters and sort (all rows, §2.3). */
-export async function searchJobs(user, query) {
+/*
+ * 2026-12-03 (every list pages): filters, keywords and the score sorts run in JS, so the whole ordered list of a
+ * search (or For you) is kept per candidate and arguments until a write that can change it (or a minute); each page
+ * then builds the cards of its own jobs only.
+ */
+const rankedJobs = rowCache(['Job', 'Company', 'User', 'CandidateProfile', 'Subscription', 'MatchResult', 'Application', 'AgencyPlacement', 'AgencyMembership', 'AgencyClient', 'Sector'])
+
+/** Jobs by id in the order of `ids` (a job deleted since the list was kept is left out). */
+async function jobsInOrder(ids) {
+  const byId = new Map((await Job.find({ _id: { $in: ids } })).map((job) => [String(job._id), job]))
+  return ids.map((id) => byId.get(id)).filter(Boolean)
+}
+
+/** One page of ordered job ids as this candidate's cards; without `paging`, all of them. */
+async function cardPage(user, ids, paging = { page: 1, pageSize: Math.max(1, ids.length) }) {
+  const { items, ...rest } = paginate(ids, paging)
+  const jobs = await jobsInOrder(items)
+  const context = await cardContext(user, jobs)
+  return { items: jobs.map((job) => context.card(job)), ...rest }
+}
+
+/** GET /jobs: the view's jobs with filters and sort, a page at a time (2026-12-03). */
+export async function searchJobs(user, { page, pageSize, ...query }) {
   const view = viewOf(user)
+  const ids = await rankedJobs.get(`search:${user._id}:${view}:${user.language}:${JSON.stringify(query)}`, () => searchIds(user, view, query))
+  const currency = MIXED_CURRENCIES.includes(view) ? null : ((await Country.findOne({ code: view }, 'currency'))?.currency ?? null)
+  return { ...(await cardPage(user, ids, { page, pageSize })), view: { country: view, currency } }
+}
+
+/** The ids of every job of the search, in its order. */
+async function searchIds(user, view, query) {
   const jobs = await Job.find({ ...(await visibleFilter()), ...viewFilter(view) })
-  const [context, sectors] = await Promise.all([cardContext(user, jobs), sectorNames()])
+  const [context, sectors] = await Promise.all([cardContext(user, jobs, { cards: false }), sectorNames()])
   const kept = jobs.filter((job) => {
     if (query.sector.length && !query.sector.includes(job.sector)) return false
     if (query.workPreference.length && !query.workPreference.includes(job.workPreference)) return false
@@ -220,9 +249,7 @@ export async function searchJobs(user, query) {
     newest,
     salary: (a, b) => (annualTop(b.salary) ?? -1) - (annualTop(a.salary) ?? -1) || newest(a, b),
   }
-  const items = kept.sort(sorters[query.sort]).map((job) => context.card(job))
-  const currency = MIXED_CURRENCIES.includes(view) ? null : ((await Country.findOne({ code: view }, 'currency'))?.currency ?? null)
-  return { items, total: items.length, page: 1, pageSize: items.length, view: { country: view, currency } }
+  return kept.sort(sorters[query.sort]).map((job) => String(job._id))
 }
 
 /**
@@ -230,30 +257,30 @@ export async function searchJobs(user, query) {
  * `forYou` (the "For you" list and its Overview count): jobs the candidate applied to (not withdrawn, as the card's
  * Applied button, owner 2026-11-20) and agency jobs their placements block until a later day (phase 6, owner
  * 2026-11-23) are left out; jobs of agencies they are on the books of rank a little higher. AI insights and learning
- * keep the plain ranking.
+ * keep the plain ranking (all of it); `page`/`pageSize` (GET /jobs/recommended, 2026-12-03) give one page.
  */
-export async function recommendedJobs(user, { now = Date.now(), forYou = false } = {}) {
-  const jobs = await Job.find({ ...(await visibleFilter()), ...viewFilter(viewOf(user)) })
-  const context = await cardContext(user, jobs)
-  const cards = jobs
-    .filter(context.relevant)
-    .sort(forYou ? context.forYou : context.byScore)
-    .filter((job) => !forYou || !context.hidden(job))
-    .map((job) => ({ job, card: context.card(job) }))
-  const newThisWeek = cards.filter(({ job }) => publishedThisWeek(job, now)).length
-  return { items: cards.map(({ card }) => card), total: cards.length, newThisWeek, byScore: Boolean(context.scored) }
+export async function recommendedJobs(user, { now = Date.now(), forYou = false, page, pageSize } = {}) {
+  const ranked = await rankedRecommended(user, forYou)
+  const list = await cardPage(user, ranked.ids, page ? { page, pageSize } : undefined)
+  return { ...list, newThisWeek: thisWeek(ranked, now), byScore: ranked.byScore }
+}
+
+/** recommendedJobs' ids in order, their publication times and whether scores ranked them (kept, 2026-12-03). */
+function rankedRecommended(user, forYou) {
+  const view = viewOf(user)
+  return rankedJobs.get(`${forYou ? 'forYou' : 'recommended'}:${user._id}:${view}`, async () => {
+    const jobs = await Job.find({ ...(await visibleFilter()), ...viewFilter(view) })
+    const context = await cardContext(user, jobs, { cards: false, memberships: forYou })
+    const kept = jobs
+      .filter(context.relevant)
+      .sort(forYou ? context.forYou : context.byScore)
+      .filter((job) => !forYou || !context.hidden(job))
+    return { ids: kept.map((job) => String(job._id)), published: kept.map((job) => job.publishedAt?.getTime() ?? null), byScore: Boolean(context.scored) }
+  })
 }
 
 // M-053: "+N this week" = published in the last 7 days.
-const publishedThisWeek = (job, now) => Boolean(job.publishedAt) && job.publishedAt.getTime() >= now - 7 * DAY_MS
-
-/** The Overview's For you numbers (perf 2026-11-24): the jobs recommendedJobs(user, { forYou: true }) lists, counted without cards. */
-async function forYouCounts(user, now) {
-  const jobs = await Job.find({ ...(await visibleFilter()), ...viewFilter(viewOf(user)) })
-  const context = await cardContext(user, jobs, { cards: false })
-  const kept = jobs.filter((job) => context.relevant(job) && !context.hidden(job))
-  return { total: kept.length, newThisWeek: kept.filter((job) => publishedThisWeek(job, now)).length, byScore: Boolean(context.scored) }
-}
+const thisWeek = ({ published }, now) => published.filter((at) => at != null && at >= now - 7 * DAY_MS).length
 
 export async function isVisible(job) {
   return Boolean(await Job.exists({ _id: job._id, ...(await visibleFilter()) }))
@@ -268,16 +295,17 @@ export async function jobDetails(user, id) {
   return { ...(await cardContext(user, [job])).card(job), accepting }
 }
 
-/** M-065: saved jobs, newest first; jobs that stopped accepting stay listed with that state. */
-export async function savedJobs(user) {
-  const entries = await SavedJob.find({ candidateId: user._id }).sort({ createdAt: -1 })
-  const jobs = await Job.find({ _id: { $in: entries.map((entry) => entry.jobId) }, status: { $ne: 'draft' } })
-  const visible = new Set((await Job.find({ _id: { $in: jobs.map((job) => job._id) }, ...(await visibleFilter()) }, '_id')).map((job) => String(job._id)))
-  const byId = new Map(jobs.map((job) => [String(job._id), job]))
-  const ordered = entries.map((entry) => byId.get(String(entry.jobId))).filter(Boolean)
-  const context = await cardContext(user, ordered)
-  const items = ordered.map((job) => ({ ...context.card(job), accepting: visible.has(String(job._id)) }))
-  return { items, total: items.length, page: 1, pageSize: items.length }
+/** M-065: saved jobs, newest first, a page at a time (2026-12-03); jobs that stopped accepting stay listed with that state. */
+export async function savedJobs(user, paging) {
+  const entries = await SavedJob.find({ candidateId: user._id }, 'jobId').sort({ createdAt: -1, _id: -1 })
+  const kept = new Set((await Job.find({ _id: { $in: entries.map((entry) => entry.jobId) }, status: { $ne: 'draft' } }, '_id')).map((job) => String(job._id)))
+  const { items: ids, ...rest } = paginate(entries.map((entry) => String(entry.jobId)).filter((id) => kept.has(id)), paging)
+  const jobs = await jobsInOrder(ids)
+  const [visible, context] = await Promise.all([
+    Job.find({ _id: { $in: ids }, ...(await visibleFilter()) }, '_id').then((rows) => new Set(rows.map((job) => String(job._id)))),
+    cardContext(user, jobs),
+  ])
+  return { items: jobs.map((job) => ({ ...context.card(job), accepting: visible.has(String(job._id)) })), ...rest }
 }
 
 export async function saveJob(user, jobId) {
@@ -293,10 +321,11 @@ export function unsaveJob(user, jobId) {
 /** GET /candidate/overview: Recommended jobs (M-053), saved jobs and profile views (M-184). */
 export async function candidateOverview(user, now = Date.now()) {
   const [recommended, savedCount, last30, previous30] = await Promise.all([
-    forYouCounts(user, now),
+    // 2026-12-03: the same kept list as For you, so the count and the list always agree.
+    rankedRecommended(user, true),
     SavedJob.countDocuments({ candidateId: user._id }),
     ProfileView.countDocuments({ candidateId: user._id, at: { $gte: new Date(now - 30 * DAY_MS) } }),
     ProfileView.countDocuments({ candidateId: user._id, at: { $gte: new Date(now - 60 * DAY_MS), $lt: new Date(now - 30 * DAY_MS) } }),
   ])
-  return { recommended: { count: recommended.total, newThisWeek: recommended.newThisWeek, byScore: recommended.byScore }, savedJobs: savedCount, profileViews: { last30, previous30 } }
+  return { recommended: { count: recommended.ids.length, newThisWeek: thisWeek(recommended, now), byScore: recommended.byScore }, savedJobs: savedCount, profileViews: { last30, previous30 } }
 }

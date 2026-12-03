@@ -2,19 +2,26 @@ import { hiringPath } from '@/app/roles.js'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
+import { useGetConfigQuery } from '@/app/api.js'
 import { Avatar, Icon } from '@/components/ui'
 import PillBadge from '@/components/common/PillBadge.jsx'
-import { useGetCompanyApplicationsQuery } from '@/features/recruiter/applications/api.js'
+import ShowMore from '@/components/common/ShowMore.jsx'
+import { useGetJobApplicantsInfiniteQuery } from '@/features/recruiter/applications/api.js'
 import { useShortlist } from '../utils/useShortlist.js'
 import JobAiShortlist, { ShortlistButton } from './JobAiShortlist.jsx'
 import { PeopleRowsSkeleton } from './JobTalentList.jsx'
 import styles from './JobTalentList.module.css'
 
-/** The job's active applications with their stage (Phase 6 task 3); the full list opens Applications filtered by the job. */
+/**
+ * The job's active applications with their stage (Phase 6 task 3); the full list opens Applications filtered by the job.
+ * 2026-12-03: newest first, a page at a time with "Show more".
+ */
 export default function JobApplicantsList({ jobId }) {
   const { t } = useTranslation()
-  const { data, isLoading } = useGetCompanyApplicationsQuery({ jobId })
-  const applications = data?.items ?? []
+  const { data: config } = useGetConfigQuery()
+  const { data, isLoading, fetchNextPage, isFetchingNextPage } = useGetJobApplicantsInfiniteQuery({ jobId, pageSize: config?.limits.pages.feed ?? 12 })
+  const applications = data?.pages.flatMap((page) => page.items) ?? []
+  const total = data?.pages[0]?.total ?? 0
   // 2026-11-17: the AI shortlist of the newest unreviewed applicants (Recruiter Plus).
   const shortlist = useShortlist(jobId)
   return (
@@ -45,6 +52,7 @@ export default function JobApplicantsList({ jobId }) {
           ))}
         </ul>
       )}
+      <ShowMore shown={applications.length} total={total} loading={isFetchingNextPage} onMore={() => fetchNextPage()} />
     </section>
   )
 }

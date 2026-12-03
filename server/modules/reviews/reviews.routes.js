@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { ENUMS, HIRING_ROLES, isHiring } from '../../config/enums.js'
 import { LIMITS } from '../../config/limits.js'
+import { pageQuery } from '../../lib/pages.js'
 import { objectId, validate } from '../../lib/validate.js'
 import { requireApprovedRecruiter, requireAuth, requireRole } from '../../middleware/auth.js'
 import { requirePermission } from '../../middleware/permissions.js'
@@ -30,8 +31,8 @@ ownRouter.delete('/', async (req, res) => {
 export const adminRouter = Router()
 adminRouter.use(requireAuth, requireRole('admin'), requirePermission('moderation.manage'))
 
-adminRouter.get('/', validate({ query: z.object({ status: z.enum(ENUMS.reviewStatus).default('pending') }) }), async (req, res) => {
-  res.json(await reviews.listForAdmin(req.query.status))
+adminRouter.get('/', validate({ query: z.object({ status: z.enum(ENUMS.reviewStatus).default('pending'), ...pageQuery }) }), async (req, res) => {
+  res.json(await reviews.listForAdmin(req.query.status, req.query))
 })
 
 const decisionBody = z.object({ action: z.enum(['approve', 'reject']), reason: z.string().trim().max(LIMITS.moderationReason.max).default('') })
