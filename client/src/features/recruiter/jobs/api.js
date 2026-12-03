@@ -11,7 +11,8 @@ const JOB_CHANGES = ['RecruiterJobs', 'RecruiterOverview', 'Discovery']
 
 export const recruiterJobsApi = api.injectEndpoints({
   endpoints: (build) => ({
-    getRecruiterJobs: build.query({ query: () => '/recruiter/jobs', providesTags: ['RecruiterJobs'] }),
+    // 2026-12-03: with `page` one page of the Jobs table (tab, search, sort); without arguments every job (pickers).
+    getRecruiterJobs: build.query({ query: (params) => ({ url: '/recruiter/jobs', params }), providesTags: ['RecruiterJobs'] }),
     getRecruiterJob: build.query({ query: (id) => `/recruiter/jobs/${id}`, providesTags: ['RecruiterJobs'] }),
     createJob: build.mutation({ query: (body) => ({ url: '/recruiter/jobs', method: 'POST', body }), invalidatesTags: JOB_CHANGES }),
     updateJob: build.mutation({ query: ({ id, body }) => ({ url: `/recruiter/jobs/${id}`, method: 'PUT', body }), invalidatesTags: JOB_CHANGES }),

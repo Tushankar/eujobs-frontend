@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useGSAP } from '@gsap/react'
 import gsap from 'gsap'
 import { ArrowLeft, ArrowUpRight, Bookmark, BriefcaseBusiness, CalendarDays, Globe, Layers, MapPin, Plane, SearchX } from 'lucide-react'
@@ -72,6 +72,12 @@ export default function PublicJobsPage() {
   useDocumentTitle(t('website:jobs.title'))
   const root = useRef(null)
   const items = pages.flatMap((page) => page.items)
+  // "Show more" keeps how many rows are shown in the URL (?shown=, as on Find jobs), so Back and reload load them again.
+  const shown = Number(params.get('shown')) || 0
+  const { hasNextPage, fetchNextPage } = feed
+  useEffect(() => {
+    if (items.length < shown && hasNextPage && !feed.isFetching) fetchNextPage()
+  }, [items.length, shown, hasNextPage, feed.isFetching, fetchNextPage])
   const openId = params.get('job')
   const loaded = openId ? items.find((item) => item.id === openId) : null
   // A linked job not on the loaded pages comes by itself (none while it loads; the first result if it is gone).
@@ -86,6 +92,12 @@ export default function PublicJobsPage() {
     const next = new URLSearchParams(params)
     Object.entries(changes).forEach(([key, value]) => (value ? next.set(key, value) : next.delete(key)))
     next.delete('job')
+    next.delete('shown')
+    setParams(next, { replace: true })
+  }
+  function showMore() {
+    const next = new URLSearchParams(params)
+    next.set('shown', String(items.length + data.pageSize))
     setParams(next, { replace: true })
   }
   function open(id) {
@@ -210,7 +222,7 @@ export default function PublicJobsPage() {
                   )),
                 )}
               </ul>
-              <ShowMore shown={items.length} total={data.total} loading={feed.isFetchingNextPage} onMore={() => feed.fetchNextPage()} />
+              <ShowMore shown={items.length} total={data.total} loading={feed.isFetchingNextPage} onMore={showMore} />
             </div>
             {job && (
               <div className={styles.detailColumn}>
