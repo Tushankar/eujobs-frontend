@@ -1,6 +1,6 @@
 import { useGSAP } from '@gsap/react'
 import gsap from 'gsap'
-import { useRef, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDispatch } from 'react-redux'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
@@ -193,11 +193,18 @@ export default function Sidebar({ workspace, open, collapsed = false, onClose })
         {/* Owner 2026-12-04: only the menu (and the promo card) scrolls; the logo and the footer block stay in place. */}
         <div className={styles.scroller}>
           <div className={styles.navArea}>
-            <p className={styles.sectionLabel}>{t('shell:sidebar.section')}</p>
             <nav ref={navRef} className={cx(styles.nav, 'stagger')} aria-label={t('shell:sidebar.section')}>
               <span ref={indicatorRef} className={styles.indicator} aria-hidden="true" />
-              {navItems.map((item) => (
-                <NavItem key={item.to} workspace={workspace} item={item} me={me} collapsed={collapsed} />
+              {navItems.map((item, index) => (
+                <Fragment key={item.to}>
+                  {/* A heading above the first visible item of each group. */}
+                  {item.group && item.group !== navItems[index - 1]?.group && (
+                    <p className={styles.sectionLabel} data-nav-group={item.group}>
+                      {t(`shell:navGroups.${item.group}`)}
+                    </p>
+                  )}
+                  <NavItem workspace={workspace} item={item} me={me} collapsed={collapsed} />
+                </Fragment>
               ))}
             </nav>
           </div>

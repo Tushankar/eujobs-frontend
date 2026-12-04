@@ -85,6 +85,18 @@
       "home": "Retour à l’aperçu de l’agence"
     }
   },
+  "navGroups": {
+    "jobs": "Emploi",
+    "profile": "Profil",
+    "grow": "Progression",
+    "hiring": "Recrutement",
+    "talent": "Talents",
+    "company": "Entreprise",
+    "business": "Activité",
+    "people": "Utilisateurs",
+    "platform": "Plateforme",
+    "insights": "Données"
+  },
   "sidebar": {
     "section": "Espace de travail",
     "settings": "Paramètres",

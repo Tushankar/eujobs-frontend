@@ -85,6 +85,18 @@
       "home": "Back to the agency overview"
     }
   },
+  "navGroups": {
+    "jobs": "Jobs",
+    "profile": "Profile",
+    "grow": "Grow",
+    "hiring": "Hiring",
+    "talent": "Talent",
+    "company": "Company",
+    "business": "Business",
+    "people": "People",
+    "platform": "Platform",
+    "insights": "Insights"
+  },
   "sidebar": {
     "section": "Workspace",
     "settings": "Settings",

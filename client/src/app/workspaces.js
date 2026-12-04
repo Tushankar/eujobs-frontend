@@ -11,6 +11,8 @@ import { useProfileCompletionBadge } from '@/features/candidate/profile/api.js'
  * shows a plan chip to candidates without it (M-118).
  * `vuesax` names the Figma "D S › Outlined" vuesax/linear icon of an item (assets/icons/nav, owner 2026-11-13);
  * `iconSrc` is the custom Figma AI glyph.
+ * `group` (owner 2026-12-04) puts an item under a sidebar heading (`shell:navGroups.<group>`); items of a group sit
+ * next to each other, and the first items have none.
  */
 export const WORKSPACES = {
   candidate: {

@@ -85,6 +85,18 @@
       "home": "Volver al resumen de la agencia"
     }
   },
+  "navGroups": {
+    "jobs": "Empleo",
+    "profile": "Perfil",
+    "grow": "Crecimiento",
+    "hiring": "Contratación",
+    "talent": "Talento",
+    "company": "Empresa",
+    "business": "Negocio",
+    "people": "Personas",
+    "platform": "Plataforma",
+    "insights": "Datos"
+  },
   "sidebar": {
     "section": "Espacio de trabajo",
     "settings": "Configuración",
