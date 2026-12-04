@@ -8,7 +8,8 @@
   height: var(--header-height);
   padding: 0 var(--content-padding);
   border-bottom: 1px solid var(--border);
-  background: light-dark(rgba(255, 255, 255, 0.95), rgba(19, 22, 27, 0.95));
+  /* Owner 2026-12-04: in dark theme the header is the page's near-black (--background), like the sidebar. */
+  background: light-dark(rgba(255, 255, 255, 0.95), rgba(10, 11, 14, 0.95));
   backdrop-filter: blur(8px);
 }
 
