@@ -57,6 +57,7 @@ export default function OverviewPage() {
     if (hash === '#jobs') jobsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [locationKey, hash])
   const [now] = useState(() => new Date())
+  const dayPart = partOfDay(now.getHours())
   const { data: me } = useGetMeQuery()
   const { data: overview, isLoading: overviewLoading } = useGetCandidateOverviewQuery()
   // 2026-12-03: For you and Recently added ask the server for the three they show.
