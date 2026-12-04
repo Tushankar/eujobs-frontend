@@ -451,10 +451,10 @@
   margin-bottom: 12px;
 }
 
-/* M-164: the Report link at the end of a rail card. Pulled left by the button's own side padding (14px), so its flag
+/* M-164: the Report link at the end of a rail card. Pulled left by the button's own side padding and border (15px), so its flag
    lines up with the card's text instead of sitting indented; the hover fill may reach into the card's padding. */
 .report {
-  margin: 8px 0 -6px -14px;
+  margin: 8px 0 -6px -15px;
   color: var(--muted-foreground);
 }
 
