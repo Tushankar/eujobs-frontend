@@ -17,8 +17,9 @@
 
 /* The sidebar's identity block is narrow and its text is 9-11px. */
 .small {
-  gap: 5px;
+  /* 10px: the longest name, "Recruiter Plus", has to fit the 84px beside the avatar and the sign-out button. */
+  gap: 4px;
   margin-top: 2px;
-  font-size: 10.5px;
+  font-size: 10px;
   line-height: 15px;
 }
