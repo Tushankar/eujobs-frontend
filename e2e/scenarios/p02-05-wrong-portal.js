@@ -1,46 +1,82 @@
-import { bodyText, fill, submitSignIn, waitForPath, waitForText } from '../lib/flows.js'
+import { bodyText, fill, submitSignIn, waitForPath } from '../lib/flows.js'
+import { approvedRecruiter } from '../lib/recruiters.js'
+import { TEST_PASSWORD } from '../lib/testApi.js'
 
-async function attempt(ctx, path, email) {
+async function attempt(ctx, path, email, password = ctx.seedCredentials.password) {
   const handle = await ctx.newPage()
   handle.allow(401, '/api/v1/auth/login')
   const { page } = handle
   await page.goto(`${ctx.webUrl}${path}`, { waitUntil: 'networkidle0' })
   await fill(page, 'input[name="email"]', email)
-  await fill(page, 'input[name="password"]', ctx.seedCredentials.password)
+  await fill(page, 'input[name="password"]', password)
   await submitSignIn(page, email)
   return handle
 }
 
-/** P2-05 (M-005): the other member portal signs in with a notice; the admin portal is admins-only, and admins only there. */
+/**
+ * P2-05 (M-005, owner 2026-12-04): separate sign-ins. Job seekers sign in only on /sign-in, recruiters and agencies
+ * only on the hiring page (one form, no tiles), admins only on theirs; the wrong page fails like a wrong password and
+ * never names the account type. The header's Login opens a menu with the two pages.
+ */
 export default {
   name: 'P2-05 Wrong portal',
-  viewports: ['D'],
+  viewports: ['D', 'M'],
   async run(ctx) {
     const emma = ctx.seedCredentials.email('emma')
+    const recruiter = await approvedRecruiter('P0205R')
 
-    const recruiterPortal = await attempt(ctx, '/recruiter/sign-in', emma)
-    const { page } = recruiterPortal
-    await waitForPath(page, '/candidate')
-    // 2026-11-26: an info card naming both pages, with a × that also keeps it closed after a reload.
-    const title = 'You’re in your Candidate workspace'
-    await waitForText(page, title)
-    ctx.check((await bodyText(page)).includes('You signed in on the Recruiter page, but this account uses the Candidate workspace'), 'the notice names both pages')
-    await ctx.screenshot(page, '1-candidate-on-recruiter-portal')
-    await page.click('[role="status"] button[aria-label="Close"]')
-    await page.waitForFunction((text) => !document.body.innerText.includes(text), {}, title)
-    await page.reload({ waitUntil: 'networkidle0' })
-    ctx.check(!(await bodyText(page)).includes(title), 'a reload keeps the closed notice away')
-    ctx.assertClean(recruiterPortal.issues, 'recruiter portal')
+    // 1. The header's Login menu leads to each page; each page links to the other and has no workspace tiles.
+    const menu = await ctx.newPage()
+    await menu.page.goto(`${ctx.webUrl}/`, { waitUntil: 'networkidle0' })
+    await menu.page.click('header [data-login-menu]')
+    await menu.page.waitForSelector('[role="menu"] [data-login-choice]')
+    const rows = await menu.page.$$eval('[role="menu"] [data-login-choice]', (links) => links.map((link) => [link.dataset.loginChoice, link.getAttribute('href')]))
+    ctx.check(rows.join(';') === 'candidate,/sign-in;hiring,/recruiter/sign-in', `the Login menu lists both sign-ins (${rows.join('; ')})`)
+    await menu.checkOverflow()
+    await ctx.screenshot(menu.page, '1-login-menu')
+    await menu.page.keyboard.press('Escape')
+    await menu.page.waitForFunction(() => !document.querySelector('[role="menu"] [data-login-choice]'))
+    await menu.page.click('header [data-login-menu]')
+    await menu.page.click('[data-login-choice="hiring"]')
+    await waitForPath(menu.page, '/recruiter/sign-in')
+    await menu.page.waitForSelector('input[name="email"]')
+    ctx.check(!(await menu.page.$('[role="radiogroup"]')), 'the hiring sign-in has no workspace tiles')
+    ctx.check((await bodyText(menu.page)).toUpperCase().includes('FOR RECRUITERS AND AGENCIES'), 'the hiring sign-in says who it is for')
+    await menu.checkOverflow()
+    await ctx.screenshot(menu.page, '2-hiring-sign-in')
+    await menu.page.click('[data-portal-switch]')
+    await waitForPath(menu.page, '/sign-in')
+    ctx.check(!(await menu.page.$('[role="radiogroup"]')), 'the candidate sign-in has no workspace tiles')
+    ctx.check((await bodyText(menu.page)).toUpperCase().includes('FOR JOB SEEKERS'), 'the candidate sign-in says who it is for')
+    await menu.checkOverflow()
+    await ctx.screenshot(menu.page, '3-candidate-sign-in')
+    ctx.assertClean(menu.issues, 'login menu and pages')
 
-    for (const [name, path, email] of [
-      ['2-candidate-on-admin-portal', '/admin/sign-in', emma],
-      ['3-owner-on-candidate-portal', '/sign-in', ctx.seedCredentials.email(null)],
+    // 2. The wrong page answers like a wrong password and stays put.
+    for (const [name, path, email, password] of [
+      ['4-candidate-on-hiring-page', '/recruiter/sign-in', emma],
+      ['5-candidate-on-agency-address', '/agencies/login', emma],
+      ['6-recruiter-on-candidate-page', '/sign-in', recruiter.email, TEST_PASSWORD],
+      ['7-candidate-on-admin-page', '/admin/sign-in', emma],
+      ['8-owner-on-candidate-page', '/sign-in', ctx.seedCredentials.email(null)],
     ]) {
-      const handle = await attempt(ctx, path, email)
+      const handle = await attempt(ctx, path, email, password)
       await handle.page.waitForFunction(() => document.body.innerText.includes('The email address or password is not right.'))
       ctx.check(new URL(handle.page.url()).pathname === path, `${name}: stays on ${path}`)
+      const alert = await handle.page.$eval('[role="alert"]', (element) => element.innerText)
+      ctx.check(!/account|Sign in as|candidate|recruiter|agency|admin/i.test(alert), `${name}: the message does not name the account type (${alert})`)
       await ctx.screenshot(handle.page, name)
       ctx.assertClean(handle.issues, name)
     }
+
+    // 3. The right page opens each account's own workspace: a recruiter on the hiring form, at either address.
+    for (const path of ['/recruiter/sign-in', '/agencies/login']) {
+      const handle = await attempt(ctx, path, recruiter.email, TEST_PASSWORD)
+      await waitForPath(handle.page, '/recruiter')
+      ctx.assertClean(handle.issues, `recruiter signs in on ${path}`)
+    }
+    const candidate = await attempt(ctx, '/sign-in', emma)
+    await waitForPath(candidate.page, '/candidate')
+    ctx.assertClean(candidate.issues, 'candidate signs in')
   },
 }

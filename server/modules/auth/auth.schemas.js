@@ -34,7 +34,8 @@ export const agencyRegisterBody = recruiterRegisterBody
 export const loginBody = z.object({
   email,
   password,
-  portal: z.enum(['candidate', 'recruiter', 'admin', 'agency']),
+  // 2026-12-04: 'hiring' is the one sign-in page of recruiters and agencies; 'recruiter' and 'agency' are its old names.
+  portal: z.enum(['candidate', 'hiring', 'admin', 'recruiter', 'agency']),
   timezone: timezone.optional(),
   // 2026-11-18: the key of a browser that passed the sign-in second step before
   deviceToken: z.string().max(200).optional(),

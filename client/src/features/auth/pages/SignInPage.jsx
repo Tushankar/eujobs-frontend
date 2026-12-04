@@ -1,36 +1,46 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowRight, ShieldCheck } from 'lucide-react'
+import { ArrowRight, BriefcaseBusiness, ShieldCheck, UserRound } from 'lucide-react'
 import { Button, Icon, PasswordField, TextField } from '@/components/ui'
 import AuthLayout from '@/components/layout/AuthLayout.jsx'
 import { errorCode } from '@/app/api.js'
 import { BRAND } from '@/app/brand.js'
-import { landingPath, signIn, SIGN_IN_PATH } from '@/app/session.js'
+import { landingPath, signIn } from '@/app/session.js'
 import { browserTimeZone, check, compact, serverFieldErrors, useErrorText } from '@/lib/forms.js'
 import { useLoginMutation } from '../api.js'
 import AuthIntro from '../components/AuthIntro.jsx'
 import AuthSwitchPrompt from '../components/AuthSwitchPrompt.jsx'
 import FormAlert from '../components/FormAlert.jsx'
 import LoginVerification from '../components/LoginVerification.jsx'
+import PortalSwitch from '../components/PortalSwitch.jsx'
 import ResendVerification from '../components/ResendVerification.jsx'
 import WorkspacePicker from '../components/WorkspacePicker.jsx'
-import { ADMIN_CHOICES, SIGN_IN_CHOICES } from '../data/workspaceChoices.js'
+import { ADMIN_CHOICES } from '../data/workspaceChoices.js'
 import { useFormState } from '../utils/useFormState.js'
 import styles from './SignInPage.module.css'
 
-/** Per portal: tiles, sign-up link and hero variant (from the Figma sign-in frames). */
+/**
+ * Per portal: its own address, the sign-up links, the row to the other side's sign-in and the hero variant.
+ * 2026-12-04: `hiring` is the one form of recruiters and agencies (/recruiter/sign-in and /agencies/login).
+ */
 const PORTALS = {
-  candidate: { choices: SIGN_IN_CHOICES, signUpPath: '/sign-up' },
-  recruiter: { choices: SIGN_IN_CHOICES, signUpPath: '/recruiter/sign-up' },
-  admin: { choices: ADMIN_CHOICES, hero: { brand: true } },
-  // 2026-11-20: agencies sign in only here (/agencies/login).
-  agency: { choices: SIGN_IN_CHOICES, signUpPath: '/agencies/signup' },
+  candidate: { path: '/sign-in', signUp: [['/sign-up', 'signUpLink']], other: { to: '/recruiter/sign-in', icon: BriefcaseBusiness, key: 'toHiring' } },
+  hiring: {
+    path: '/recruiter/sign-in',
+    emailLabel: 'workEmail',
+    signUp: [
+      ['/recruiter/sign-up', 'signUpRecruiter'],
+      ['/agencies/signup', 'signUpAgency'],
+    ],
+    other: { to: '/sign-in', icon: UserRound, key: 'toCandidate' },
+  },
+  admin: { path: '/admin/sign-in', hero: { brand: true } },
 }
 
 /**
- * Sign-in for a portal (M-005). One login for every account: a candidate on the recruiter page
- * (or the reverse) lands in their own workspace with a notice; the admin page is for admins only.
+ * Sign-in for a portal (M-005, owner 2026-12-04): job seekers on one page, recruiters and agencies together on
+ * another, admins on theirs. An account signs in only on its own page; the wrong page fails like a wrong password.
  */
 export default function SignInPage({ workspace = 'candidate' }) {
   const { t } = useTranslation()
@@ -44,12 +54,9 @@ export default function SignInPage({ workspace = 'candidate' }) {
   // 2026-11-18: a correct password on an unrecognised browser (or any admin sign-in) asks for a second step.
   const [verification, setVerification] = useState(null)
 
-  // A candidate on the recruiter page (or the reverse) lands in their own workspace with a notice. 2026-12-02: the
-  // agency page and the others never name an account's type; a mismatch there fails like a wrong password.
   async function finish({ token, me }) {
     await signIn(token, me)
-    const wrongPortal = workspace !== 'admin' && me.role !== workspace
-    navigate(landingPath(me, searchParams.get('next')), { replace: true, state: wrongPortal ? { notice: 'wrongPortal', from: workspace } : undefined })
+    navigate(landingPath(me, searchParams.get('next')), { replace: true })
   }
 
   async function submit() {
@@ -76,7 +83,7 @@ export default function SignInPage({ workspace = 'candidate' }) {
 
   if (verification) {
     return (
-      <AuthLayout hero={portal.hero} showLogo={workspace !== 'admin'} logoTo={SIGN_IN_PATH[workspace]}>
+      <AuthLayout hero={portal.hero} showLogo={workspace !== 'admin'} logoTo={portal.path}>
         <LoginVerification
           verification={verification}
           onDone={finish}
@@ -90,9 +97,15 @@ export default function SignInPage({ workspace = 'candidate' }) {
   }
 
   return (
-    <AuthLayout hero={portal.hero} showLogo={workspace !== 'admin'} logoTo={SIGN_IN_PATH[workspace]}>
-      <AuthIntro title={t('auth:signIn.title')} lead={workspace !== 'admin' ? t('auth:signIn.lead') : undefined} />
-      <WorkspacePicker choices={portal.choices} activeId={workspace} helper={t(`auth:signIn.helper.${workspace}`)} />
+    <AuthLayout hero={portal.hero} showLogo={workspace !== 'admin'} logoTo={portal.path}>
+      {workspace === 'admin' ? (
+        <>
+          <AuthIntro title={t('auth:signIn.title')} />
+          <WorkspacePicker choices={ADMIN_CHOICES} activeId="admin" helper={t('auth:signIn.helper.admin')} />
+        </>
+      ) : (
+        <AuthIntro eyebrow={t(`auth:audience.${workspace}`)} title={t('auth:signIn.title')} lead={t(`auth:signIn.lead.${workspace}`)} />
+      )}
 
       <form className={styles.form} onSubmit={handleSubmit} noValidate>
         {failureCode === 'EMAIL_UNVERIFIED' && (
@@ -103,7 +116,7 @@ export default function SignInPage({ workspace = 'candidate' }) {
         )}
         {failureCode && failureCode !== 'EMAIL_UNVERIFIED' && failureCode !== 'VALIDATION_FAILED' && <FormAlert title={t('auth:signIn.failedTitle')}>{errorText.code(failure)}</FormAlert>}
         <TextField
-          label={t('auth:fields.email')}
+          label={t(`auth:fields.${portal.emailLabel ?? 'email'}`)}
           name="email"
           type="email"
           autoComplete="email"
@@ -135,10 +148,9 @@ export default function SignInPage({ workspace = 'candidate' }) {
         </Button>
       </form>
 
-      {portal.signUpPath && (
-        <AuthSwitchPrompt linkTo={portal.signUpPath} linkLabel={t('auth:signIn.signUpLink')}>
-          {t('auth:signIn.newHere', { brand: BRAND.name })}
-        </AuthSwitchPrompt>
+      {portal.signUp && <AuthSwitchPrompt links={portal.signUp.map(([to, key]) => [to, t(`auth:signIn.${key}`)])}>{t('auth:signIn.newHere', { brand: BRAND.name })}</AuthSwitchPrompt>}
+      {portal.other && (
+        <PortalSwitch to={portal.other.to} icon={portal.other.icon} title={t(`auth:switch.${portal.other.key}.title`)} text={t(`auth:switch.${portal.other.key}.signIn`)} />
       )}
     </AuthLayout>
   )

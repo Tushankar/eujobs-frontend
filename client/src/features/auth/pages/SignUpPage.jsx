@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
+import { BriefcaseBusiness } from 'lucide-react'
 import { PasswordField, TextField } from '@/components/ui'
 import AuthLayout from '@/components/layout/AuthLayout.jsx'
 import { errorCode, useGetConfigQuery } from '@/app/api.js'
@@ -13,9 +14,8 @@ import AuthIntro from '../components/AuthIntro.jsx'
 import AuthSwitchPrompt from '../components/AuthSwitchPrompt.jsx'
 import CreateAccountButton from '../components/CreateAccountButton.jsx'
 import FormAlert from '../components/FormAlert.jsx'
+import PortalSwitch from '../components/PortalSwitch.jsx'
 import TermsConsent from '../components/TermsConsent.jsx'
-import WorkspacePicker from '../components/WorkspacePicker.jsx'
-import { SIGN_UP_CHOICES } from '../data/workspaceChoices.js'
 import hintStyles from '../components/compactHint.module.css'
 import { useFormState } from '../utils/useFormState.js'
 import styles from './SignUpPage.module.css'
@@ -73,8 +73,8 @@ export default function SignUpPage() {
 
   return (
     <AuthLayout>
-      <AuthIntro title={t('auth:signUp.title')} lead={t('auth:signUp.lead')} />
-      <WorkspacePicker choices={SIGN_UP_CHOICES} activeId="candidate" helper={t('auth:signIn.helper.candidate')} />
+      {/* 2026-12-04: job seekers only; recruiters and agencies sign up on their own page (the row under the form). */}
+      <AuthIntro eyebrow={t('auth:audience.candidate')} title={t('auth:signUp.title')} lead={t('auth:signIn.helper.candidate')} />
 
       <form className={styles.form} onSubmit={handleSubmit} noValidate>
         {failure && errorCode(failure) !== 'VALIDATION_FAILED' && <FormAlert>{errorText.code(failure)}</FormAlert>}
@@ -132,6 +132,7 @@ export default function SignUpPage() {
       <AuthSwitchPrompt linkTo="/sign-in" linkLabel={t('auth:signUp.signInLink')}>
         {t('auth:signUp.haveAccount')}
       </AuthSwitchPrompt>
+      <PortalSwitch to="/recruiter/sign-up" icon={BriefcaseBusiness} title={t('auth:switch.toHiring.title')} text={t('auth:switch.toHiring.signUp')} />
     </AuthLayout>
   )
 }

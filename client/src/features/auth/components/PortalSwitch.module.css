@@ -1,0 +1,56 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--card);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--muted-foreground);
+  transition: border-color var(--transition);
+}
+
+.row:hover {
+  border-color: light-dark(rgba(2, 99, 220, 0.5), rgba(91, 157, 255, 0.7));
+}
+
+.icon {
+  flex-shrink: 0;
+}
+
+.copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.arrow {
+  flex-shrink: 0;
+  color: var(--primary);
+  transition: transform var(--transition);
+}
+
+.row:hover .arrow {
+  transform: translateX(2px);
+}
+
+/* Short desktop windows: see AuthLayout. */
+@media (min-width: 1024px) and (max-height: 899px) {
+  .row {
+    margin-top: 14px;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 759px) {
+  .row {
+    margin-top: 10px;
+    padding: 8px 12px;
+  }
+}

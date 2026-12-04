@@ -460,7 +460,7 @@ export function CallToAction() {
 
 const FOOTER_GROUPS = [
   { title: 'explore', links: [['/#about', 'about'], ['/#jobs', 'jobs'], ['/agencies', 'agencies'], ['/blog', 'blog'], ['/#pricing', 'pricing'], ['/#faq', 'faq']] },
-  { title: 'account', links: [['/sign-in', 'signIn'], ['/sign-up', 'signUp'], ['/recruiter/sign-in', 'recruiters'], ['/agencies/login', 'agencySignIn']] },
+  { title: 'account', links: [['/sign-in', 'signIn'], ['/sign-up', 'signUp'], ['/recruiter/sign-in', 'hiringSignIn']] },
   { title: 'legal', links: [['/legal/privacy', 'privacy'], ['/legal/terms', 'terms'], ['/legal/imprint', 'imprint']] },
 ]
 const toTop = () => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })

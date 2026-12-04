@@ -1,5 +1,4 @@
 import { useRef } from 'react'
-import { UserRound } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { BRAND } from '@/app/brand.js'
@@ -18,9 +17,9 @@ import sparkles from '@/assets/landing/hero-sparkles.svg'
 import hexagons from '@/assets/landing/pattern-hexagons.svg?raw'
 import BrandLogo from '@/components/layout/BrandLogo.jsx'
 import ThemeToggle from '@/components/layout/ThemeToggle.jsx'
-import { Icon } from '@/components/ui'
 import { cx } from '@/utils/cx.js'
 import EuBanner from '../EuBanner.jsx'
+import LoginMenu from '../LoginMenu.jsx'
 import PublicLanguagePicker from '../PublicLanguagePicker.jsx'
 import InlineSvg from './InlineSvg.jsx'
 import JobSearchForm from './JobSearchForm.jsx'
@@ -31,15 +30,13 @@ import { NAV, navItemOf } from './siteNav.js'
 import { useSite } from '@/app/site.js'
 
 /** Pill with the round ↗ badge used across the Figma page. */
-/** `phoneIcon` (2026-11-30): on phones the pill becomes this round icon; its words stay for screen readers. */
-export function ArrowPill({ to, children, white = false, phoneIcon = null }) {
+export function ArrowPill({ to, children, white = false }) {
   return (
-    <Link to={to} className={cx(styles.pill, white && styles.pillWhite, phoneIcon && styles.pillPhoneIcon)}>
-      {phoneIcon ? <span className={styles.pillText}>{children}</span> : children}
+    <Link to={to} className={cx(styles.pill, white && styles.pillWhite)}>
+      {children}
       <span className={styles.arrow} aria-hidden="true">
         ↗
       </span>
-      {phoneIcon && <Icon as={phoneIcon} size={18} className={styles.pillIcon} aria-hidden="true" />}
     </Link>
   )
 }
@@ -62,7 +59,7 @@ export function AvatarStack({ to, label }) {
   )
 }
 
-/** The pill nav and Login of every public page; the current page's item is filled. */
+/** The pill nav and Login menu of every public page; the current page's item is filled. */
 export function SiteHeader({ className = '' }) {
   const { t } = useTranslation()
   const { pathname } = useLocation()
@@ -96,9 +93,7 @@ export function SiteHeader({ className = '' }) {
         <span className={styles.headerActions}>
           <PublicLanguagePicker />
           <ThemeToggle className={styles.themeToggle} />
-          <ArrowPill to="/sign-in" phoneIcon={UserRound}>
-            {t('landing:nav.signIn')}
-          </ArrowPill>
+          <LoginMenu />
         </span>
       </header>
       {/* 2026-11-30: the EU flag band under the nav, linking to EU Careers. */}

@@ -2,6 +2,7 @@ import { hiringBase, hiringSignIn } from '@/app/roles.js'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
+import { UserRound } from 'lucide-react'
 import { PasswordField, TextField } from '@/components/ui'
 import AuthLayout from '@/components/layout/AuthLayout.jsx'
 import { errorCode, useGetConfigQuery } from '@/app/api.js'
@@ -15,9 +16,10 @@ import AuthIntro from '../components/AuthIntro.jsx'
 import AuthSwitchPrompt from '../components/AuthSwitchPrompt.jsx'
 import CreateAccountButton from '../components/CreateAccountButton.jsx'
 import FormAlert from '../components/FormAlert.jsx'
+import PortalSwitch from '../components/PortalSwitch.jsx'
 import TermsConsent from '../components/TermsConsent.jsx'
 import WorkspacePicker from '../components/WorkspacePicker.jsx'
-import { SIGN_UP_CHOICES } from '../data/workspaceChoices.js'
+import { HIRING_SIGN_UP_CHOICES } from '../data/workspaceChoices.js'
 import hintStyles from '../components/compactHint.module.css'
 import { useFormState } from '../utils/useFormState.js'
 import styles from './RecruiterSignUpPage.module.css'
@@ -94,8 +96,8 @@ export default function RecruiterSignUpPage({ role = 'recruiter' }) {
 
   return (
     <AuthLayout logoTo={signInPath}>
-      <AuthIntro title={t('auth:signUp.title')} lead={t('auth:signUp.lead')} />
-      <WorkspacePicker choices={SIGN_UP_CHOICES} activeId={role} helper={t(`auth:signIn.helper.${role}`)} />
+      <AuthIntro eyebrow={t('auth:audience.hiring')} title={t('auth:signUp.title')} lead={t('auth:signUp.lead')} />
+      <WorkspacePicker choices={HIRING_SIGN_UP_CHOICES} activeId={role} helper={t(`auth:signIn.helper.${role}`)} />
 
       <h2 className={styles.heading}>{t(`auth:${agency ? 'agencySignUp' : 'recruiterSignUp'}.heading`)}</h2>
       <p className={styles.description}>{t(`auth:${agency ? 'agencySignUp' : 'recruiterSignUp'}.description`)}</p>
@@ -131,7 +133,7 @@ export default function RecruiterSignUpPage({ role = 'recruiter' }) {
           name="email"
           type="email"
           autoComplete="email"
-          placeholder={t('auth:fields.emailPlaceholder.recruiter')}
+          placeholder={t('auth:fields.emailPlaceholder.hiring')}
           value={values.email}
           onChange={field('email')}
           error={errorText.field('email', errors.email)}
@@ -182,6 +184,7 @@ export default function RecruiterSignUpPage({ role = 'recruiter' }) {
       <AuthSwitchPrompt linkTo={signInPath} linkLabel={t('auth:signUp.signInLink')}>
         {t('auth:signUp.haveAccount')}
       </AuthSwitchPrompt>
+      <PortalSwitch to="/sign-up" icon={UserRound} title={t('auth:switch.toCandidate.title')} text={t('auth:switch.toCandidate.signUp')} />
     </AuthLayout>
   )
 }

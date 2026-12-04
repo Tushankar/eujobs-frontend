@@ -108,12 +108,6 @@
     "owner": "Propriétaire",
     "noRole": "Aucun rôle attribué"
   },
-  "notices": {
-    "wrongPortal": {
-      "title": "Vous êtes dans votre espace {{workspace}}",
-      "body": "Vous avez utilisé la page de connexion {{from}}, mais ce compte utilise l’espace {{workspace}} : nous l’avons donc ouvert pour vous."
-    }
-  },
   "footer": {
     "legal": "Informations légales"
   },

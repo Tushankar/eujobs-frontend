@@ -1,0 +1,111 @@
+/* 2026-12-04: the header's Login pill and its two-row menu (LoginMenu.jsx). The pill itself is Landing.module.css's. */
+.trigger {
+  flex-shrink: 0;
+}
+
+/* The round badge of the pill, with a chevron that turns while the menu is open. */
+.badge {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 14px;
+  background: light-dark(#fff, var(--card));
+  color: var(--primary);
+  transition: transform var(--duration-base) var(--ease-out);
+}
+
+.badgeOpen {
+  transform: rotate(180deg);
+}
+
+.panel {
+  position: fixed;
+  z-index: 80;
+  display: grid;
+  gap: 2px;
+  max-width: calc(100vw - 16px);
+  padding: 6px;
+  border: 1px solid light-dark(#e3e7ef, var(--border));
+  border-radius: 16px;
+  background: light-dark(#fff, var(--card));
+  box-shadow: 0 12px 32px rgba(19, 31, 53, 0.14);
+  animation: drop var(--duration-base) var(--ease-out);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  transition: background-color var(--transition);
+}
+
+.row:hover,
+.row:focus-visible {
+  background: light-dark(#f2f5fa, var(--muted));
+}
+
+.rowIcon {
+  flex-shrink: 0;
+  color: light-dark(#4f545b, var(--muted-foreground));
+}
+
+.rowCopy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+
+.rowTitle {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  color: light-dark(#1d2129, var(--foreground));
+}
+
+.rowText {
+  font-size: 12px;
+  line-height: 16px;
+  color: light-dark(#6b7078, var(--muted-foreground));
+}
+
+.rowArrow {
+  flex-shrink: 0;
+  color: light-dark(#9aa0a8, var(--muted-foreground));
+  transition:
+    transform var(--transition),
+    color var(--transition);
+}
+
+.row:hover .rowArrow,
+.row:focus-visible .rowArrow {
+  color: var(--primary);
+  transform: translateX(2px);
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (max-width: 599px) {
+  .badge {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: none;
+  }
+
+  .badge,
+  .rowArrow {
+    transition: none;
+  }
+}

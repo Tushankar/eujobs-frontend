@@ -11,15 +11,16 @@
 
 .choices {
   display: grid;
-  /* Candidate, Recruiter, Agency (2026-11-23) */
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* Recruiter, Agency (2026-12-04): equal columns */
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 12px;
   padding-top: 12px;
 }
 
 /* One choice (admin): a fixed-width tile instead of two columns */
 .single {
-  grid-template-columns: minmax(0, 227px);
+  grid-auto-columns: minmax(0, 227px);
 }
 
 .choice {

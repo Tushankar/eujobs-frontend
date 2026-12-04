@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import { parsePhoneNumberFromString } from 'libphonenumber-js'
 import { config } from '../../config/env.js'
+import { sideOf } from '../../config/enums.js'
 import { LIMITS } from '../../config/limits.js'
 import { AppError, fieldError } from '../../lib/errors.js'
 import { sendEmail } from '../../lib/mailer.js'
@@ -226,16 +227,18 @@ export async function registerRecruiter(input, role = 'recruiter') {
 
 /* ---------- sign-in, verification, reset ---------- */
 
+/** The accounts each sign-in page takes: recruiters and agencies share the hiring page. */
+const PORTAL_SIDE = { candidate: 'candidate', hiring: 'recruiter', recruiter: 'recruiter', agency: 'recruiter', admin: 'admin' }
+
 /**
- * M-005: one login; the admin portal is for admins only and admins sign in only there. 2026-11-20: the same for the
- * agency portal (/agencies/login) and agencies. 2026-12-02: a sign-in on the wrong one of these pages gets the same
- * generic INVALID_CREDENTIALS as a wrong password; it never names the account's type (WRONG_PORTAL removed).
+ * M-005, owner 2026-12-04: three separate sign-ins. Candidates sign in only on the candidate page, recruiters and
+ * agencies only on the hiring page (one form for both), admins only on the admin page. 2026-12-02: a sign-in on the
+ * wrong page gets the same generic INVALID_CREDENTIALS as a wrong password; it never names the account's type.
  */
 export async function login({ email, password, portal, timezone }) {
   const user = await User.findOne({ email })
   if (!(await passwordMatches(user, password))) throw new AppError('INVALID_CREDENTIALS')
-  if ((portal === 'admin') !== (user.role === 'admin')) throw new AppError('INVALID_CREDENTIALS')
-  if ((portal === 'agency') !== (user.role === 'agency')) throw new AppError('INVALID_CREDENTIALS')
+  if (PORTAL_SIDE[portal] !== sideOf(user.role)) throw new AppError('INVALID_CREDENTIALS')
   if (user.role === 'candidate' && user.status === 'unverified') throw new AppError('EMAIL_UNVERIFIED')
   user.lastLoginAt = new Date()
   if (timezone) user.timezone = timezone

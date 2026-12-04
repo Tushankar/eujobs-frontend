@@ -56,26 +56,29 @@ export function usePriorityNav(listRef, labels, space) {
   return visible
 }
 
-/** The "More" button and its menu with the items that did not fit (portaled: the hero clips what leaves it). */
-export function NavMore({ items, current, hidden, className, activeClassName, onPick }) {
-  const { t } = useTranslation()
+/**
+ * A header button's menu, portaled under the button (the hero clips what leaves it): `rect` is where the button is
+ * while the menu is open. A click outside or Escape closes it; scrolling moves it with the button, or closes it
+ * (`closeOnScroll`: the Login menu, whose floating bar slides away).
+ */
+export function useMenu({ closeOnScroll = false } = {}) {
   const [open, setOpen] = useState(false)
   const [rect, setRect] = useState(null)
   const button = useRef(null)
   const panel = useRef(null)
-  const active = items.some(([to]) => to === current)
 
   useLayoutEffect(() => {
     if (!open) return undefined
     const measure = () => setRect(button.current?.getBoundingClientRect() ?? null)
+    const onScroll = closeOnScroll ? () => setOpen(false) : measure
     measure()
-    window.addEventListener('scroll', measure, true)
+    window.addEventListener('scroll', onScroll, true)
     window.addEventListener('resize', measure)
     return () => {
-      window.removeEventListener('scroll', measure, true)
+      window.removeEventListener('scroll', onScroll, true)
       window.removeEventListener('resize', measure)
     }
-  }, [open])
+  }, [open, closeOnScroll])
 
   useEffect(() => {
     if (!open) return undefined
@@ -89,9 +92,18 @@ export function NavMore({ items, current, hidden, className, activeClassName, on
     }
   }, [open])
 
+  return { open, setOpen, rect, button, panel }
+}
+
+/** The "More" button and its menu with the items that did not fit. */
+export function NavMore({ items, current, hidden, className, activeClassName, onPick }) {
+  const { t } = useTranslation()
+  const { open, setOpen, rect, button, panel } = useMenu()
+  const active = items.some(([to]) => to === current)
+
   useEffect(() => {
     if (hidden) setOpen(false)
-  }, [hidden])
+  }, [hidden, setOpen])
 
   return (
     <>

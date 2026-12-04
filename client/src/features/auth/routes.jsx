@@ -2,7 +2,7 @@ import { redirect } from 'react-router-dom'
 import { lazyPage } from '@/app/lazyPage.js'
 import { landingPath, loadMe, requiredPage, SIGN_IN_PATH, WORKSPACE_PATH } from '@/app/session.js'
 
-/** The sign-in page for one workspace, loaded on demand (kept out of the landing page's first download). */
+/** The sign-in page of one portal (candidate, hiring, admin), loaded on demand (kept out of the landing page's first download). */
 const signIn = (workspace) => async () => {
   const { default: SignInPage } = await import('./pages/SignInPage.jsx')
   return { element: <SignInPage workspace={workspace} /> }
@@ -64,10 +64,11 @@ const signUp = (role) => async () => {
 export default [
   { path: '/sign-in', loader: redirectSignedIn, lazy: signIn('candidate'), handle: { titleKey: 'titles.signIn' } },
   { path: '/sign-up', loader: redirectSignedIn, lazy: lazyPage(() => import('./pages/SignUpPage.jsx')), handle: { titleKey: 'titles.signUp' } },
-  { path: '/recruiter/sign-in', loader: redirectSignedIn, lazy: signIn('recruiter'), handle: { titleKey: 'titles.signIn' } },
+  // 2026-12-04: recruiters and agencies sign in on one form, at either address.
+  { path: '/recruiter/sign-in', loader: redirectSignedIn, lazy: signIn('hiring'), handle: { titleKey: 'titles.signIn' } },
   { path: '/recruiter/sign-up', loader: redirectSignedIn, lazy: signUp('recruiter'), handle: { titleKey: 'titles.signUp' } },
   // 2026-11-20: the agency portal
-  { path: '/agencies/login', loader: redirectSignedIn, lazy: signIn('agency'), handle: { titleKey: 'titles.signIn' } },
+  { path: '/agencies/login', loader: redirectSignedIn, lazy: signIn('hiring'), handle: { titleKey: 'titles.signIn' } },
   { path: '/agencies/signup', loader: redirectSignedIn, lazy: signUp('agency'), handle: { titleKey: 'titles.signUp' } },
   { path: '/admin/sign-in', loader: redirectSignedIn, lazy: signIn('admin'), handle: { titleKey: 'titles.adminSignIn' } },
   { path: '/sign-up/check-email', lazy: lazyPage(() => import('./pages/CheckEmailPage.jsx')), handle: { titleKey: 'titles.checkEmail' } },

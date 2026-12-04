@@ -104,10 +104,6 @@
     white-space: nowrap;
   }
 
-  .pillPhoneIcon .arrow {
-    display: none;
-  }
-
   .pillPhoneIcon .pillIcon {
     display: block;
   }

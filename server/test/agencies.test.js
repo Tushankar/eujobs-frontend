@@ -61,19 +61,22 @@ describe('agency accounts (sign-up, sign-in, review)', () => {
     assert.deepEqual([onboarding.status, onboarding.body.currentStep], [200, 'company'])
   })
 
-  it('keeps the agency portal for agencies only, and agencies only there', async () => {
+  it('signs agencies and recruiters in on the one hiring page, and nowhere else (2026-12-04)', async () => {
     const { user: agency } = await approvedAgency()
     const { user: recruiter } = await approvedRecruiter()
     const candidate = await createUser()
     // 2026-12-02: the wrong page answers like a wrong password and never names the account type …
     const answer = (res) => [res.status, code(res), res.body.error?.params]
-    for (const portal of ['candidate', 'recruiter']) assert.deepEqual(answer(await login(agency.email, portal)), [401, 'INVALID_CREDENTIALS', undefined])
-    for (const user of [recruiter, candidate]) assert.deepEqual(answer(await login(user.email, 'agency')), [401, 'INVALID_CREDENTIALS', undefined])
-    // … the same as a wrong password, and as the admin page for other accounts.
-    assert.equal(code(await api().post(`${v1}/auth/login`).send({ email: recruiter.email, password: 'Wrong-pass-123', portal: 'agency' })), 'INVALID_CREDENTIALS')
-    assert.equal(code(await login(agency.email, 'admin')), 'INVALID_CREDENTIALS')
-    const res = await finishLogin(await login(agency.email, 'agency'))
-    assert.deepEqual([res.status, res.body.me.role], [200, 'agency'])
+    for (const portal of ['candidate', 'admin']) assert.deepEqual(answer(await login(agency.email, portal)), [401, 'INVALID_CREDENTIALS', undefined])
+    assert.deepEqual(answer(await login(candidate.email, 'hiring')), [401, 'INVALID_CREDENTIALS', undefined])
+    assert.equal(code(await api().post(`${v1}/auth/login`).send({ email: recruiter.email, password: 'Wrong-pass-123', portal: 'hiring' })), 'INVALID_CREDENTIALS')
+    // … and one form opens each account's own workspace ('recruiter' and 'agency' are the page's old names).
+    for (const portal of ['hiring', 'recruiter', 'agency']) {
+      for (const user of [agency, recruiter]) {
+        const res = await finishLogin(await login(user.email, portal))
+        assert.deepEqual([res.status, res.body.me.role], [200, user.role])
+      }
+    }
   })
 
   it('lists submitted agencies apart from recruiters and approves them with the agency sign-in link', async () => {
