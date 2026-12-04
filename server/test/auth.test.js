@@ -125,15 +125,15 @@ describe('candidate sign-in (M-001, M-005)', () => {
     assert.equal(unknown.body.error.code, 'TOKEN_INVALID')
   })
 
-  it('keeps candidates on the candidate page and recruiters on the hiring page (2026-12-04)', async () => {
+  it('keeps candidates on the candidate page and recruiters on the recruiter one (2026-12-04)', async () => {
     const candidate = await createUser()
     const recruiter = await createUser({ role: 'recruiter' })
     // The wrong page answers exactly like a wrong password.
     const wrongPassword = await login(candidate.email, 'Wrong-Password-99')
-    for (const portal of ['hiring', 'recruiter', 'agency']) assert.deepEqual((await login(candidate.email, PASSWORD, portal)).body, wrongPassword.body)
-    assert.deepEqual((await login(recruiter.email, PASSWORD, 'candidate')).body, wrongPassword.body)
+    for (const portal of ['recruiter', 'agency']) assert.deepEqual((await login(candidate.email, PASSWORD, portal)).body, wrongPassword.body)
+    for (const portal of ['candidate', 'agency']) assert.deepEqual((await login(recruiter.email, PASSWORD, portal)).body, wrongPassword.body)
     assert.equal((await finishLogin(await login(candidate.email, PASSWORD, 'candidate'))).body.me.role, 'candidate')
-    assert.equal((await finishLogin(await login(recruiter.email, PASSWORD, 'hiring'))).body.me.role, 'recruiter')
+    assert.equal((await finishLogin(await login(recruiter.email, PASSWORD, 'recruiter'))).body.me.role, 'recruiter')
   })
 
   it('keeps the admin portal for admins only, and admins only there', async () => {

@@ -4,7 +4,6 @@ import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import { parsePhoneNumberFromString } from 'libphonenumber-js'
 import { config } from '../../config/env.js'
-import { sideOf } from '../../config/enums.js'
 import { LIMITS } from '../../config/limits.js'
 import { AppError, fieldError } from '../../lib/errors.js'
 import { sendEmail } from '../../lib/mailer.js'
@@ -227,18 +226,16 @@ export async function registerRecruiter(input, role = 'recruiter') {
 
 /* ---------- sign-in, verification, reset ---------- */
 
-/** The accounts each sign-in page takes: recruiters and agencies share the hiring page. */
-const PORTAL_SIDE = { candidate: 'candidate', hiring: 'recruiter', recruiter: 'recruiter', agency: 'recruiter', admin: 'admin' }
-
 /**
- * M-005, owner 2026-12-04: three separate sign-ins. Candidates sign in only on the candidate page, recruiters and
- * agencies only on the hiring page (one form for both), admins only on the admin page. 2026-12-02: a sign-in on the
- * wrong page gets the same generic INVALID_CREDENTIALS as a wrong password; it never names the account's type.
+ * M-005, owner 2026-12-04: separate sign-ins. Every account signs in only on its own page: candidates on the candidate
+ * page, recruiters and agencies on the hiring page under their own tile (Recruiter | Agency), admins on the admin
+ * page. 2026-12-02: a sign-in on the wrong page or tile gets the same generic INVALID_CREDENTIALS as a wrong password;
+ * it never names the account's type.
  */
 export async function login({ email, password, portal, timezone }) {
   const user = await User.findOne({ email })
   if (!(await passwordMatches(user, password))) throw new AppError('INVALID_CREDENTIALS')
-  if (PORTAL_SIDE[portal] !== sideOf(user.role)) throw new AppError('INVALID_CREDENTIALS')
+  if (portal !== user.role) throw new AppError('INVALID_CREDENTIALS')
   if (user.role === 'candidate' && user.status === 'unverified') throw new AppError('EMAIL_UNVERIFIED')
   user.lastLoginAt = new Date()
   if (timezone) user.timezone = timezone
