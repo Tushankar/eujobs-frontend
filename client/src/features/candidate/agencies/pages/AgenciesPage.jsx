@@ -160,7 +160,7 @@ function Placements({ placements, counts, onOpen, onNotice }) {
               <PillBadge tone={PHASE_TONE[phase]}>{t(`agency:candidate.phases.${phase}`)}</PillBadge>
               {placement.noticeGivenOn && <PillBadge tone="warning">{t('agency:candidate.notice.given', { date: format.date(placement.noticeGivenOn) })}</PillBadge>}
               {/* 2026-12-04: before its first day a placement is withdrawn from; notice is for one that is running. */}
-              {phase !== 'over' && !placement.noticeGivenOn && (
+              {(phase === 'upcoming' || (phase === 'running' && !placement.noticeGivenOn)) && (
                 <div className={styles.actions}>
                   {phase === 'upcoming' ? (
                     <Button size="sm" variant="outline" onClick={() => onNotice(placement)} data-withdraw-placement>

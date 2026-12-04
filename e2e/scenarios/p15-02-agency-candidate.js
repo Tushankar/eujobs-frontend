@@ -160,17 +160,54 @@ export default {
     await handle.checkOverflow()
     await ctx.screenshot(page, '7-locked-job')
 
-    // 8. Notice (7 days): the placement now ends sooner, and the overlapping job opens.
+    // 8. Withdrawing before the start (2026-12-04; it was notice, which gave a "last day" to a placement that had not
+    // begun): the placement is cancelled and gone from the list, and the overlapping job opens.
+    await page.goto(`${ctx.webUrl}/candidate/agencies`, { waitUntil: 'networkidle0' })
+    ctx.check(!(await page.$('[data-placement="Warehouse Operative"] [data-give-notice]')), 'no notice button before the start')
+    await page.click('[data-placement="Warehouse Operative"] [data-withdraw-placement]')
+    await page.waitForSelector('[data-withdraw-start]')
+    const withdrawText = await bodyText(page)
+    ctx.check(withdrawText.includes('You will not start on') && withdrawText.includes('Your application for this job is withdrawn as well.') && withdrawText.includes('You cannot take this back.'), 'withdraw: it will not start, the application goes too, it is final')
+    await handle.checkOverflow()
+    await ctx.screenshot(page, '8-withdraw')
+    await page.click('[data-confirm-withdraw]')
+    await waitForText(page, 'You withdrew from Warehouse Operative')
+    ctx.check(!(await page.$('[data-placement="Warehouse Operative"]')), 'the withdrawn placement left the list')
+    await page.goto(`${ctx.webUrl}/candidate/jobs/${forklift.id}`, { waitUntil: 'networkidle0' })
+    await page.waitForSelector('[data-apply]')
+    ctx.check(!(await page.$('[data-lock-banner]')), 'after withdrawing the overlapping job is open')
+
+    // 8b. Notice is for a placement that is running: the period, its clause, the last day and the cooling-off.
+    await db('agencyplacements', 'insertOne', {
+      doc: {
+        companyId: { $oid: companyA.id },
+        candidateId: { $oid: candidate.id },
+        jobId: { $oid: warehouse.id },
+        status: 'confirmed',
+        startDate: dayFromToday(-3),
+        endDate: dayFromToday(20),
+        hoursPerWeek: 40,
+        rules: {
+          exclusivity: { value: 'free' },
+          noticeDays: { value: 7, clause: 'Either party may end an Assignment by giving seven days of written notice.' },
+          coolingOffDays: { value: 60 },
+          maxWeeklyHours: { value: null },
+        },
+        sources: { exclusivity: 'agreement', noticeDays: 'agreement', coolingOffDays: 'agreement' },
+        confirmedAt: now,
+        createdAt: now,
+        updatedAt: now,
+      },
+    })
     await page.goto(`${ctx.webUrl}/candidate/agencies`, { waitUntil: 'networkidle0' })
     await page.click('[data-placement="Warehouse Operative"] [data-give-notice]')
     await page.waitForSelector('[data-notice-last-day]')
-    ctx.check((await bodyText(page)).includes('Either party may end an Assignment by giving seven days of written notice.'), 'notice: the clause')
-    await ctx.screenshot(page, '8-notice')
+    const noticeText = await bodyText(page)
+    ctx.check(noticeText.includes('Either party may end an Assignment by giving seven days of written notice.') && noticeText.includes('cooling-off at this client applies: 60 days') && noticeText.includes('You cannot take this back.'), 'notice: the clause, the cooling-off, it is final')
+    await handle.checkOverflow()
+    await ctx.screenshot(page, '8b-notice')
     await page.click('[data-confirm-notice]')
     await waitForText(page, 'Notice given on')
-    await page.goto(`${ctx.webUrl}/candidate/jobs/${forklift.id}`, { waitUntil: 'networkidle0' })
-    await page.waitForSelector('[data-apply]')
-    ctx.check(!(await page.$('[data-lock-banner]')), 'after notice the overlapping job is open')
 
     // 9. A re-hire offer after a placement that is over: read its rules, accept it.
     await db('agencyplacements', 'insertOne', {

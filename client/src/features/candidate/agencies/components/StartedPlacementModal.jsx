@@ -22,7 +22,8 @@ export default function StartedPlacementModal({ placement, onClose }) {
   const agency = placement.agency.displayName ?? ''
   const over = placement.phase === 'over'
   const upcoming = placement.phase === 'upcoming'
-  const canNotice = !over && !placement.noticeGivenOn
+  // Withdrawing stays open until the first day, also after an earlier notice; notice is given once.
+  const canNotice = upcoming || (!over && !placement.noticeGivenOn)
   const notice = placement.rules?.noticeDays
 
   const text = over
