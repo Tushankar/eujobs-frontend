@@ -67,9 +67,10 @@
   color: var(--destructive);
 }
 
-/* The same amber notice as "no longer accepting" on this page. */
+/* The same amber notice as "no longer accepting" on this page: the back link's 28px above it, the same below
+   (owner 2026-12-04: it sat flush on the job and the rail card). */
 .lock {
-  margin-top: 16px;
+  margin-bottom: 28px;
   padding: 14px 16px;
   border-radius: var(--radius-xl);
   background: light-dark(#fdf5e6, #3b2d11);
