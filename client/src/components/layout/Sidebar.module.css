@@ -9,8 +9,12 @@
   flex-direction: column;
   width: var(--sidebar-width);
   border-right: 1px solid var(--border);
-  /* Owner 2026-12-04: in dark theme the sidebar is the page's near-black, not the lighter card grey. */
-  background: light-dark(var(--card), var(--background));
+  /* Owner 2026-12-04: in dark theme the sidebar is the page's near-black, not the lighter card grey. Later the same
+     day: "a slight glow, professional" behind the footer block (the first, stronger glow had been removed): one faint
+     wide wash of the brand blue rising from the bottom edge, weaker in light theme. */
+  background:
+    radial-gradient(ellipse 120% 130px at 50% 100%, light-dark(color-mix(in srgb, var(--primary) 9%, transparent), color-mix(in srgb, var(--primary) 17%, transparent)), transparent),
+    light-dark(var(--card), var(--background));
 }
 
 /* The only part that scrolls on a short window: the menu, then the promo card pushed to its bottom. */
