@@ -5,7 +5,7 @@ import { Button, CompanyLogo, Modal } from '@/components/ui'
 import { useRuleText } from '@/features/agency/rules.js'
 import { useJobText } from '@/lib/jobText.js'
 import { useFormat } from '@/lib/preferences.js'
-import NoticeDialog, { lastDayIfNoticeToday } from './NoticeDialog.jsx'
+import NoticeDialog, { lastDayIfNoticeToday, WithdrawDialog } from './NoticeDialog.jsx'
 import styles from '../pages/AgenciesPage.module.css'
 
 /**
@@ -21,6 +21,7 @@ export default function StartedPlacementModal({ placement, onClose }) {
   const [noticing, setNoticing] = useState(false)
   const agency = placement.agency.displayName ?? ''
   const over = placement.phase === 'over'
+  const upcoming = placement.phase === 'upcoming'
   const canNotice = !over && !placement.noticeGivenOn
   const notice = placement.rules?.noticeDays
 
@@ -35,9 +36,11 @@ export default function StartedPlacementModal({ placement, onClose }) {
     ['hours', t('agency:candidate.terms.hours'), placement.hoursPerWeek ? t('agency:rules.hours', { count: placement.hoursPerWeek }) : ''],
     ['pay', t('agency:candidate.terms.pay'), jobText.rate(placement)],
     ['notice', t('agency:candidate.started.noticePeriod'), notice ? ruleText('noticeDays', notice.value) : ''],
-    ['lastDay', t('agency:candidate.started.lastDay'), canNotice ? format.date(lastDayIfNoticeToday(placement)) : ''],
+    ['lastDay', t('agency:candidate.started.lastDay'), canNotice && !upcoming ? format.date(lastDayIfNoticeToday(placement)) : ''],
   ].filter(([, , value]) => value)
 
+  // 2026-12-04: before its first day the placement is withdrawn from (it and this modal close together).
+  if (noticing && upcoming) return <WithdrawDialog placement={placement} onClose={() => setNoticing(false)} onDone={onClose} />
   if (noticing) return <NoticeDialog placement={placement} onClose={() => setNoticing(false)} />
   return (
     <Modal
@@ -56,7 +59,7 @@ export default function StartedPlacementModal({ placement, onClose }) {
           </Button>
           {canNotice && (
             <Button variant="danger" onClick={() => setNoticing(true)} data-started-give-notice>
-              {t('agency:candidate.notice.action')}
+              {t(upcoming ? 'agency:candidate.withdraw.action' : 'agency:candidate.notice.action')}
             </Button>
           )}
         </>

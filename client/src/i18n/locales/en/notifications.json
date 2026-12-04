@@ -114,6 +114,7 @@
       "declined": "{{candidate}} declined your offer for {{job}}"
     },
     "placement_notice_given": "{{candidate}} gave notice on {{job}}: it now ends on {{date}}",
+    "placement_withdrawn": "{{candidate}} withdrew from {{job}} before it started: it will not start on {{date}}",
     "agency_invited": "{{agency}} invited you to join its books",
     "agency_request_accepted": "{{agency}} accepted your request: read and agree to its agreement",
     "agency_membership_declined": {

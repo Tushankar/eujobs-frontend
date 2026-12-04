@@ -145,6 +145,22 @@ button.text:hover .name {
   color: var(--foreground);
 }
 
+/* Which placement the dialog is about: the agency and its dates. */
+.dialogMeta {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--muted-foreground);
+}
+
+/* "You cannot take this back", last, above the buttons. */
+.dialogFinal {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--muted-foreground);
+}
+
 .dialogStrong {
   font-size: 14px;
   font-weight: 600;

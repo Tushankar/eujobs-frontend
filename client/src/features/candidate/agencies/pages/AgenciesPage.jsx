@@ -18,7 +18,7 @@ import { useFormat } from '@/lib/preferences.js'
 import { usePrefetchNextPage, useUrlPaging } from '@/lib/paging.js'
 import { useUrlFilters } from '@/lib/useUrlFilters.js'
 import { useGetMyAgenciesQuery, useGetMyPlacementsQuery, useJoinAgencyMutation, useMembershipActionMutation, usePlacementActionMutation } from '../api.js'
-import NoticeDialog from '../components/NoticeDialog.jsx'
+import NoticeDialog, { WithdrawDialog } from '../components/NoticeDialog.jsx'
 import styles from './AgenciesPage.module.css'
 
 import { useSectors } from '@/lib/sectors.js'
@@ -159,11 +159,18 @@ function Placements({ placements, counts, onOpen, onNotice }) {
             <PlacementRow key={placement.id} placement={placement} onOpen={() => onOpen(placement)}>
               <PillBadge tone={PHASE_TONE[phase]}>{t(`agency:candidate.phases.${phase}`)}</PillBadge>
               {placement.noticeGivenOn && <PillBadge tone="warning">{t('agency:candidate.notice.given', { date: format.date(placement.noticeGivenOn) })}</PillBadge>}
+              {/* 2026-12-04: before its first day a placement is withdrawn from; notice is for one that is running. */}
               {phase !== 'over' && !placement.noticeGivenOn && (
                 <div className={styles.actions}>
-                  <Button size="sm" variant="outline" onClick={() => onNotice(placement)} data-give-notice>
-                    {t('agency:candidate.notice.action')}
-                  </Button>
+                  {phase === 'upcoming' ? (
+                    <Button size="sm" variant="outline" onClick={() => onNotice(placement)} data-withdraw-placement>
+                      {t('agency:candidate.withdraw.action')}
+                    </Button>
+                  ) : (
+                    <Button size="sm" variant="outline" onClick={() => onNotice(placement)} data-give-notice>
+                      {t('agency:candidate.notice.action')}
+                    </Button>
+                  )}
                 </div>
               )}
             </PlacementRow>
@@ -349,7 +356,10 @@ export default function AgenciesPage() {
         </>
       )}
       {open && <PlacementDetails placement={open} onClose={() => setOpen(null)} onAnswered={(action) => answered(open, action)} />}
-      {noticeFor && <NoticeDialog placement={noticeFor} onClose={() => setNoticeFor(null)} />}
+      {noticeFor?.phase === 'running' && <NoticeDialog placement={noticeFor} onClose={() => setNoticeFor(null)} />}
+      {noticeFor?.phase === 'upcoming' && (
+        <WithdrawDialog placement={noticeFor} onClose={() => setNoticeFor(null)} onDone={(placement) => setNotice(t('agency:candidate.withdraw.done', { job: placement.job.title }))} />
+      )}
       <ConfirmDialog
         open={Boolean(leaving)}
         title={leaving ? t('agency:candidate.membership.leaveTitle', { agency: leaving.agency.displayName }) : ''}

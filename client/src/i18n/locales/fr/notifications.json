@@ -120,6 +120,7 @@
       "declined": "{{candidate}} a refusé votre offre pour {{job}}"
     },
     "placement_notice_given": "{{candidate}} a donné son préavis pour {{job}} : fin désormais le {{date}}",
+    "placement_withdrawn": "{{candidate}} s’est retiré de {{job}} avant le début : pas de démarrage le {{date}}",
     "agency_invited": "{{agency}} vous a invité à rejoindre son vivier",
     "agency_request_accepted": "{{agency}} a accepté votre demande : lisez et acceptez son accord",
     "agency_membership_declined": {

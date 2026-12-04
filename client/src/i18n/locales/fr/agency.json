@@ -378,11 +378,24 @@
     "notice": {
       "action": "Donner son préavis",
       "title": "Donner son préavis pour {{job}}",
-      "text": "Votre placement se termine après le préavis prévu par votre contrat. Vous ne pourrez pas revenir en arrière.",
+      "text": "Votre placement chez {{agency}} se termine après le préavis indiqué ci-dessous. L’agence est prévenue immédiatement.",
       "period": "Préavis : {{period}}",
       "endsOn": "Votre dernier jour sera le {{date}}.",
       "confirm": "Donner son préavis",
-      "given": "Préavis donné le {{date}}"
+      "given": "Préavis donné le {{date}}",
+      "cooling": "Après votre dernier jour, le délai de carence chez ce client s’applique : {{period}}.",
+      "final": "Vous ne pourrez pas revenir en arrière."
+    },
+    "withdraw": {
+      "action": "Me retirer",
+      "title": "Vous retirer de {{job}}",
+      "text": "Ce placement chez {{agency}} n’a pas encore commencé. Si vous vous retirez, il est annulé et l’agence est prévenue immédiatement.",
+      "startsOn": "Vous ne commencerez pas le {{date}}.",
+      "rules": "Ses règles cessent de s’appliquer : elles ne vous empêchent plus d’accepter d’autres offres.",
+      "application": "Votre candidature à cette offre est retirée elle aussi.",
+      "final": "Vous ne pourrez pas revenir en arrière. Pour occuper ce poste, l’agence devrait vous le proposer à nouveau.",
+      "confirm": "Me retirer",
+      "done": "Vous vous êtes retiré de {{job}}. Le placement est annulé."
     },
     "offer": {
       "view": "Voir l’offre",

@@ -373,11 +373,24 @@
     "notice": {
       "action": "Give notice",
       "title": "Give notice on {{job}}",
-      "text": "Your placement ends after the notice period in your contract. You cannot take this back.",
+      "text": "Your placement with {{agency}} ends after the notice period below. The agency is told straight away.",
       "period": "Notice period: {{period}}",
       "endsOn": "Your last day will be {{date}}.",
       "confirm": "Give notice",
-      "given": "Notice given on {{date}}"
+      "given": "Notice given on {{date}}",
+      "cooling": "After your last day, the cooling-off at this client applies: {{period}}.",
+      "final": "You cannot take this back."
+    },
+    "withdraw": {
+      "action": "Withdraw",
+      "title": "Withdraw from {{job}}",
+      "text": "This placement with {{agency}} has not started. If you withdraw, it is cancelled and the agency is told straight away.",
+      "startsOn": "You will not start on {{date}}.",
+      "rules": "Its rules stop applying to you, so they no longer keep you from other jobs.",
+      "application": "Your application for this job is withdrawn as well.",
+      "final": "You cannot take this back. To work this job after all, the agency would have to offer it to you again.",
+      "confirm": "Withdraw",
+      "done": "You withdrew from {{job}}. The placement is cancelled."
     },
     "offer": {
       "view": "View offer",

@@ -120,6 +120,7 @@
       "declined": "{{candidate}} rechazó tu oferta para {{job}}"
     },
     "placement_notice_given": "{{candidate}} dio preaviso en {{job}}: ahora termina el {{date}}",
+    "placement_withdrawn": "{{candidate}} se retiró de {{job}} antes de empezar: no empezará el {{date}}",
     "agency_invited": "{{agency}} te invitó a unirte a su cartera",
     "agency_request_accepted": "{{agency}} aceptó tu solicitud: lee y acepta su acuerdo",
     "agency_membership_declined": {

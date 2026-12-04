@@ -378,11 +378,24 @@
     "notice": {
       "action": "Dar preaviso",
       "title": "Dar preaviso en {{job}}",
-      "text": "Tu colocación termina tras el periodo de preaviso de tu contrato. No podrás deshacerlo.",
+      "text": "Tu colocación con {{agency}} termina tras el periodo de preaviso indicado abajo. La agencia recibe el aviso de inmediato.",
       "period": "Periodo de preaviso: {{period}}",
       "endsOn": "Tu último día será el {{date}}.",
       "confirm": "Dar preaviso",
-      "given": "Preaviso dado el {{date}}"
+      "given": "Preaviso dado el {{date}}",
+      "cooling": "Después de tu último día se aplica el periodo de espera en este cliente: {{period}}.",
+      "final": "No podrás deshacerlo."
+    },
+    "withdraw": {
+      "action": "Retirarme",
+      "title": "Retirarte de {{job}}",
+      "text": "Esta colocación con {{agency}} aún no ha empezado. Si te retiras, se cancela y la agencia recibe el aviso de inmediato.",
+      "startsOn": "No empezarás el {{date}}.",
+      "rules": "Sus reglas dejan de aplicarse, así que ya no te impiden aceptar otros empleos.",
+      "application": "Tu candidatura a este empleo también se retira.",
+      "final": "No podrás deshacerlo. Para trabajar en este empleo, la agencia tendría que volver a ofrecértelo.",
+      "confirm": "Retirarme",
+      "done": "Te has retirado de {{job}}. La colocación queda cancelada."
     },
     "offer": {
       "view": "Ver oferta",

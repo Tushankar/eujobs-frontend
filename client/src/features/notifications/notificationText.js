@@ -71,6 +71,7 @@ export const NOTIFICATION_ICONS = {
   agency_member_left: Users,
   placement_offer_answered: CalendarClock,
   placement_notice_given: CalendarClock,
+  placement_withdrawn: CalendarClock,
   placement_ending_soon: CalendarClock,
   // 2026-11-20 (phase 5): the candidate's agencies and placements
   agency_invited: Building2,

@@ -7,7 +7,8 @@ import { useCounters } from '@/app/counters.js'
  * re-hire offers, and the rule check for one job. Changes refresh job cards too (the Join button, the lock).
  */
 const BOOKS = ['CandidateAgencies', 'Counters', 'Jobs']
-const PLACEMENTS = ['CandidatePlacements', 'Counters', 'Jobs']
+// 'Applications' since 2026-12-04: withdrawing from a placement withdraws the application it came from.
+const PLACEMENTS = ['CandidatePlacements', 'Counters', 'Jobs', 'Applications']
 
 /** 2026-11-23 (owner): the success modal after an action that worked, from any button that ran it (null: none). */
 const celebrating = (moment) => async (arg, { dispatch, queryFulfilled }) => {
@@ -47,7 +48,7 @@ export const candidateAgenciesApi = api.injectEndpoints({
 
     // 2026-12-03: `{ view, page, pageSize }` (view: offered, confirmed or a phase), with `counts` over all of them.
     getMyPlacements: build.query({ query: (params) => ({ url: '/candidate/placements', params }), providesTags: ['CandidatePlacements'] }),
-    // accept or decline a re-hire offer, or give notice
+    // accept or decline a re-hire offer, give notice (running) or withdraw (not started)
     placementAction: build.mutation({
       query: ({ id, action }) => ({ url: `/candidate/placements/${id}/${action}`, method: 'POST' }),
       invalidatesTags: PLACEMENTS,
