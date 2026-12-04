@@ -190,19 +190,25 @@ export default function Sidebar({ workspace, open, collapsed = false, onClose })
           <img src={logoMark} alt="" className={styles.brandCompact} />
         </Link>
 
-        <div className={styles.navArea}>
-          <p className={styles.sectionLabel}>{t('shell:sidebar.section')}</p>
-          <nav ref={navRef} className={cx(styles.nav, 'stagger')} aria-label={t('shell:sidebar.section')}>
-            <span ref={indicatorRef} className={styles.indicator} aria-hidden="true" />
-            {navItems.map((item) => (
-              <NavItem key={item.to} workspace={workspace} item={item} me={me} collapsed={collapsed} />
-            ))}
-          </nav>
+        {/* Owner 2026-12-04: only the menu (and the promo card) scrolls; the logo and the footer block stay in place. */}
+        <div className={styles.scroller}>
+          <div className={styles.navArea}>
+            <p className={styles.sectionLabel}>{t('shell:sidebar.section')}</p>
+            <nav ref={navRef} className={cx(styles.nav, 'stagger')} aria-label={t('shell:sidebar.section')}>
+              <span ref={indicatorRef} className={styles.indicator} aria-hidden="true" />
+              {navItems.map((item) => (
+                <NavItem key={item.to} workspace={workspace} item={item} me={me} collapsed={collapsed} />
+              ))}
+            </nav>
+          </div>
+          {promo && (
+            <div className={styles.promoArea}>
+              <PromoCard workspace={workspace} promo={promo} />
+            </div>
+          )}
         </div>
 
         <div className={styles.footer}>
-          {promo && <PromoCard workspace={workspace} promo={promo} />}
-
           <NavLink
             to={workspacePath(workspace, 'settings')}
             title={collapsed ? t('shell:sidebar.settings') : undefined}

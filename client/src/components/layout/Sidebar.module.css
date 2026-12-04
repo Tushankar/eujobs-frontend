@@ -8,18 +8,26 @@
   display: flex;
   flex-direction: column;
   width: var(--sidebar-width);
-  overflow-y: auto;
-  scrollbar-width: none;
   border-right: 1px solid var(--border);
-  /* Owner 2026-12-04: a brand-blue glow rising from the bottom edge (bright core + wide wash), in every workspace and
-     theme. A background does not scroll with the content, so it stays at the bottom of a scrolled sidebar. */
+  /* Owner 2026-12-04: a brand-blue glow rising from the bottom edge (bright core + wide wash) behind the footer block,
+     in every workspace and theme. */
   background:
     radial-gradient(ellipse 62% 64px at 50% 100%, color-mix(in srgb, var(--primary) 34%, transparent), transparent),
     radial-gradient(ellipse 130% 150px at 50% 100%, color-mix(in srgb, var(--primary) 22%, transparent), transparent),
     var(--card);
 }
 
-.sidebar::-webkit-scrollbar {
+/* The only part that scrolls on a short window: the menu, then the promo card pushed to its bottom. */
+.scroller {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.scroller::-webkit-scrollbar {
   display: none;
 }
 
@@ -170,12 +178,17 @@
   line-height: 12px;
 }
 
+.promoArea {
+  margin-top: auto;
+  padding: 28px 20px 0;
+}
+
+/* Settings, Help and the signed-in user: always at the bottom of the sidebar, never scrolled away. */
 .footer {
   display: flex;
-  flex: 1;
+  flex: none;
   flex-direction: column;
-  justify-content: flex-end;
-  padding: 28px 20px 0;
+  padding: 16px 20px 0;
 }
 
 .promo {
@@ -335,8 +348,9 @@
   font-weight: 700;
 }
 
+/* With the footer's 16px top padding: the same 24px between the promo card and Settings as before. */
 .utilityAfterPromo {
-  margin-top: 24px;
+  margin-top: 8px;
 }
 
 .utilityLabel {
@@ -489,8 +503,7 @@
     padding: 20px 12px 0;
   }
 
-  .collapsed .promo,
-  .collapsed .upsell {
+  .collapsed .promoArea {
     display: none;
   }
 
