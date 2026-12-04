@@ -10,6 +10,7 @@ import { CvVersion } from '../modules/cv/cv.model.js'
 import { File } from '../modules/files/files.model.js'
 import { Job } from '../modules/jobs/jobs.model.js'
 import { Subscription } from '../modules/payments/payments.model.js'
+import { Notification } from '../modules/notifications/notifications.model.js'
 import { User } from '../modules/users/users.model.js'
 import { VerificationSubmission } from '../modules/verification/verification.model.js'
 import { seedCatalog } from '../seed/catalog.js'
@@ -242,6 +243,53 @@ describe('the rule check', () => {
     assert.deepEqual((await end(day(9))).body.error.fields, { endDate: 'invalid' })
     assert.equal((await end(day(2))).body.effectiveEnd, day(2))
     assert.equal((await check(candidate, job.id)).freeFrom, day(3))
+  })
+
+  // 2026-12-04: notice on a placement that starts in a month gave it a "last day" before its first.
+  it('lets the candidate withdraw before the start: cancelled, nothing blocked, no cooling-off; notice is for a running placement', async () => {
+    const { user: owner, company } = await agency()
+    const { user: recruiter } = await approvedRecruiter()
+    const candidate = await listedCandidate()
+    const acme = await client(owner, { name: 'Acme Ports' })
+    const rules = { exclusivity: { value: 'no_other_work', clause: 'No other work.' }, noticeDays: { value: 7 }, coolingOffDays: { value: 60 } }
+    const upcoming = await placementFor(candidate, company, { start: 20, end: 50, clientRow: { ...acme, nameKey: 'acme ports' }, rules, sources: { exclusivity: 'agreement' } })
+    const job = await companyJob(recruiter)
+    assert.equal((await check(candidate, job.id)).freeFrom, day(51))
+
+    const act = (placement, action) => api().post(`${v1}/candidate/placements/${placement._id}/${action}`).set(auth(candidate))
+    assert.deepEqual((await act(upcoming, 'notice')).body.error.params, { reason: 'not_started' })
+    const withdrawn = await act(upcoming, 'withdraw')
+    assert.deepEqual([withdrawn.status, withdrawn.body.status, withdrawn.body.phase], [200, 'cancelled', null])
+    assert.deepEqual([(await AgencyPlacement.findById(upcoming._id)).cancelledBy, (await check(candidate, job.id)).allowed], ['candidate', true])
+    // No cooling-off at the client it never started with (another agency's job there, right after the old end).
+    const { user: other } = await agency()
+    const sameClient = await client(other, { name: 'Acme Ports' })
+    assert.equal((await check(candidate, (await agencyJob(other, sameClient.id, { start: 52, end: 60 })).id)).allowed, true)
+    assert.equal((await act(upcoming, 'withdraw')).body.error.params.status, 'cancelled')
+    // Gone from both lists.
+    assert.equal((await api().get(`${v1}/candidate/placements`).set(auth(candidate))).body.items.length, 0)
+    assert.equal((await api().get(`${v1}/agency/placements`).set(auth(owner))).body.items.length, 0)
+
+    // A running placement is ended by notice, not withdrawn.
+    const running = await placementFor(candidate, company, { start: -2, end: 30, rules })
+    assert.deepEqual((await act(running, 'withdraw')).body.error.params, { reason: 'placement_started' })
+    assert.equal((await act(running, 'notice')).body.effectiveEnd, day(7))
+  })
+
+  it('withdraws the application with the placement it came from', async () => {
+    const { user: owner, company } = await agency()
+    const acme = await client(owner, { name: 'Acme Ltd' })
+    const job = await agencyJob(owner, acme.id, { start: 10, end: 40 })
+    const candidate = await listedCandidate()
+    await onBooks(candidate, company)
+    const application = await applicationTo(candidate, job)
+    assert.equal((await move(owner, application, 'hired')).status, 200)
+    const placement = await AgencyPlacement.findOne({ applicationId: application._id })
+    assert.equal((await api().post(`${v1}/candidate/placements/${placement._id}/withdraw`).set(auth(candidate))).status, 200)
+    assert.deepEqual([(await AgencyPlacement.findById(placement._id)).status, (await Application.findById(application._id)).status], ['cancelled', 'withdrawn'])
+    // The agency hears of it once: the placement's own notification, not the application's.
+    const types = (await Notification.find({ userId: owner._id })).map((notification) => notification.type)
+    assert.deepEqual([types.filter((type) => type === 'placement_withdrawn').length, types.includes('application_withdrawn')], [1, false])
   })
 
   it('keeps a no-same-client placement from that client (linked company or same name), and allows the rest', async () => {

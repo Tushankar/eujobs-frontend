@@ -15,6 +15,7 @@ const PAGE = {
   agency_member_left: { id: 'talent', path: 'talent' },
   placement_offer_answered: { id: 'placements', path: 'placements?tab=upcoming' },
   placement_notice_given: { id: 'placements', path: 'placements' },
+  placement_withdrawn: { id: 'placements', path: 'placements?tab=upcoming' },
   placement_ending_soon: { id: 'placements', path: 'placements' },
 }
 

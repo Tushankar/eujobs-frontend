@@ -686,6 +686,7 @@
         "declined": "{{candidate}} a refusé votre offre pour {{job}}."
       },
       "placement_notice_given": "{{candidate}} a donné son préavis pour {{job}}. Le placement se termine désormais le {{date}}.",
+      "placement_withdrawn": "{{candidate}} s’est retiré de {{job}} avant le début. Le placement est annulé : il ne commencera pas le {{date}}.",
       "placement_ending_soon": {
         "fits": "Le placement de {{candidate}} comme {{job}} se termine le {{date}}. Vos offres ouvertes qui lui conviennent ensuite : {{jobs}}. Proposez-en une depuis Placements.",
         "none": "Le placement de {{candidate}} comme {{job}} se termine le {{date}}. Aucune de vos offres d'agence publiées qui commencent après ne lui convient encore."

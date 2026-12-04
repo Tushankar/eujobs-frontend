@@ -148,3 +148,7 @@ candidatePlacementsRouter.post('/:id/decline', membershipParams, async (req, res
 candidatePlacementsRouter.post('/:id/notice', membershipParams, async (req, res) => {
   res.json(await placements.giveNotice(req.user, req.params.id))
 })
+// 2026-12-04: out of a placement that has not started.
+candidatePlacementsRouter.post('/:id/withdraw', membershipParams, async (req, res) => {
+  res.json(await placements.withdrawPlacement(req.user, req.params.id))
+})

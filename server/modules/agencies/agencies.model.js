@@ -108,6 +108,8 @@ const placementSchema = new Schema(
     agreementVersion: Number,
     noticeGivenOn: String,
     endedEarlyOn: String,
+    // 2026-12-04: who cancelled a placement before it started ('candidate': they withdrew; unset: it left Hired).
+    cancelledBy: { type: String, enum: ['candidate'] },
     confirmedAt: Date,
     decidedAt: Date,
     // 2026-11-20 (phase 5): the days the candidate was reminded of (start tomorrow, end in 3 days)

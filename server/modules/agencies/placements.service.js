@@ -21,6 +21,8 @@ import { addDays, checkTarget, checkWith, effectiveEnd, hoursOf, jobTarget, phas
  * the candidate accepts. Both need the candidate on the agency's books with the current agreement agreed, and pass the
  * rule check (lock.js). Leaving Hired cancels a placement that has not started; a started one is ended by the agency
  * (an earlier end date) or by the candidate's notice.
+ * 2026-12-04: the candidate withdraws from a placement that has not started (it is cancelled: it never starts, blocks
+ * nothing and has no cooling-off); notice is for a placement that is running.
  */
 
 /** PLACEMENT_LOCKED with the blocks (rule, clause, source, free-from day), when the check does not allow the job. */
@@ -350,10 +352,41 @@ export async function declineOffer(user, id) {
   return dtoOf(placement, user._id)
 }
 
-/** POST /candidate/placements/:id/notice: once, from today; the placement ends after the notice period. */
+/**
+ * POST /candidate/placements/:id/withdraw (2026-12-04): out of a placement that has not started. It is cancelled, so
+ * it never starts, its rules block no other job and no cooling-off follows; the application it came from (none for a
+ * re-hire) is withdrawn with it, and the agency is told once, by the placement's own notification.
+ */
+export async function withdrawPlacement(user, id) {
+  const placement = await myPlacement(user, id)
+  if (placement.status !== 'confirmed') throw new AppError('CONFLICT', { params: { status: placement.status } })
+  if (phaseOf(placement) !== 'upcoming') throw new AppError('CONFLICT', { params: { reason: 'placement_started' } })
+  placement.status = 'cancelled'
+  placement.cancelledBy = 'candidate'
+  placement.decidedAt = new Date()
+  await placement.save()
+  if (placement.applicationId) {
+    // Loaded here: applications.service.js imports this module.
+    const { withdraw } = await import('../applications/applications.service.js')
+    // An application already withdrawn (CONFLICT) or gone needs nothing more.
+    await withdraw(user, placement.applicationId, { notify: false }).catch((error) => {
+      if (!['CONFLICT', 'NOT_FOUND'].includes(error.code)) throw error
+    })
+  }
+  const job = await Job.findById(placement.jobId, 'title')
+  await tellAgency(placement.companyId, 'placement_withdrawn', { candidate: user.fullName, job: job?.title ?? '', date: placement.startDate })
+  return dtoOf(placement, user._id)
+}
+
+/**
+ * POST /candidate/placements/:id/notice: once, from today; the placement ends after the notice period. Only for a
+ * placement that is running (2026-12-04): before its first day the candidate withdraws instead, since notice on a
+ * placement that starts in a month gave it a "last day" before its first.
+ */
 export async function giveNotice(user, id) {
   const placement = await myPlacement(user, id)
   if (placement.status !== 'confirmed' || phaseOf(placement) === 'over') throw new AppError('CONFLICT', { params: { status: placement.status } })
+  if (phaseOf(placement) === 'upcoming') throw new AppError('CONFLICT', { params: { reason: 'not_started' } })
   if (placement.noticeGivenOn) throw new AppError('CONFLICT', { params: { reason: 'notice_given' } })
   placement.noticeGivenOn = today()
   await placement.save()

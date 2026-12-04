@@ -181,8 +181,11 @@ export async function apply(user, { jobId, cvVersionId, coverNote, consent }) {
   return (await candidateDtos(user, [application]))[0]
 }
 
-/** M-074, M-076: the record stays, as withdrawn; a pending status email is dropped. */
-export async function withdraw(user, id) {
+/**
+ * M-074, M-076: the record stays, as withdrawn; a pending status email is dropped. `notify: false` (2026-12-04) when
+ * the candidate withdrew from the placement itself: the agency is told about that instead, once.
+ */
+export async function withdraw(user, id, { notify = true } = {}) {
   const application = await Application.findOne({ _id: id, candidateId: user._id })
   if (!application) throw new AppError('NOT_FOUND')
   if (application.status === 'withdrawn') throw new AppError('CONFLICT', { params: { status: application.status } })
@@ -195,7 +198,7 @@ export async function withdraw(user, id) {
   await cancelStageEmail(application)
   const job = await Job.findById(application.jobId, 'title')
   await recordActivity({ companyId: application.companyId, candidateId: user._id, type: 'withdrawn', params: { jobId: String(job._id), jobTitle: job.title } })
-  await notifyCompany(application.companyId, 'application_withdrawn', { params: { candidate: user.fullName, job: job.title }, target: { kind: 'application', id: application._id } })
+  if (notify) await notifyCompany(application.companyId, 'application_withdrawn', { params: { candidate: user.fullName, job: job.title }, target: { kind: 'application', id: application._id } })
   return (await candidateDtos(user, [application]))[0]
 }
 
