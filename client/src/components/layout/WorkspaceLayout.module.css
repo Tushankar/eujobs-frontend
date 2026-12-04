@@ -11,7 +11,7 @@
   display: flex;
   flex-direction: column;
   min-height: calc(100vh - var(--header-height));
-  padding: 28px var(--content-padding) 40px;
+  padding: 16px var(--content-padding) 40px;
 }
 
 .content {

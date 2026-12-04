@@ -145,6 +145,22 @@ function LanguageDropdown() {
   )
 }
 
+/** "Candidate workspace › Overview" above a page's content (owner 2026-12-04, design C: it used to sit in the header). */
+export function Breadcrumb({ workspace }) {
+  const { t } = useTranslation()
+  const title = usePageTitle(workspace)
+  return (
+    <nav className={styles.breadcrumb} aria-label={t('shell:breadcrumb')}>
+      <span className={styles.crumbRoot}>{t(`shell:workspaces.${workspace.id}.name`)}</span>
+      <Icon as={ChevronRight} size={12} />
+      <span className={styles.crumbCurrent} aria-current="page">
+        {title}
+      </span>
+    </nav>
+  )
+}
+
+/** Owner 2026-12-04 (design C, "search first"): the search leads the bar as a flat field, the actions sit on the right. */
 export default function Header({ workspace, onOpenMenu, sidebarCollapsed = false, onToggleSidebar }) {
   const { t } = useTranslation()
   const title = usePageTitle(workspace)
@@ -175,21 +191,13 @@ export default function Header({ workspace, onOpenMenu, sidebarCollapsed = false
           aria-expanded={!sidebarCollapsed}
         />
       )}
-      <nav className={styles.breadcrumb} aria-label={t('shell:breadcrumb')}>
-        <span className={styles.crumbRoot}>{t(`shell:workspaces.${workspace.id}.name`)}</span>
-        <Icon as={ChevronRight} size={12} />
-        <span className={styles.crumbCurrent} aria-current="page">
-          {title}
-        </span>
-      </nav>
+      <button type="button" className={styles.search} onClick={() => setSearchOpen(true)}>
+        <Icon as={Search} size={18} />
+        <span className={styles.searchLabel}>{t('shell:search.trigger')}</span>
+        <kbd className={styles.kbd}>{IS_APPLE ? '⌘ K' : t('shell:search.shortcut')}</kbd>
+      </button>
 
       <div className={styles.actions}>
-        <button type="button" className={styles.search} onClick={() => setSearchOpen(true)}>
-          <Icon as={Search} size={16} />
-          <span className={styles.searchLabel}>{t('shell:search.trigger')}</span>
-          <kbd className={styles.kbd}>{IS_APPLE ? '⌘ K' : t('shell:search.shortcut')}</kbd>
-        </button>
-
         <LanguageDropdown />
         {workspace.showLocation && <CountryDropdown />}
 

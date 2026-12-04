@@ -36,12 +36,14 @@
   margin-left: -8px;
 }
 
+/* Above a page's content (WorkspaceLayout); with the main padding it adds up to --content-top. */
 .breadcrumb {
   display: flex;
-  flex: 0 1 auto;
   align-items: center;
   gap: 8px;
   min-width: 0;
+  min-height: 20px;
+  margin-bottom: 14px;
   overflow: hidden;
   font-size: 13px;
   font-weight: 500;
@@ -87,39 +89,40 @@
   flex-shrink: 0;
 }
 
+/* Design C: a flat field with no box that takes the bar's free width; the whole stretch opens the search. */
 .search {
   display: flex;
+  flex: 1 1 0;
   align-items: center;
-  gap: 8px;
-  min-width: 280px;
-  height: 40px;
-  padding: 0 8px 0 14px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--muted);
-  font-size: 13px;
+  gap: 12px;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 15px;
   line-height: 20px;
+  text-align: left;
+  white-space: nowrap;
   color: var(--muted-foreground);
-  transition:
-    border-color var(--transition),
-    background-color var(--transition);
+  transition: color var(--transition);
 }
 
 .search:hover {
-  border-color: light-dark(#d3d7e0, var(--border-strong));
-  background: var(--card);
+  color: var(--foreground);
 }
 
-.search {
-  white-space: nowrap;
+.search svg {
+  flex-shrink: 0;
 }
 
 .searchLabel {
-  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .kbd {
-  margin-left: auto;
+  flex-shrink: 0;
   padding: 2px 8px;
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -355,10 +358,6 @@
     display: none;
   }
 
-  .search {
-    min-width: 0;
-  }
-
   .actions {
     gap: 12px;
   }
@@ -366,9 +365,13 @@
 
 @media (max-width: 767px) {
   .breadcrumb .crumbRoot,
-  .breadcrumb svg,
-  .searchLabel {
+  .breadcrumb svg {
     display: none;
+  }
+
+  .search {
+    gap: 8px;
+    font-size: 14px;
   }
 
   /*
@@ -406,12 +409,5 @@
 
   .crumbCurrent {
     overflow-wrap: break-word;
-  }
-
-  /* Icon-only search on a phone: a 40px circle. */
-  .search {
-    justify-content: center;
-    width: 40px;
-    padding: 0;
   }
 }

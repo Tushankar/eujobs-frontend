@@ -16,7 +16,7 @@
    The floor keeps ~300 px for the messages under the suggested replies and composer; shorter windows scroll the page. */
 .layout,
 .thread {
-  height: calc(100dvh - var(--header-height) - 28px - 24px);
+  height: calc(100dvh - var(--header-height) - var(--content-top) - 24px);
   min-height: 760px;
 }
 
