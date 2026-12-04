@@ -450,7 +450,8 @@
       "never": "You can’t take this job: it ends before you are free on {{date}}",
       "placement": "Your placement as {{job}} with {{agency}} ({{dates}})",
       "otherPlacement": "One of your placements",
-      "freeFrom": "This rule lifts on {{date}}",
+      "freeFrom": "Lifts on {{date}}",
+      "clause": "Read the clause",
       "badge": "Blocked by your placement"
     },
     "join": {

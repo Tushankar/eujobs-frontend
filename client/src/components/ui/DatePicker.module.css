@@ -35,11 +35,10 @@
   color: var(--muted-foreground);
 }
 
+/* Rendered in the page body and placed by DatePicker.jsx (top, left), above dialogs (100). */
 .popover {
-  position: absolute;
-  z-index: 40;
-  top: calc(100% + 6px);
-  left: 0;
+  position: fixed;
+  z-index: 120;
   width: 300px;
   padding: 14px;
   border: 1px solid var(--border);

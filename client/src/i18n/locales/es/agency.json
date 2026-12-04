@@ -455,7 +455,8 @@
       "never": "No puedes aceptar este empleo: termina antes de que quedes libre el {{date}}",
       "placement": "Tu colocación como {{job}} con {{agency}} ({{dates}})",
       "otherPlacement": "Una de tus colocaciones",
-      "freeFrom": "Esta regla deja de aplicarse el {{date}}",
+      "freeFrom": "Deja de aplicarse el {{date}}",
+      "clause": "Leer la cláusula",
       "badge": "Bloqueado por tu colocación"
     },
     "join": {

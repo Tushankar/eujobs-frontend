@@ -101,8 +101,36 @@
   line-height: 20px;
 }
 
-.blockFrom {
+/* A second rule sits under a faint line in the banner's own colour. */
+.block + .block {
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+}
+
+/* One line per placement that carries the rule: the placement, then the day the rule lifts for it. */
+.holds {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hold {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 16px;
+}
+
+/* The agreement's wording, folded away when several placements are listed. */
+.clauseFold summary {
+  width: fit-content;
+  font-size: 12px;
   font-weight: 600;
+  cursor: pointer;
+}
+
+.clauseFold[open] summary {
+  margin-bottom: 6px;
 }
 
 .blockRule {
@@ -123,7 +151,8 @@
 }
 
 .freeFrom {
-  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 @media (max-width: 599px) {

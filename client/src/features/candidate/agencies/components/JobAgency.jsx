@@ -87,7 +87,12 @@ export function JoinAgency({ job }) {
   )
 }
 
-/** Why the candidate cannot take this job yet: each blocking rule, its clause and the placement it comes from. */
+/**
+ * Why the candidate cannot take this job yet: each blocking rule, the placements it comes from and its clause.
+ * Owner 2026-12-04: one rule is stated once, however many placements carry it (two or three placements used to repeat
+ * the whole block, clause and all); each placement is one line with the day the rule lifts, and the clause folds away
+ * unless there is only one block.
+ */
 export function LockBanner({ job }) {
   const { t } = useTranslation()
   const format = useFormat()
@@ -97,6 +102,14 @@ export function LockBanner({ job }) {
   const { data: placements } = useGetMyPlacementsQuery(PLACEMENT_LOOKUP, { skip: !job.lock })
   if (!job.lock || !result || result.allowed) return null
   const placementOf = (id) => placements?.items.find((placement) => placement.id === id)
+  // The same rule (value, source and wording) of several placements is one group, its placements by the day they free up.
+  const rules = []
+  for (const block of result.blocks) {
+    const key = [block.rule, block.value, block.source, block.clause].join('|')
+    const rule = rules.find((entry) => entry.key === key) ?? rules[rules.push({ key, ...block, holds: [] }) - 1]
+    rule.holds.push(block)
+  }
+  for (const rule of rules) rule.holds.sort((a, b) => a.freeFrom.localeCompare(b.freeFrom))
   return (
     <section className={styles.lock} role="status" data-lock-banner>
       <p className={styles.lockTitle}>
@@ -107,24 +120,35 @@ export function LockBanner({ job }) {
           : t('agency:candidate.lock.title', { date: format.date(result.freeFrom) })}
       </p>
       <ul className={styles.blocks}>
-        {result.blocks.map((block) => {
-          const placement = placementOf(block.placementId)
-          return (
-            <li key={`${block.placementId}-${block.rule}`} className={styles.block} data-block={block.rule}>
-              <p className={styles.blockFrom}>
-                {placement
-                  ? t('agency:candidate.lock.placement', { job: placement.job.title, agency: placement.agency.displayName, dates: jobText.dates({ startDate: placement.startDate, endDate: placement.effectiveEnd ?? placement.endDate }) })
-                  : t('agency:candidate.lock.otherPlacement')}
-              </p>
-              <p className={styles.blockRule}>
-                <strong>{t(`agency:rules.labels.${block.rule}`)}:</strong> {ruleText(block.rule, block.value)}
-                {block.source && <PillBadge tone="neutral">{t(`enums:ruleSource.${block.source}`)}</PillBadge>}
-              </p>
-              {block.clause && <blockquote className={styles.clause}>“{block.clause}”</blockquote>}
-              <p className={styles.freeFrom}>{t('agency:candidate.lock.freeFrom', { date: format.date(block.freeFrom) })}</p>
-            </li>
-          )
-        })}
+        {rules.map((rule) => (
+          <li key={rule.key} className={styles.block} data-block={rule.rule}>
+            <p className={styles.blockRule}>
+              <strong>{t(`agency:rules.labels.${rule.rule}`)}:</strong> {ruleText(rule.rule, rule.value)}
+              {rule.source && <PillBadge tone="neutral">{t(`enums:ruleSource.${rule.source}`)}</PillBadge>}
+            </p>
+            <ul className={styles.holds}>
+              {rule.holds.map((hold) => {
+                const placement = placementOf(hold.placementId)
+                return (
+                  <li key={hold.placementId} className={styles.hold} data-hold>
+                    <span>
+                      {placement
+                        ? t('agency:candidate.lock.placement', { job: placement.job.title, agency: placement.agency.displayName, dates: jobText.dates({ startDate: placement.startDate, endDate: placement.effectiveEnd ?? placement.endDate }) })
+                        : t('agency:candidate.lock.otherPlacement')}
+                    </span>
+                    <span className={styles.freeFrom}>{t('agency:candidate.lock.freeFrom', { date: format.date(hold.freeFrom) })}</span>
+                  </li>
+                )
+              })}
+            </ul>
+            {rule.clause && (
+              <details className={styles.clauseFold} open={result.blocks.length === 1}>
+                <summary>{t('agency:candidate.lock.clause')}</summary>
+                <blockquote className={styles.clause}>“{rule.clause}”</blockquote>
+              </details>
+            )}
+          </li>
+        ))}
       </ul>
     </section>
   )
