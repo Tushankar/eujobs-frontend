@@ -9,7 +9,8 @@
   flex-direction: column;
   width: var(--sidebar-width);
   border-right: 1px solid var(--border);
-  background: var(--card);
+  /* Owner 2026-12-04: in dark theme the sidebar is the page's near-black, not the lighter card grey. */
+  background: light-dark(var(--card), var(--background));
 }
 
 /* The only part that scrolls on a short window: the menu, then the promo card pushed to its bottom. */
