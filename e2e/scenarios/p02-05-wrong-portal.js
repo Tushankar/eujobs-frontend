@@ -14,9 +14,10 @@ async function attempt(ctx, path, email, password = ctx.seedCredentials.password
 }
 
 /**
- * P2-05 (M-005, owner 2026-12-04): separate sign-ins. Job seekers sign in only on /sign-in, recruiters and agencies
- * only on the hiring page (one form, no tiles), admins only on theirs; the wrong page fails like a wrong password and
- * never names the account type. The header's Login opens a menu with the two pages.
+ * P2-05 (M-005, owner 2026-12-04): separate sign-ins. Job seekers sign in only on /sign-in (no tiles), recruiters and
+ * agencies only on the hiring page under their own tile (Recruiter | Agency), admins only on theirs; the wrong page
+ * or tile fails like a wrong password and never names the account type. The header's Login opens a menu with the two
+ * pages.
  */
 export default {
   name: 'P2-05 Wrong portal',
@@ -40,10 +41,18 @@ export default {
     await menu.page.click('[data-login-choice="hiring"]')
     await waitForPath(menu.page, '/recruiter/sign-in')
     await menu.page.waitForSelector('input[name="email"]')
-    ctx.check(!(await menu.page.$('[role="radiogroup"]')), 'the hiring sign-in has no workspace tiles')
+    const tiles = () => menu.page.$$eval('[role="radiogroup"] [role="radio"]', (els) => els.map((el) => `${el.textContent.trim()}${el.getAttribute('aria-checked') === 'true' ? '*' : ''}`).join())
+    ctx.check((await tiles()) === 'Recruiter*,Agency', `the hiring sign-in offers Recruiter and Agency (${await tiles()})`)
     ctx.check((await bodyText(menu.page)).toUpperCase().includes('FOR RECRUITERS AND AGENCIES'), 'the hiring sign-in says who it is for')
     await menu.checkOverflow()
     await ctx.screenshot(menu.page, '2-hiring-sign-in')
+    await menu.page.click('[role="radiogroup"] [role="radio"]:last-child')
+    await waitForPath(menu.page, '/agencies/login')
+    await menu.page.waitForFunction(() => document.querySelector('[role="radio"]:last-child')?.getAttribute('aria-checked') === 'true')
+    ctx.check((await tiles()) === 'Recruiter,Agency*', `the Agency tile opens the agency sign-in (${await tiles()})`)
+    await ctx.screenshot(menu.page, '2b-agency-tile')
+    // A click during the page flip is swallowed by the transition layer, so let it end first.
+    await new Promise((resolve) => setTimeout(resolve, 700))
     await menu.page.click('[data-portal-switch]')
     await waitForPath(menu.page, '/sign-in')
     // The page flips to the candidate sign-in, which says who it is for.
@@ -55,8 +64,9 @@ export default {
 
     // 2. The wrong page answers like a wrong password and stays put.
     for (const [name, path, email, password] of [
-      ['4-candidate-on-hiring-page', '/recruiter/sign-in', emma],
-      ['5-candidate-on-agency-address', '/agencies/login', emma],
+      ['4-candidate-on-recruiter-tile', '/recruiter/sign-in', emma],
+      ['5-candidate-on-agency-tile', '/agencies/login', emma],
+      ['5b-recruiter-on-agency-tile', '/agencies/login', recruiter.email, TEST_PASSWORD],
       ['6-recruiter-on-candidate-page', '/sign-in', recruiter.email, TEST_PASSWORD],
       ['7-candidate-on-admin-page', '/admin/sign-in', emma],
       ['8-owner-on-candidate-page', '/sign-in', ctx.seedCredentials.email(null)],
@@ -70,12 +80,10 @@ export default {
       ctx.assertClean(handle.issues, name)
     }
 
-    // 3. The right page opens each account's own workspace: a recruiter on the hiring form, at either address.
-    for (const path of ['/recruiter/sign-in', '/agencies/login']) {
-      const handle = await attempt(ctx, path, recruiter.email, TEST_PASSWORD)
-      await waitForPath(handle.page, '/recruiter')
-      ctx.assertClean(handle.issues, `recruiter signs in on ${path}`)
-    }
+    // 3. The right page opens each account's own workspace.
+    const hiring = await attempt(ctx, '/recruiter/sign-in', recruiter.email, TEST_PASSWORD)
+    await waitForPath(hiring.page, '/recruiter')
+    ctx.assertClean(hiring.issues, 'recruiter signs in')
     const candidate = await attempt(ctx, '/sign-in', emma)
     await waitForPath(candidate.page, '/candidate')
     ctx.assertClean(candidate.issues, 'candidate signs in')

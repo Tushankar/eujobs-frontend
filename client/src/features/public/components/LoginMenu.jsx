@@ -9,7 +9,7 @@ import pill from './landing/Landing.module.css'
 import { useMenu } from './landing/PriorityNav.jsx'
 import styles from './LoginMenu.module.css'
 
-/** The two sign-ins (owner 2026-12-04): job seekers, and recruiters with agencies on one page. */
+/** The two sign-ins (owner 2026-12-04): job seekers, and the hiring page with its Recruiter | Agency tiles. */
 const CHOICES = [
   { id: 'candidate', to: '/sign-in', icon: UserRound },
   { id: 'hiring', to: '/recruiter/sign-in', icon: BriefcaseBusiness },

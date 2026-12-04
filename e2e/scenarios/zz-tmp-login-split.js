@@ -39,7 +39,8 @@ export default {
 
       for (const [name, path] of [
         ['3-sign-in-candidate', '/sign-in'],
-        ['4-sign-in-hiring', '/recruiter/sign-in'],
+        ['4-sign-in-recruiter', '/recruiter/sign-in'],
+        ['4b-sign-in-agency', '/agencies/login'],
         ['5-sign-up-candidate', '/sign-up'],
         ['6-sign-up-recruiter', '/recruiter/sign-up'],
         ['7-sign-up-agency', '/agencies/signup'],
@@ -56,7 +57,7 @@ export default {
     if (ctx.viewport === 'D') {
       for (const [width, height] of [[1093, 577], [1280, 700]]) {
         await page.setViewport({ width, height })
-        for (const path of ['/sign-in', '/recruiter/sign-in', '/admin/sign-in', '/sign-up']) {
+        for (const path of ['/sign-in', '/recruiter/sign-in', '/agencies/login', '/admin/sign-in', '/sign-up']) {
           await page.goto(`${ctx.webUrl}${path}`, { waitUntil: 'networkidle0' })
           await settle()
           const fit = await page.evaluate(() => {
@@ -78,8 +79,10 @@ export default {
     ctx.check(tiles.join() === 'Recruiter,Agency', `the hiring sign-up offers Recruiter and Agency (${tiles.join(', ')})`)
     await page.click('[role="radiogroup"] [role="radio"]:last-child')
     await waitForPath(page, '/agencies/signup')
+    await settle()
     await page.click('[data-portal-switch]')
     await waitForPath(page, '/sign-up')
+    await settle()
     ctx.check(!(await page.$('[role="radiogroup"]')), 'the candidate sign-up has no tiles')
     await page.click('[data-portal-switch]')
     await waitForPath(page, '/recruiter/sign-up')

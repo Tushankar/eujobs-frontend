@@ -39,7 +39,7 @@
     padding-top: 0;
   }
 
-  /* 2026-12-04: no tiles above the form (job seekers, recruiters and agencies), so it keeps a gap under the lead. */
+  /* 2026-12-04: no tiles above the form (job seekers), so it keeps a gap under the lead. */
   p + .form {
     padding-top: 14px;
   }

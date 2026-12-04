@@ -6,7 +6,7 @@ import { Button, Icon, PasswordField, TextField } from '@/components/ui'
 import AuthLayout from '@/components/layout/AuthLayout.jsx'
 import { errorCode } from '@/app/api.js'
 import { BRAND } from '@/app/brand.js'
-import { landingPath, signIn } from '@/app/session.js'
+import { landingPath, signIn, SIGN_IN_PATH } from '@/app/session.js'
 import { browserTimeZone, check, compact, serverFieldErrors, useErrorText } from '@/lib/forms.js'
 import { useLoginMutation } from '../api.js'
 import AuthIntro from '../components/AuthIntro.jsx'
@@ -16,31 +16,26 @@ import LoginVerification from '../components/LoginVerification.jsx'
 import PortalSwitch from '../components/PortalSwitch.jsx'
 import ResendVerification from '../components/ResendVerification.jsx'
 import WorkspacePicker from '../components/WorkspacePicker.jsx'
-import { ADMIN_CHOICES } from '../data/workspaceChoices.js'
+import { ADMIN_CHOICES, HIRING_SIGN_IN_CHOICES } from '../data/workspaceChoices.js'
 import { useFormState } from '../utils/useFormState.js'
 import styles from './SignInPage.module.css'
 
-/**
- * Per portal: its own address, the sign-up links, the row to the other side's sign-in and the hero variant.
- * 2026-12-04: `hiring` is the one form of recruiters and agencies (/recruiter/sign-in and /agencies/login).
- */
+/** The hiring sign-in (owner 2026-12-04): Recruiter | Agency tiles, and a row to the job seekers' sign-in. */
+const HIRING = { audience: 'hiring', choices: HIRING_SIGN_IN_CHOICES, emailLabel: 'workEmail', other: { to: '/sign-in', icon: UserRound, key: 'toCandidate' } }
+
+/** Per portal: who it is for, its tiles, the sign-up link, the row to the other side's sign-in and the hero variant. */
 const PORTALS = {
-  candidate: { path: '/sign-in', signUp: [['/sign-up', 'signUpLink']], other: { to: '/recruiter/sign-in', icon: BriefcaseBusiness, key: 'toHiring' } },
-  hiring: {
-    path: '/recruiter/sign-in',
-    emailLabel: 'workEmail',
-    signUp: [
-      ['/recruiter/sign-up', 'signUpRecruiter'],
-      ['/agencies/signup', 'signUpAgency'],
-    ],
-    other: { to: '/sign-in', icon: UserRound, key: 'toCandidate' },
-  },
-  admin: { path: '/admin/sign-in', hero: { brand: true } },
+  candidate: { audience: 'candidate', signUpPath: '/sign-up', other: { to: '/recruiter/sign-in', icon: BriefcaseBusiness, key: 'toHiring' } },
+  recruiter: { ...HIRING, signUpPath: '/recruiter/sign-up' },
+  // 2026-11-20: agencies sign in only here (/agencies/login).
+  agency: { ...HIRING, signUpPath: '/agencies/signup' },
+  admin: { choices: ADMIN_CHOICES, hero: { brand: true } },
 }
 
 /**
- * Sign-in for a portal (M-005, owner 2026-12-04): job seekers on one page, recruiters and agencies together on
- * another, admins on theirs. An account signs in only on its own page; the wrong page fails like a wrong password.
+ * Sign-in for a portal (M-005, owner 2026-12-04): job seekers on their own page without tiles; recruiters and agencies
+ * on the hiring page, each under their own tile; admins on theirs. An account signs in only on its own page or tile;
+ * the wrong one fails like a wrong password.
  */
 export default function SignInPage({ workspace = 'candidate' }) {
   const { t } = useTranslation()
@@ -83,7 +78,7 @@ export default function SignInPage({ workspace = 'candidate' }) {
 
   if (verification) {
     return (
-      <AuthLayout hero={portal.hero} showLogo={workspace !== 'admin'} logoTo={portal.path}>
+      <AuthLayout hero={portal.hero} showLogo={workspace !== 'admin'} logoTo={SIGN_IN_PATH[workspace]}>
         <LoginVerification
           verification={verification}
           onDone={finish}
@@ -97,15 +92,13 @@ export default function SignInPage({ workspace = 'candidate' }) {
   }
 
   return (
-    <AuthLayout hero={portal.hero} showLogo={workspace !== 'admin'} logoTo={portal.path}>
-      {workspace === 'admin' ? (
-        <>
-          <AuthIntro title={t('auth:signIn.title')} />
-          <WorkspacePicker choices={ADMIN_CHOICES} activeId="admin" helper={t('auth:signIn.helper.admin')} />
-        </>
-      ) : (
-        <AuthIntro eyebrow={t(`auth:audience.${workspace}`)} title={t('auth:signIn.title')} lead={t(`auth:signIn.lead.${workspace}`)} />
-      )}
+    <AuthLayout hero={portal.hero} showLogo={workspace !== 'admin'} logoTo={SIGN_IN_PATH[workspace]}>
+      <AuthIntro
+        eyebrow={portal.audience && t(`auth:audience.${portal.audience}`)}
+        title={t('auth:signIn.title')}
+        lead={portal.audience && t(`auth:signIn.lead.${portal.audience}`)}
+      />
+      {portal.choices && <WorkspacePicker choices={portal.choices} activeId={workspace} helper={t(`auth:signIn.helper.${workspace}`)} />}
 
       <form className={styles.form} onSubmit={handleSubmit} noValidate>
         {failureCode === 'EMAIL_UNVERIFIED' && (
@@ -148,7 +141,11 @@ export default function SignInPage({ workspace = 'candidate' }) {
         </Button>
       </form>
 
-      {portal.signUp && <AuthSwitchPrompt links={portal.signUp.map(([to, key]) => [to, t(`auth:signIn.${key}`)])}>{t('auth:signIn.newHere', { brand: BRAND.name })}</AuthSwitchPrompt>}
+      {portal.signUpPath && (
+        <AuthSwitchPrompt linkTo={portal.signUpPath} linkLabel={t('auth:signIn.signUpLink')}>
+          {t('auth:signIn.newHere', { brand: BRAND.name })}
+        </AuthSwitchPrompt>
+      )}
       {portal.other && (
         <PortalSwitch to={portal.other.to} icon={portal.other.icon} title={t(`auth:switch.${portal.other.key}.title`)} text={t(`auth:switch.${portal.other.key}.signIn`)} />
       )}

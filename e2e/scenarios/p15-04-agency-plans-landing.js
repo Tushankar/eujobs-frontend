@@ -2,7 +2,7 @@ import { openAsAdmin } from '../lib/admins.js'
 import { approvedAgency, dayFromToday } from '../lib/agencies.js'
 import { fixture } from '../fixtures/make.js'
 import { bodyText, chooseFile, clickText, fill, responseTo, signInWithForm, waitForPath, waitForText } from '../lib/flows.js'
-import { jobBody, postJob } from '../lib/recruiters.js'
+import { approvedRecruiter, jobBody, postJob } from '../lib/recruiters.js'
 import { api, db, TEST_PASSWORD } from '../lib/testApi.js'
 
 /**
@@ -106,24 +106,25 @@ export default {
       ctx.assertClean(handle.issues, 'dark landing')
     }
 
-    // 6b. (2026-12-04) /agencies/login is the one sign-in form of recruiters and agencies: no tiles, both sign-ups
-    // offered. A job seeker with the right password gets the generic failure there; the account type is never named.
+    // 6b. (2026-12-04) The hiring sign-in offers Recruiter | Agency (job seekers have their own page). 2026-12-02: a
+    // recruiter on the Agency tile, even with the right password, gets the generic failure; the account type is never
+    // named.
+    const recruiter = await approvedRecruiter('P1504R')
     const signIn = await ctx.newPage()
     signIn.allow(401, '/api/v1/auth/login')
     await signIn.page.goto(`${ctx.webUrl}/agencies/login`, { waitUntil: 'networkidle0' })
-    ctx.check(!(await signIn.page.$('[role="radiogroup"]')), 'the hiring sign-in has no workspace tiles')
-    const signUps = await signIn.page.$$eval('a[href$="/sign-up"], a[href$="/signup"]', (links) => links.map((link) => link.getAttribute('href')))
-    ctx.check(signUps.includes('/recruiter/sign-up') && signUps.includes('/agencies/signup'), `it offers the recruiter and the agency sign-up (${signUps.join(', ')})`)
-    await fill(signIn.page, 'input[name="email"]', ctx.seedCredentials.email('emma'))
-    await fill(signIn.page, 'input[name="password"]', ctx.seedCredentials.password)
+    const tiles = await signIn.page.$$eval('[role="radiogroup"] [role="radio"]', (els) => els.map((el) => el.textContent.trim()))
+    ctx.check(tiles.join() === 'Recruiter,Agency', `the picker offers the two hiring workspaces (${tiles.join(', ')})`)
+    await fill(signIn.page, 'input[name="email"]', recruiter.email)
+    await fill(signIn.page, 'input[name="password"]', TEST_PASSWORD)
     const refused = responseTo(signIn.page, '/api/v1/auth/login', 'POST')
     await signIn.page.click('button[type="submit"]')
-    ctx.check((await refused).status() === 401, 'the hiring page refuses a job seeker like a wrong password')
+    ctx.check((await refused).status() === 401, 'the agency tile refuses a recruiter like a wrong password')
     await waitForText(signIn.page, 'The email address or password is not right.')
     const alert = await signIn.page.$eval('[role="alert"]', (element) => element.innerText)
-    ctx.check(!/account|Sign in as|candidate/i.test(alert), 'the message does not name the account type')
-    await ctx.screenshot(signIn.page, '6-wrong-page')
-    ctx.assertClean(signIn.issues, 'wrong-page sign-in')
+    ctx.check(!/account|Sign in as|recruiter/i.test(alert), 'the message does not name the account type')
+    await ctx.screenshot(signIn.page, '6-wrong-tile')
+    ctx.assertClean(signIn.issues, 'wrong-tile sign-in')
 
     // 6c. (2026-11-23) A Free agency: a client logo shows in the open dialog right after the upload, and Upgrade names
     // Agency Plus and reaches Stripe's Checkout (the /agency return page used to be refused).
