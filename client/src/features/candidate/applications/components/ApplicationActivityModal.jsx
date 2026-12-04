@@ -1,16 +1,20 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { Check, X } from 'lucide-react'
+import { Check, ChevronRight, Link2, MapPin, Phone, Video, X } from 'lucide-react'
 import { Button, CompanyLogo, Icon, Modal } from '@/components/ui'
 import { MessageCompanyButton } from '@/features/messages/components/StartConversation.jsx'
 import { useJobText } from '@/lib/jobText.js'
-import { useWhen } from '@/features/interviews/useWhen.js'
+import StatusBadge from '@/components/common/StatusBadge.jsx'
+import { INTERVIEW_STATUS_TONE } from '@/features/interviews/statusTone.js'
 import { useFormat } from '@/lib/preferences.js'
 import { cx } from '@/utils/cx.js'
 import { canWithdraw } from '../status.js'
 import styles from './ApplicationActivityModal.module.css'
 
 const PATH = ['applied', 'under_review', 'interview', 'offer', 'hired']
+const MODE_ICON = { video: Video, phone: Phone, in_person: MapPin, link: Link2 }
+// An interview that will not happen reads quieter than one that is offered, booked or done.
+const OFF = ['cancelled', 'expired']
 
 /**
  * The fixed stepper: every step of the path, each reached one dated by its latest move (a back-and-forth between
@@ -36,7 +40,6 @@ function buildSteps(history, status) {
 export default function ApplicationActivityModal({ application, startedPlacement, canReapply, onClose, onWithdraw, onPlacement, onReapply, onMessage }) {
   const { t } = useTranslation()
   const format = useFormat()
-  const when = useWhen()
   const jobText = useJobText()
   if (!application) return null
   const { job, history, cv } = application
@@ -121,14 +124,34 @@ export default function ApplicationActivityModal({ application, startedPlacement
             <dt>{t('applications:activity.interviews')}</dt>
             <dd>
               <ul className={styles.interviews} data-application-interviews>
-                {application.interviews.map((interview) => (
-                  <li key={interview.id}>
-                    <Link to={`/candidate/messages/${interview.conversationId}?card=${interview.id}`} onClick={onClose}>
-                      {t(`enums:interviewStatus.${interview.status}`)}
-                      {interview.startAt && <> · {when(interview.startAt, interview.minutes, interview.otherTimeZone)}</>} · {t(`enums:interviewMode.${interview.mode}`)}
-                    </Link>
-                  </li>
-                ))}
+                {/* Owner 2026-12-04: rows (it was one run-on blue link each): when, how long and how, the status as a badge. */}
+                {application.interviews.map((interview) => {
+                  const mode = t(`enums:interviewMode.${interview.mode}`)
+                  const other = interview.startAt && interview.otherTimeZone && format.otherZone(interview.startAt, interview.otherTimeZone)
+                  return (
+                    <li key={interview.id}>
+                      <Link
+                        to={`/candidate/messages/${interview.conversationId}?card=${interview.id}`}
+                        className={cx(styles.interview, OFF.includes(interview.status) && styles.interviewOff)}
+                        onClick={onClose}
+                        data-interview-row={interview.status}
+                      >
+                        <Icon as={MODE_ICON[interview.mode] ?? Video} size={16} className={styles.interviewIcon} />
+                        <span className={styles.interviewText}>
+                          {/* Without a time (cancelled before one was picked) the kind of interview is the line. */}
+                          <span className={styles.interviewWhen}>{interview.startAt ? format.dateTime(interview.startAt, { zone: true }) : mode}</span>
+                          {interview.startAt && (
+                            <span className={styles.interviewMeta}>
+                              {[t('interviews:minutes', { count: interview.minutes }), mode, other && t('interviews:otherTime.candidate', { time: other })].filter(Boolean).join(' · ')}
+                            </span>
+                          )}
+                        </span>
+                        <StatusBadge tone={INTERVIEW_STATUS_TONE[interview.status]}>{t(`enums:interviewStatus.${interview.status}`)}</StatusBadge>
+                        <Icon as={ChevronRight} size={14} className={styles.interviewIcon} />
+                      </Link>
+                    </li>
+                  )
+                })}
               </ul>
             </dd>
           </div>

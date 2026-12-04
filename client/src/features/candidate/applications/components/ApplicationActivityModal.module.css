@@ -173,17 +173,60 @@
   color: var(--warning-fg);
 }
 
+/* An application's interviews (owner 2026-12-04): one bordered row each; the row opens its card in the thread. */
 .interviews {
-  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0 0;
   padding: 0;
   list-style: none;
 }
 
-.interviews a {
-  color: var(--primary);
-  font-weight: 600;
+.interview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  color: var(--foreground);
+  transition:
+    border-color var(--transition),
+    background-color var(--transition);
 }
 
-.interviews a:hover {
-  text-decoration: underline;
+.interview:hover {
+  border-color: var(--border-strong);
+  background: var(--muted);
+}
+
+.interviewIcon {
+  flex-shrink: 0;
+  color: var(--muted-foreground);
+}
+
+.interviewText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.interviewWhen {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--foreground);
+}
+
+.interviewMeta {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--muted-foreground);
+}
+
+.interviewOff .interviewWhen {
+  font-weight: 500;
+  color: var(--muted-foreground);
 }

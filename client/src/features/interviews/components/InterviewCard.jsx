@@ -18,10 +18,11 @@ import AddToCalendar from './AddToCalendar.jsx'
 import InterviewPrep from './InterviewPrep.jsx'
 import OfferDialog from './OfferDialog.jsx'
 import { NoShowDialog, NoteDialog, NotesDialog, OutcomeDialog } from './SmallDialogs.jsx'
+import { INTERVIEW_STATUS_TONE } from '../statusTone.js'
 import styles from './Cards.module.css'
 
 const MODE_ICONS = { video: Video, phone: Phone, in_person: MapPin, link: Link2 }
-const STATUS_TONE = { offered: 'info', other_times: 'neutral', confirmed: 'success', cancelled: 'neutral', expired: 'neutral', completed: 'violet' }
+const STATUS_TONE = INTERVIEW_STATUS_TONE
 
 /** A clock that ticks every 30 s, so Join opens and slots close without a reload. */
 function useNow() {
