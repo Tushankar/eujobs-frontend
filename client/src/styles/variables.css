@@ -78,7 +78,9 @@
 
   /* Layout */
   --sidebar-width: 232px;
-  --header-height: 72px;
+  --header-height: 60px;
+  /* From the header's bottom edge to a page's content: the main padding (16) + the breadcrumb line (20) + its gap (14). */
+  --content-top: 50px;
   --content-padding: 40px;
   --transition: 180ms var(--ease-out);
 
