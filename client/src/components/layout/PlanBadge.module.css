@@ -1,32 +1,24 @@
-/* The paid plan (Plus, Recruiter Plus): a flat gold pill, no gradient or glow. */
+/* The paid plan (Plus, Recruiter Plus): a crown and the name in gold, with no box, fill or glow around them. */
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  margin-top: 8px;
-  padding: 3px 10px 3px 8px;
-  border: 1px solid light-dark(#e3c878, #645426);
-  border-radius: var(--radius-full);
-  background: light-dark(#fbf4df, #3b3111);
-  font-size: 11px;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 16px;
-  letter-spacing: 0.01em;
   white-space: nowrap;
-  color: light-dark(#6b4e0e, #e2b85a);
+  color: light-dark(#8a6410, #e2b85a);
 }
 
 .badge svg {
   flex-shrink: 0;
-  color: #b8860b;
-  fill: #e8b931;
 }
 
 /* The sidebar's identity block is narrow and its text is 9-11px. */
 .small {
-  gap: 4px;
-  margin-top: 3px;
-  padding: 1px 7px 1px 5px;
-  font-size: 9.5px;
-  line-height: 14px;
+  gap: 5px;
+  margin-top: 2px;
+  font-size: 10.5px;
+  line-height: 15px;
 }

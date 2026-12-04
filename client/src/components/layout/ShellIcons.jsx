@@ -63,6 +63,16 @@ export function MoonIcon(props) {
   )
 }
 
+/** A plain three-point crown on its base line: the paid plan's mark under the user's name. */
+export function CrownIcon(props) {
+  return (
+    <ShellIcon {...props}>
+      <path d="M4 17.5 3 7.5l5 4L12 5l4 6.5 5-4-1 10Z" />
+      <path d="M5 20.5h14" />
+    </ShellIcon>
+  )
+}
+
 /** A bell with a straight brim, its knob and its clapper. */
 export function BellIcon(props) {
   return (
