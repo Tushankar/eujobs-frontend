@@ -1,6 +1,6 @@
 /* Space above it, off the page intro; what follows (filters, tabs) brings its own space below. */
 .panel {
-  margin-top: 24px;
+  margin-top: 20px;
   overflow: hidden;
 }
 

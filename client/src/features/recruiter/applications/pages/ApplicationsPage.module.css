@@ -1,7 +1,7 @@
 .filters {
   display: flex;
   gap: 12px;
-  padding-top: 32px;
+  padding-top: 20px;
 }
 
 .search {

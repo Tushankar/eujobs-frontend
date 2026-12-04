@@ -1,5 +1,5 @@
 .title {
-  padding-bottom: 32px;
+  padding-bottom: 20px;
 }
 
 .toolbar {
@@ -57,7 +57,7 @@
 
 @media (max-width: 767px) {
   .title {
-    padding-bottom: 24px;
+    padding-bottom: 20px;
   }
 }
 

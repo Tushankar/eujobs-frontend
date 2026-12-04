@@ -6,6 +6,11 @@
   margin-top: 28px;
 }
 
+/* Straight under the page heading (no upcoming interviews above it): as close as every other tab row. */
+:global([data-page-title]) + .chips {
+  margin-top: 12px;
+}
+
 .table {
   padding-top: 24px;
 }

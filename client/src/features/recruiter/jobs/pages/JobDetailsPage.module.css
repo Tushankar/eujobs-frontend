@@ -52,7 +52,7 @@ button.edit:hover {
   grid-template-columns: minmax(0, 1fr) 300px;
   gap: 24px;
   align-items: start;
-  padding-top: 32px;
+  padding-top: 20px;
 }
 
 .card,

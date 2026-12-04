@@ -2,7 +2,7 @@
   display: flex;
   gap: 20px;
   min-height: 31px;
-  margin-top: 32px;
+  margin-top: 12px;
   border-bottom: 1px solid var(--border);
   overflow-x: auto;
   scrollbar-width: none;
