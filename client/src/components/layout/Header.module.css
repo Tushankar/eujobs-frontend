@@ -57,8 +57,11 @@
   gap: 12px;
   min-width: 0;
   height: 44px;
-  padding: 0;
+  /* Room and round corners for the keyboard focus ring; the negative margin keeps the icon on the content's left edge. */
+  margin-left: -12px;
+  padding: 0 12px;
   border: 0;
+  border-radius: var(--radius-xl);
   background: transparent;
   font-size: 15px;
   line-height: 20px;
