@@ -152,7 +152,10 @@ export default {
     const banner = await page.$eval('[data-lock-banner]', (section) => section.innerText)
     ctx.check(banner.includes('Your placement as Warehouse Operative') && banner.includes('No work through other agencies') && banner.includes('From the agency agreement'), 'the banner names the placement, the rule and its source')
     ctx.check(Boolean(await page.$('[data-apply-locked]')), 'Apply is disabled')
-    const check = (await api(`/candidate/placements/check?jobId=${forklift.id}`, { token: candidate.token })).body
+    // Owner 2026-12-04: the banner does not sit flush on the job and the rail card below it.
+    const gapBelow = await page.$eval('[data-lock-banner]', (section) => Math.round(section.nextElementSibling.getBoundingClientRect().top - section.getBoundingClientRect().bottom))
+    ctx.check(gapBelow === 28, `28px between the banner and the job below it (${gapBelow})`)
+    const check =(await api(`/candidate/placements/check?jobId=${forklift.id}`, { token: candidate.token })).body
     ctx.check(check.freeFrom === freeFrom, `free from the day after the placement (${check.freeFrom})`)
     await handle.checkOverflow()
     await ctx.screenshot(page, '7-locked-job')

@@ -9,30 +9,19 @@
   min-width: 0;
 }
 
-.eyebrow {
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 18px;
-  color: var(--muted-foreground);
-}
-
-.eyebrow + .title {
-  padding-top: 8px;
-}
-
 .title {
   font-family: var(--font-display);
-  font-size: 34px;
+  font-size: 24px;
   font-weight: 800;
-  line-height: 42.5px;
-  letter-spacing: -0.7px;
+  line-height: 32px;
+  letter-spacing: -0.4px;
   color: var(--foreground);
 }
 
 .description {
-  padding-top: 8px;
+  padding-top: 4px;
   font-size: 13px;
-  line-height: 24px;
+  line-height: 20px;
   color: var(--muted-foreground);
 }
 
@@ -52,8 +41,8 @@
   }
 
   .title {
-    font-size: 28px;
-    line-height: 36px;
+    font-size: 22px;
+    line-height: 28px;
   }
 }
 

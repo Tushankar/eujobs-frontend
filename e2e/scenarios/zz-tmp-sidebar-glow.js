@@ -59,10 +59,10 @@ export default {
               .filter((child) => child.matches('p, a'))
               .map((child) => (child.matches('p') ? ` | ${child.innerText.trim()}: ` : `${child.getAttribute('aria-label')}, `))
               .join('')
-              .replace(/, ( ||$)/g, '$1'),
+              .replace(/, ( \||$)/g, '$1'),
           )
           ctx.check(menu === groups, `${role} ${theme}: the menu groups (${menu})`)
-          const rows = await page.$eval('#workspace-sidebar nav a', (links) => links.map((link) => Math.round(link.getBoundingClientRect().height)))
+          const rows = await page.$$eval('#workspace-sidebar nav a', (links) => links.map((link) => Math.round(link.getBoundingClientRect().height)))
           ctx.check(rows.every((height) => height === 32), `${role} ${theme}: 32px menu rows (${rows.join(', ')})`)
         }
         if (role === 'free') {
@@ -100,7 +100,17 @@ export default {
         await page.evaluate(() => localStorage.setItem('admin.sidebarCollapsed', '1'))
         await page.reload({ waitUntil: 'networkidle0' })
         await settle()
-        await (await page.$('#workspace-sidebar')).screenshot({ path: `${ctx.runDir}/admin-dark-collapsed-sidebar.png` })
+        // The icon rail: every icon is centred in the 72px sidebar, and the group headings are 1px lines.
+        const rail = await page.$eval('#workspace-sidebar', (sidebar) => ({
+          width: Math.round(sidebar.getBoundingClientRect().width),
+          centres: [...sidebar.querySelectorAll('nav a')].map((link) => {
+            const icon = link.firstElementChild.getBoundingClientRect()
+            return Math.round(icon.left + icon.width / 2)
+          }),
+          lines: [...sidebar.querySelectorAll('nav p')].map((line) => Math.round(line.getBoundingClientRect().height)),
+        }))
+        ctx.check(rail.width === 72 && rail.centres.every((x) => x === 36) && rail.lines.every((height) => height === 1), `the icon rail is centred (${JSON.stringify(rail)})`)
+        await page.screenshot({ path: `${ctx.runDir}/admin-dark-collapsed-sidebar.png`, clip: { x: 0, y: 0, width: 320, height: 900 } })
       }
       ctx.assertClean(handle.issues, role)
     }
