@@ -326,8 +326,9 @@
     bottom: 24px;
   }
 
+  /* 2026-12-04: the top keeps a gap (owner: the logo sat against the window's edge). */
   .formSection {
-    padding-block: 12px;
+    padding-block: 24px 12px;
   }
 
   .logo {
@@ -341,7 +342,7 @@
   }
 
   .formSection {
-    padding-block: 4px;
+    padding-block: 20px 4px;
   }
 
   .logo {

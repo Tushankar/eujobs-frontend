@@ -46,8 +46,9 @@ export default {
     await ctx.screenshot(menu.page, '2-hiring-sign-in')
     await menu.page.click('[data-portal-switch]')
     await waitForPath(menu.page, '/sign-in')
+    // The page flips to the candidate sign-in, which says who it is for.
+    await menu.page.waitForFunction(() => document.body.innerText.toUpperCase().includes('FOR JOB SEEKERS'), { timeout: 10_000 })
     ctx.check(!(await menu.page.$('[role="radiogroup"]')), 'the candidate sign-in has no workspace tiles')
-    ctx.check((await bodyText(menu.page)).toUpperCase().includes('FOR JOB SEEKERS'), 'the candidate sign-in says who it is for')
     await menu.checkOverflow()
     await ctx.screenshot(menu.page, '3-candidate-sign-in')
     ctx.assertClean(menu.issues, 'login menu and pages')

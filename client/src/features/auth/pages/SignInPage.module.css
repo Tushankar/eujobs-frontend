@@ -38,6 +38,11 @@
     gap: 12px;
     padding-top: 0;
   }
+
+  /* 2026-12-04: no tiles above the form (job seekers, recruiters and agencies), so it keeps a gap under the lead. */
+  p + .form {
+    padding-top: 14px;
+  }
 }
 
 /* "Forgot password?" under the password field, on all three portals (M-009). */

@@ -38,8 +38,9 @@
 }
 
 @media (min-width: 1024px) and (max-height: 759px) {
+  /* 2026-12-04: a gap under the logo row. */
   .eyebrow {
-    padding: 2px 0 0;
+    padding: 12px 0 0;
   }
 
   .title {

@@ -52,6 +52,26 @@ export default {
       }
     }
 
+    // Short laptop windows (owner's screenshot): a gap at the top, and the sign-in pages still fit without scrolling.
+    if (ctx.viewport === 'D') {
+      for (const [width, height] of [[1093, 577], [1280, 700]]) {
+        await page.setViewport({ width, height })
+        for (const path of ['/sign-in', '/recruiter/sign-in', '/admin/sign-in', '/sign-up']) {
+          await page.goto(`${ctx.webUrl}${path}`, { waitUntil: 'networkidle0' })
+          await settle()
+          const fit = await page.evaluate(() => {
+            const section = document.querySelector('input[name="email"]').closest('section')
+            const top = section.firstElementChild.firstElementChild.getBoundingClientRect().top
+            return { top: Math.round(top), scrolls: section.scrollHeight - section.clientHeight }
+          })
+          ctx.check(fit.top >= 20, `${path} at ${width}x${height}: ${fit.top}px above the first row`)
+          if (path !== '/sign-up') ctx.check(fit.scrolls <= 0, `${path} at ${width}x${height} fits without scrolling (${fit.scrolls}px over)`)
+          await ctx.screenshot(page, `0-short-${height}${path.replaceAll('/', '-')}`)
+        }
+      }
+      await page.setViewport({ width: 1440, height: 900 })
+    }
+
     // The sign-up tiles still flip between the recruiter and the agency form; the row leads to the candidate one.
     await page.goto(`${ctx.webUrl}/recruiter/sign-up`, { waitUntil: 'networkidle0' })
     const tiles = await page.$$eval('[role="radiogroup"] [role="radio"]', (els) => els.map((el) => el.textContent.trim()))
