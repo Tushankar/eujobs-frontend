@@ -46,7 +46,7 @@ export default {
         await settle()
         await openDrawer()
         const background = await page.$eval('#workspace-sidebar', (sidebar) => getComputedStyle(sidebar).backgroundImage)
-        ctx.check(background.includes('radial-gradient'), `${role} ${theme}: the sidebar has the glow (${background.slice(0, 60)})`)
+        ctx.check(background === 'none', `${role} ${theme}: the sidebar has no glow (${background.slice(0, 60)})`)
         const at = await measure(page)
         ctx.check(at.brandTop === 0 && at.footerBottom === at.height && at.sidebarScrolls === 0, `${role} ${theme}: the footer sits on the bottom edge (${JSON.stringify(at)})`)
         if (role === 'free') ctx.check(at.settingsTop - at.promoBottom === 24, `free ${theme}: 24px between the upgrade card and Settings (${JSON.stringify(at)})`)

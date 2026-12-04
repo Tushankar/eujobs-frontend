@@ -9,12 +9,7 @@
   flex-direction: column;
   width: var(--sidebar-width);
   border-right: 1px solid var(--border);
-  /* Owner 2026-12-04: a brand-blue glow rising from the bottom edge (bright core + wide wash) behind the footer block,
-     in every workspace and theme. */
-  background:
-    radial-gradient(ellipse 62% 64px at 50% 100%, color-mix(in srgb, var(--primary) 34%, transparent), transparent),
-    radial-gradient(ellipse 130% 150px at 50% 100%, color-mix(in srgb, var(--primary) 22%, transparent), transparent),
-    var(--card);
+  background: var(--card);
 }
 
 /* The only part that scrolls on a short window: the menu, then the promo card pushed to its bottom. */
