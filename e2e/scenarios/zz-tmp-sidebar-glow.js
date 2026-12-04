@@ -57,7 +57,7 @@ export default {
           const menu = await page.$eval('#workspace-sidebar nav', (nav) =>
             [...nav.children]
               .filter((child) => child.matches('p, a'))
-              .map((child) => (child.matches('p') ? ` | ${child.innerText.trim()}: ` : `${child.querySelector('span').textContent.trim()}, `))
+              .map((child) => (child.matches('p') ? ` | ${child.innerText.trim()}: ` : `${child.getAttribute('aria-label')}, `))
               .join('')
               .replace(/, ( ||$)/g, '$1'),
           )
