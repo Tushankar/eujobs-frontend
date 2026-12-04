@@ -153,7 +153,12 @@
     "title": "Buscar",
     "description": "Ve a una página de este espacio de trabajo.",
     "inputLabel": "Buscar páginas",
-    "empty": "Ninguna página coincide con «{{query}}»."
+    "empty": "Ninguna página coincide con «{{query}}».",
+    "other": "Otros",
+    "esc": "Esc",
+    "hintNavigate": "para moverte",
+    "hintOpen": "para abrir",
+    "hintClose": "para cerrar"
   },
   "profileMenu": {
     "open": "Abrir el menú de perfil",

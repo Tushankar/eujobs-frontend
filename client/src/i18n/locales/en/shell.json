@@ -153,7 +153,12 @@
     "title": "Search anything",
     "description": "Jump to a page in this workspace.",
     "inputLabel": "Search pages",
-    "empty": "No pages match “{{query}}”."
+    "empty": "No pages match “{{query}}”.",
+    "other": "Other",
+    "esc": "Esc",
+    "hintNavigate": "to move",
+    "hintOpen": "to open",
+    "hintClose": "to close"
   },
   "profileMenu": {
     "open": "Open profile menu",

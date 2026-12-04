@@ -153,7 +153,12 @@
     "title": "Rechercher",
     "description": "Accédez à une page de cet espace de travail.",
     "inputLabel": "Rechercher des pages",
-    "empty": "Aucune page ne correspond à « {{query}} »."
+    "empty": "Aucune page ne correspond à « {{query}} ».",
+    "other": "Autres",
+    "esc": "Échap",
+    "hintNavigate": "pour naviguer",
+    "hintOpen": "pour ouvrir",
+    "hintClose": "pour fermer"
   },
   "profileMenu": {
     "open": "Ouvrir le menu du profil",

@@ -1,37 +1,54 @@
-/* Anchored near the top instead of centred, so filtering the list never moves the search box. */
+/*
+ * The command palette (owner 2026-12-04). Anchored near the top instead of centred, so filtering never moves the field;
+ * the gap shrinks on a short window, and the panel never grows past the window (it ran off the bottom edge on a 660px
+ * tall window, with two scrollbars).
+ */
 .palette.palette {
+  --palette-top: min(12vh, 96px);
+
   align-self: flex-start;
-  margin-top: 12vh;
-  max-height: calc(100vh - 12vh - 24px);
+  margin-top: var(--palette-top);
+  max-height: calc(100dvh - var(--palette-top) - 48px);
+  border-radius: 16px;
 }
 
-.inputWrap {
+/* The dialog keeps its name and description for screen readers, but shows no title bar: the field is the header. */
+.palette.palette > header {
+  display: none;
+}
+
+/* The Modal body: no padding and no scroll of its own; only .results scrolls. */
+.palette.palette > div {
   display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+.bar {
+  display: flex;
+  flex-shrink: 0;
   align-items: center;
-  gap: 10px;
-  height: 48px;
-  padding: 0 18px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--muted);
+  gap: 12px;
+  height: 56px;
+  padding: 0 12px 0 18px;
+  border-bottom: 1px solid var(--border);
   color: var(--muted-foreground);
-  transition:
-    border-color var(--transition),
-    background-color var(--transition);
 }
 
-.inputWrap:focus-within {
-  background: var(--card);
-  border-color: var(--ring);
-  box-shadow: inset 0 0 0 1px var(--ring);
+.bar > svg {
+  flex-shrink: 0;
 }
 
+/* 16px: iPhone Safari zooms the page on a smaller field. */
 .input {
   flex: 1;
+  min-width: 0;
+  height: 100%;
   border: 0;
   outline: 0;
   background: transparent;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 500;
   color: var(--foreground);
 }
@@ -40,15 +57,72 @@
   color: var(--text-placeholder);
 }
 
+.close {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 36px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition: background-color var(--transition);
+}
+
+.close:hover {
+  background: light-dark(#eceef2, var(--muted));
+}
+
+.closeIcon {
+  display: none;
+}
+
+.key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: light-dark(#f5f6f8, var(--muted));
+  font-family: Menlo, Consolas, monospace;
+  font-size: 10px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+}
+
 .results {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  max-height: 320px;
-  margin-top: 12px;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 8px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: light-dark(#d3d7e0, var(--border-strong)) transparent;
+}
+
+/* The same quiet heading as the sidebar's groups. */
+.heading {
+  padding: 10px 10px 4px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
 }
 
 .result {
@@ -56,10 +130,10 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 44px;
-  padding: 10px 14px;
+  min-height: 38px;
+  padding: 8px 10px;
   border: 0;
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg);
   background: transparent;
   font-family: var(--font-display);
   font-size: 14px;
@@ -68,12 +142,27 @@
   letter-spacing: -0.2px;
   text-align: left;
   color: var(--foreground);
-  transition: background-color var(--transition);
+  cursor: pointer;
 }
 
-.result:hover,
-.result:focus-visible {
-  background: light-dark(#eceef2, var(--muted));
+/* The highlighted row (keyboard or pointer): the sidebar's active look, with the Enter mark at its end. */
+.active {
+  background: var(--accent);
+  color: var(--primary);
+}
+
+.label {
+  flex: 1;
+  min-width: 0;
+}
+
+.enter {
+  flex-shrink: 0;
+  visibility: hidden;
+}
+
+.active .enter {
+  visibility: visible;
 }
 
 .customIcon {
@@ -82,17 +171,44 @@
   flex-shrink: 0;
 }
 
-.chip {
-  margin-left: auto;
-}
-
-.iconSpacer {
-  width: 17px;
-}
-
 .empty {
-  padding: 24px 0 8px;
-  font-size: 12px;
+  padding: 40px 16px;
+  font-size: 13px;
   text-align: center;
   color: var(--muted-foreground);
+}
+
+.hints {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  padding: 10px 18px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+}
+
+.hints span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* A phone has no Esc or arrow keys: a close cross instead of the key, and no key hints. */
+@media (max-width: 767px) {
+  .palette.palette {
+    --palette-top: 12px;
+  }
+
+  .close .key,
+  .hints {
+    display: none;
+  }
+
+  .closeIcon {
+    display: block;
+  }
 }
