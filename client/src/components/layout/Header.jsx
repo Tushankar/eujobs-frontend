@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { matchPath, useLocation, useMatches } from 'react-router-dom'
-import { Check, ChevronRight, Earth, Menu, MapPin, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react'
+import { Check, Earth, Menu, MapPin, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react'
 import { Dropdown, Icon, IconButton } from '@/components/ui'
 import { workspacePath } from '@/app/workspaces.js'
 import { LANGUAGES, languageName } from '@/i18n/index.js'
@@ -145,22 +145,10 @@ function LanguageDropdown() {
   )
 }
 
-/** "Candidate workspace › Overview" above a page's content (owner 2026-12-04, design C: it used to sit in the header). */
-export function Breadcrumb({ workspace }) {
-  const { t } = useTranslation()
-  const title = usePageTitle(workspace)
-  return (
-    <nav className={styles.breadcrumb} aria-label={t('shell:breadcrumb')}>
-      <span className={styles.crumbRoot}>{t(`shell:workspaces.${workspace.id}.name`)}</span>
-      <Icon as={ChevronRight} size={12} />
-      <span className={styles.crumbCurrent} aria-current="page">
-        {title}
-      </span>
-    </nav>
-  )
-}
-
-/** Owner 2026-12-04 (design C, "search first"): the search leads the bar as a flat field, the actions sit on the right. */
+/**
+ * Owner 2026-12-04 (design C, "search first"): the search leads the bar as a flat field, the actions sit on the right.
+ * The "Candidate workspace › Overview" breadcrumb is gone (owner: "no need for this"); the page title only names the tab.
+ */
 export default function Header({ workspace, onOpenMenu, sidebarCollapsed = false, onToggleSidebar }) {
   const { t } = useTranslation()
   const title = usePageTitle(workspace)

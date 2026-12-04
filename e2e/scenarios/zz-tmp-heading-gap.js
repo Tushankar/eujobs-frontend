@@ -32,7 +32,13 @@ const measure = () => {
     if (rect.width < 1 || rect.height < 1 || rect.top < box.bottom - 1 || !paints(element)) continue
     if (!next || rect.top < next.top) next = { top: rect.top, what: `${element.tagName.toLowerCase()}.${String(element.className?.baseVal ?? element.className).split(' ')[0].slice(0, 40)}` }
   }
+  // Whatever sits between the top bar and the heading (a banner, a back link).
+  const above = [...document.querySelectorAll('main *')]
+    .filter((element) => !element.contains(heading) && element.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING && element.getBoundingClientRect().height > 0 && element.getBoundingClientRect().bottom <= box.top + 1)
+    .slice(0, 2)
+    .map((element) => `${element.tagName.toLowerCase()}.${String(element.className).split(' ')[0].slice(0, 30)} h${Math.round(element.getBoundingClientRect().height)} "${element.innerText?.slice(0, 50).replace(/\n/g, ' ')}"`)
   return {
+    above,
     top: Math.round(box.top - header),
     height: Math.round(box.height),
     gap: next ? Math.round(next.top - box.bottom) : null,
@@ -54,7 +60,8 @@ export default {
         await handle.page.goto(`${ctx.webUrl}${path}`, { waitUntil: 'networkidle0' })
         await new Promise((resolve) => setTimeout(resolve, 1200))
         const result = await handle.page.evaluate(measure)
-        lines.push(result ? `${path.padEnd(44)} top ${String(result.top).padStart(3)}  h ${String(result.height).padStart(3)}  gap ${String(result.gap).padStart(4)}  start ${String(result.start).padStart(4)}  ${result.next}  «${result.title}»` : `${path.padEnd(44)} (no shared heading)`)
+        lines.push(result ? `${path.padEnd(44)} top ${String(result.top).padStart(3)}  h ${String(result.height).padStart(3)}  gap ${String(result.gap).padStart(4)}  start ${String(result.start).padStart(4)}  ${result.next}  «${result.title}»${result.above.length ? `  ABOVE: ${result.above.join(' | ')}` : ''}` : `${path.padEnd(44)} (no shared heading)`)
+        if (['/admin/jobs', '/candidate/jobs', '/candidate/messages', '/candidate/verification', '/candidate/applications', '/admin/access-management'].includes(path)) await ctx.screenshot(handle.page, path.slice(1).replace(/\//g, '-'))
       }
     }
     console.log(`\nHEADING GAPS\n${lines.join('\n')}\n`)

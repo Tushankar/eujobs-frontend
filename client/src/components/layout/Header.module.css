@@ -36,46 +36,6 @@
   margin-left: -8px;
 }
 
-/* Above a page's content (WorkspaceLayout); with the main padding it adds up to --content-top. */
-.breadcrumb {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  min-height: 20px;
-  margin-bottom: 14px;
-  overflow: hidden;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 20px;
-  white-space: nowrap;
-  color: var(--muted-foreground);
-}
-
-.breadcrumb svg {
-  flex-shrink: 0;
-}
-
-/* A long page title shrinks the breadcrumb (root crumb first) instead of squeezing the actions. */
-.crumbRoot {
-  flex: 0 100 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.crumbCurrent {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-family: var(--font-display);
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: -0.2px;
-  color: var(--foreground);
-}
-
 .actions {
   display: flex;
   flex: 0 0 auto;
@@ -339,13 +299,13 @@
   }
 }
 
-@media (max-width: 1279px) {
+/* Owner 2026-12-04: language and country stay in the bar on every desktop width (the flat search leaves the room);
+   they used to hide below 1280px. Only the drawer layout (below 1024px) drops them. */
+@media (max-width: 1023px) {
   .hideBelowWide {
     display: none;
   }
-}
 
-@media (max-width: 1023px) {
   .menuButton {
     display: inline-flex;
   }
@@ -364,50 +324,20 @@
 }
 
 @media (max-width: 767px) {
-  .breadcrumb .crumbRoot,
-  .breadcrumb svg {
-    display: none;
-  }
-
   .search {
     gap: 8px;
     font-size: 14px;
-  }
-
-  /*
-   * Only the page name shows on a phone. A long name ("AI recommendation explanation", "Correspondance avec les offres")
-   * wraps onto up to three lines, and a word wider than the space is hyphenated rather than cut.
-   */
-  .breadcrumb {
-    white-space: normal;
-  }
-
-  .crumbCurrent {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    font-size: 14px;
-    line-height: 18px;
-    overflow-wrap: anywhere;
-    /* Safari (iPhone) only hyphenates with the prefix. */
-    -webkit-hyphens: auto;
-    hyphens: auto;
   }
 
   .identity {
     padding-left: 8px;
   }
 
-  /* Tighter spacing so the page name keeps whole words ("Applications", not "Application / s"). */
   .header {
     gap: 8px;
   }
 
   .actions {
     gap: 6px;
-  }
-
-  .crumbCurrent {
-    overflow-wrap: break-word;
   }
 }

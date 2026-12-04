@@ -13,7 +13,7 @@ import InterviewMovePrompts from '@/features/interviews/components/InterviewMove
 import LegalAcceptDialog from '@/features/public/components/LegalAcceptDialog.jsx'
 import ProductTour from '@/features/tour/ProductTour.jsx'
 import Copyright from './Copyright.jsx'
-import Header, { Breadcrumb } from './Header.jsx'
+import Header from './Header.jsx'
 import Sidebar from './Sidebar.jsx'
 import styles from './WorkspaceLayout.module.css'
 import { useWorkspaceMotion } from './useWorkspaceMotion.js'
@@ -74,7 +74,6 @@ export default function WorkspaceLayout({ workspaceId }) {
           onToggleSidebar={collapsible ? toggleSidebar : undefined}
         />
         <main className={styles.main}>
-          <Breadcrumb workspace={workspace} />
           {/* Keyed by page so each page's sections rise in again on navigation (GSAP, useWorkspaceMotion). */}
           <div ref={content} className={styles.content} key={pageKey}>
             {blocked ? (

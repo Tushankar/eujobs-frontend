@@ -12,12 +12,10 @@ export default {
         const header = document.querySelector('header[data-workspace]')
         const box = (element) => element.getBoundingClientRect()
         const search = [...header.querySelectorAll('button')].find((button) => button.querySelector('kbd'))
-        const crumb = document.querySelector('main nav [aria-current="page"]')
         return {
           headerHeight: Math.round(box(header).height),
-          crumbInHeader: Boolean(header.querySelector('[aria-current="page"]')),
-          crumb: crumb?.textContent.trim(),
-          crumbTop: crumb ? Math.round(box(crumb).top) : null,
+          crumbs: document.querySelectorAll('header [aria-current="page"], main > nav').length,
+          contentTop: Math.round(box(document.querySelector('main').firstElementChild).top),
           searchLeft: Math.round(box(search).left),
           searchRight: Math.round(box(search).right),
           searchBorder: getComputedStyle(search).borderTopWidth,
@@ -39,10 +37,29 @@ export default {
         await page.reload({ waitUntil: 'networkidle0' })
         await settle()
         const at = await measure(page)
-        ctx.check(at.headerHeight === 60 && !at.crumbInHeader && at.crumb === title && at.crumbTop > 60, `${role} ${theme}: 60px header, breadcrumb "${title}" in the page (${JSON.stringify(at)})`)
+        ctx.check(at.headerHeight === 56 && at.crumbs === 0 && at.contentTop === 84 && (await page.title()).includes(title), `${role} ${theme}: 56px header, no breadcrumb, content 28px under it, tab title has "${title}" (${JSON.stringify(at)})`)
         ctx.check(at.searchBorder === '0px' && at.searchRight - at.searchLeft > 120, `${role} ${theme}: the flat search takes the free width (${JSON.stringify(at)})`)
         await handle.checkOverflow()
         await ctx.screenshot(page, `${role}-${theme}`)
+      }
+
+      // A narrow desktop window (the owner's is about 1100px wide): language and country stay in the bar.
+      if (ctx.viewport === 'D' && role === 'candidate') {
+        await page.setViewport({ width: 1100, height: 700 })
+        await settle()
+        const pills = await page.$$eval('header[data-workspace] button', (buttons) =>
+          buttons.filter((button) => button.offsetParent && /English|United Kingdom/.test(button.textContent)).map((button) => button.textContent.trim()),
+        )
+        const narrow = await measure(page)
+        ctx.check(pills.join(' | ') === 'English | United Kingdom' && narrow.searchRight - narrow.searchLeft > 120, `language and country show at 1100px (${pills.join(' | ')}; ${JSON.stringify(narrow)})`)
+        await ctx.screenshot(page, 'candidate-1100-wide')
+        await page.setViewport({ width: 1024, height: 700 })
+        await settle()
+        const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+        ctx.check(fits, 'nothing overflows sideways at 1024px')
+        await ctx.screenshot(page, 'candidate-1024-wide')
+        await page.setViewport({ width: 1440, height: 900 })
+        await settle()
       }
 
       // The search still opens from a click on the field and from Ctrl K, and closes with Escape.
