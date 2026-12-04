@@ -11,7 +11,12 @@
   overflow-y: auto;
   scrollbar-width: none;
   border-right: 1px solid var(--border);
-  background: var(--card);
+  /* Owner 2026-12-04: a brand-blue glow rising from the bottom edge (bright core + wide wash), in every workspace and
+     theme. A background does not scroll with the content, so it stays at the bottom of a scrolled sidebar. */
+  background:
+    radial-gradient(ellipse 62% 64px at 50% 100%, color-mix(in srgb, var(--primary) 34%, transparent), transparent),
+    radial-gradient(ellipse 130% 150px at 50% 100%, color-mix(in srgb, var(--primary) 22%, transparent), transparent),
+    var(--card);
 }
 
 .sidebar::-webkit-scrollbar {
