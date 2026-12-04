@@ -3,6 +3,11 @@
   margin-bottom: 20px;
 }
 
+/* The confirmation line (accepted, withdrew) keeps a gap to the list under it; it sat flush on the group heading. */
+.banner {
+  margin-bottom: 16px;
+}
+
 .group + .group {
   margin-top: 24px;
 }

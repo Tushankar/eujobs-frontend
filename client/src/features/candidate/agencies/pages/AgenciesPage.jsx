@@ -328,7 +328,11 @@ export default function AgenciesPage() {
             value={tab}
             onChange={(id) => urlFilters.setFilter('tab', id === 'placements' ? '' : id)}
           />
-          {notice && <NoticeBanner>{notice}</NoticeBanner>}
+          {notice && (
+            <div className={styles.banner}>
+              <NoticeBanner>{notice}</NoticeBanner>
+            </div>
+          )}
           {!loaded || !list ? (
             <SkeletonRegion className={styles.card}>
               {[0, 1, 2].map((key) => (

@@ -172,7 +172,10 @@ export default {
     await ctx.screenshot(page, '8-withdraw')
     await page.click('[data-confirm-withdraw]')
     await waitForText(page, 'You withdrew from Warehouse Operative')
-    ctx.check(!(await page.$('[data-placement="Warehouse Operative"]')), 'the withdrawn placement left the list')
+    // The list reloads after the confirmation line shows.
+    const gone = await page.waitForFunction(() => !document.querySelector('[data-placement="Warehouse Operative"]'), { timeout: 10_000 }).then(() => true, () => false)
+    ctx.check(gone, 'the withdrawn placement left the list')
+    await ctx.screenshot(page, '8a-withdrawn')
     await page.goto(`${ctx.webUrl}/candidate/jobs/${forklift.id}`, { waitUntil: 'networkidle0' })
     await page.waitForSelector('[data-apply]')
     ctx.check(!(await page.$('[data-lock-banner]')), 'after withdrawing the overlapping job is open')
