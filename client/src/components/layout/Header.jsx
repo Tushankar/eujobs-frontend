@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { matchPath, useLocation, useMatches } from 'react-router-dom'
-import { Check, Menu, MapPin, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react'
+import { Check, Menu, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react'
 import { Dropdown, Icon, IconButton } from '@/components/ui'
 import { workspacePath } from '@/app/workspaces.js'
 import { LANGUAGES, languageName } from '@/i18n/index.js'
@@ -9,7 +9,7 @@ import { useCountrySearch, usePickerOptions } from '@/lib/countries.js'
 import { usePreferences, useFormat } from '@/lib/preferences.js'
 import NotificationBell from '@/features/notifications/components/NotificationBell.jsx'
 import GlobalSearch from './GlobalSearch.jsx'
-import LanguageIcon from './LanguageIcon.jsx'
+import { LanguageIcon, LocationIcon } from './ShellIcons.jsx'
 import ProfileMenu from './ProfileMenu.jsx'
 import ThemeToggle from './ThemeToggle.jsx'
 import { useDocumentTitle } from './useDocumentTitle.js'
@@ -59,7 +59,7 @@ function CountryMenu({ options, selected, home, onPick }) {
       />
       {pinned && (
         <button type="button" className={styles.menuHome} aria-current={pinned.code === selected || undefined} onClick={() => onPick(pinned.code)}>
-          <Icon as={MapPin} size={16} />
+          <Icon as={LocationIcon} size={17} />
           <span className={styles.menuHomeText}>
             <span className={styles.menuHomeLabel}>{t('shell:country.default')}</span>
             <span className={styles.menuHomeName}>{pinned.name}</span>
@@ -93,7 +93,7 @@ function CountryDropdown() {
       className={styles.hideBelowWide}
       trigger={(props) => (
         <button type="button" className={styles.pill} aria-label={t('shell:country.label')} {...props}>
-          <Icon as={MapPin} size={15} />
+          <Icon as={LocationIcon} size={17} />
           <span className={styles.pillLabel}>{country ? format.country(country) : t('shell:country.choose')}</span>
         </button>
       )}

@@ -1,4 +1,4 @@
-import { Moon, Sun } from 'lucide-react'
+import { MoonIcon, SunIcon } from './ShellIcons.jsx'
 import { useTranslation } from 'react-i18next'
 import { IconButton } from '@/components/ui'
 import { useTheme } from '@/lib/theme.js'
@@ -8,5 +8,5 @@ export default function ThemeToggle({ className }) {
   const { t } = useTranslation()
   const { theme, toggle } = useTheme()
   const dark = theme === 'dark'
-  return <IconButton icon={dark ? Sun : Moon} label={t(dark ? 'common:theme.toLight' : 'common:theme.toDark')} className={className} onClick={toggle} />
+  return <IconButton icon={dark ? SunIcon : MoonIcon} label={t(dark ? 'common:theme.toLight' : 'common:theme.toDark')} className={className} onClick={toggle} />
 }

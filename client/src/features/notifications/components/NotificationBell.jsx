@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { Bell, BellOff } from 'lucide-react'
+import { BellOff } from 'lucide-react'
+import { BellIcon } from '@/components/layout/ShellIcons.jsx'
 import { Dropdown, Icon, SkeletonRegion } from '@/components/ui'
 import EmptyState from '@/components/common/EmptyState.jsx'
 import LoadError from '@/components/common/LoadError.jsx'
@@ -67,7 +68,7 @@ export default function NotificationBell({ workspace }) {
       panelClassName={styles.dropdown}
       trigger={(props) => (
         <button type="button" className={styles.bell} data-bell aria-label={unread ? t('notifications:bell.labelUnread', { count: unread }) : t('notifications:bell.label')} {...props}>
-          <Icon as={Bell} size={17} />
+          <Icon as={BellIcon} size={18} />
           {unread > 0 && (
             <span className={styles.count} data-bell-count aria-hidden="true">
               {unread > 99 ? '99+' : unread}

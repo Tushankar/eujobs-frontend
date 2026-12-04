@@ -15,8 +15,6 @@ import {
   CreditCard,
   GraduationCap,
   LogOut,
-  MapPin,
-  Moon,
   Settings,
   Users,
 } from 'lucide-react'
@@ -32,7 +30,7 @@ import { LANGUAGES, languageName } from '@/i18n/index.js'
 import { useCountrySearch, usePickerOptions } from '@/lib/countries.js'
 import { usePreferences, useFormat } from '@/lib/preferences.js'
 import { identitySubtitle } from './identity.js'
-import LanguageIcon from './LanguageIcon.jsx'
+import { LanguageIcon, LocationIcon, MoonIcon } from './ShellIcons.jsx'
 import PlanBadge from './PlanBadge.jsx'
 import { isPaidPlan } from '@/lib/plans.js'
 import styles from './ProfileMenu.module.css'
@@ -207,7 +205,7 @@ export default function ProfileMenu({ workspace }) {
             {workspace.showLocation && (
               <>
                 <button type="button" className={styles.row} aria-expanded={open === 'country'} onClick={() => toggle('country')}>
-                  <Icon as={MapPin} size={16} />
+                  <Icon as={LocationIcon} size={16} />
                   <span className={styles.rowLabel}>{t('shell:country.label')}</span>
                   <span className={styles.rowValue}>{country && format.country(country)}</span>
                   <Icon as={ChevronDown} size={14} className={cx(open === 'country' && styles.flipped)} />
@@ -247,7 +245,7 @@ export default function ProfileMenu({ workspace }) {
 
             {/* A <label> around the switch: clicking anywhere on the row flips it. */}
             <label className={styles.row} data-menu-theme>
-              <Icon as={Moon} size={16} />
+              <Icon as={MoonIcon} size={16} />
               <span className={styles.rowLabel}>{t('shell:profileMenu.darkMode')}</span>
               <Switch checked={theme === 'dark'} onChange={toggleTheme} label={t('shell:profileMenu.darkMode')} />
             </label>
