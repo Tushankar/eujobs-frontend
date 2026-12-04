@@ -281,8 +281,9 @@
   min-width: 0;
 }
 
+/* Owner 2026-12-04: tighter rail cards (20px inside, 8px between the buttons, short gaps around the texts). */
 .card {
-  padding: 24px;
+  padding: 20px;
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
   background: var(--card);
@@ -292,21 +293,29 @@
   font-family: var(--font-display);
   font-size: 18px;
   font-weight: 700;
-  line-height: 28px;
+  line-height: 24px;
   color: var(--foreground);
 }
 
 .railText {
-  padding: 12px 0 20px;
+  padding: 6px 0 14px;
   font-size: 12px;
-  line-height: 24px;
+  line-height: 18px;
   color: var(--muted-foreground);
 }
 
 .railActions {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
+}
+
+/* "Application sent…" under the buttons. */
+.railNote {
+  padding-top: 10px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--muted-foreground);
 }
 
 .saveButton.saveButton {
@@ -442,9 +451,10 @@
   margin-bottom: 12px;
 }
 
-/* M-164: the Report link at the end of a rail card. */
+/* M-164: the Report link at the end of a rail card. Pulled left by the button's own side padding (14px), so its flag
+   lines up with the card's text instead of sitting indented; the hover fill may reach into the card's padding. */
 .report {
-  margin-top: 16px;
+  margin: 8px 0 -6px -14px;
   color: var(--muted-foreground);
 }
 

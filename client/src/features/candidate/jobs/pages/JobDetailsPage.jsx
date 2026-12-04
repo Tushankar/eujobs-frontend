@@ -266,7 +266,7 @@ export default function JobDetailsPage() {
               {job.application && <MessageCompanyButton job={job} canStart={job.application.status !== 'withdrawn'} fullWidth />}
               {job.agency && <JoinAgency job={job} />}
             </div>
-            {job.application && <p className={styles.railText}>{t('applications:apply.sent')}</p>}
+            {job.application && <p className={styles.railNote}>{t('applications:apply.sent')}</p>}
             <ReportButton targetType="job" targetId={job.id} size="sm" className={styles.report} />
           </section>
 
