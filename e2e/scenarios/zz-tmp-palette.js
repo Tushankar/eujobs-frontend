@@ -39,7 +39,7 @@ export default {
       await page.waitForSelector('#global-search-input')
       await settle()
       const at = await measure()
-      ctx.check(at.bottom <= at.window - 24 && at.top >= 12 && at.top <= 96 && at.scrollers <= 1, `${theme}: the palette fits the window with one scroller (${JSON.stringify(at)})`)
+      ctx.check(at.bottom <= at.window - 24 && at.top >= 12 && at.top <= 90 && at.scrollers <= 1, `${theme}: the palette fits the window with one scroller (${JSON.stringify(at)})`)
       ctx.check(!at.titleShown && at.name === 'Search anything' && at.focus === 'global-search-input', `${theme}: no title bar, still named, the field has the focus (${JSON.stringify(at)})`)
       ctx.check(at.headings.join(',') === 'JOBS,PROFILE,GROW,OTHER' && at.rows.length === 13 && at.active === 'Overview', `${theme}: grouped like the sidebar, first row highlighted (${JSON.stringify(at)})`)
       await handle.checkOverflow()
