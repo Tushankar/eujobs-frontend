@@ -76,7 +76,8 @@ export default function DatePicker({ label, hint, error, name, value, onChange, 
     return () => document.removeEventListener('mousedown', onPointerDown)
   }, [open])
 
-  // Placed before the first paint, and again when the window or any scrolling box around the field moves.
+  // Placed before the first paint (until then it is transparent, not hidden: a hidden day could not take the focus),
+  // and again when the window or any scrolling box around the field moves.
   useLayoutEffect(() => {
     if (!open) return undefined
     function position() {
@@ -153,71 +154,71 @@ export default function DatePicker({ label, hint, error, name, value, onChange, 
           </button>
           {open &&
             createPortal(
-            <div
-              ref={popoverRef}
-              className={styles.popover}
-              style={place ?? { top: 0, left: 0, visibility: 'hidden' }}
-              role="dialog"
-              aria-label={label ?? t('common:datePicker.choose')}
-              onKeyDown={onPopoverKeyDown}
-              data-date-popover
-            >
-              <div className={styles.head}>
-                <button type="button" className={styles.nav} onClick={() => setFocusKey((key) => shiftMonth(key, -1))} aria-label={t('common:datePicker.previous')}>
-                  <Icon as={ChevronLeft} size={16} />
-                </button>
-                <p className={styles.month} aria-live="polite">
-                  {monthLabel}
-                </p>
-                <button type="button" className={styles.nav} onClick={() => setFocusKey((key) => shiftMonth(key, 1))} aria-label={t('common:datePicker.next')}>
-                  <Icon as={ChevronRight} size={16} />
-                </button>
-              </div>
-              <div className={styles.weekdays} aria-hidden="true">
-                {weekdays.map((day) => (
-                  <span key={day}>{day}</span>
-                ))}
-              </div>
-              <div ref={gridRef} className={styles.grid} role="grid" onKeyDown={onGridKeyDown}>
-                {days.map((key) => {
-                  const outside = key.slice(0, 7) !== focusKey.slice(0, 7)
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      role="gridcell"
-                      tabIndex={key === focusKey ? 0 : -1}
-                      className={cx(styles.day, outside && styles.outside, key === today && styles.today, key === value && styles.selected)}
-                      aria-selected={key === value}
-                      aria-label={format.date(key)}
-                      disabled={blocked(key)}
-                      onClick={() => pick(key)}
-                      onFocus={() => setFocusKey(key)}
-                      data-day={key}
-                    >
-                      {Number(key.slice(8))}
-                    </button>
-                  )
-                })}
-              </div>
-              <div className={styles.foot}>
-                <button type="button" className={styles.link} disabled={blocked(today)} onClick={() => pick(today)}>
-                  {t('common:datePicker.today')}
-                </button>
-                {value && (
-                  <button
-                    type="button"
-                    className={styles.link}
-                    onClick={() => {
-                      onChange('')
-                      close()
-                    }}
-                  >
-                    {t('common:datePicker.clear')}
+              <div
+                ref={popoverRef}
+                className={styles.popover}
+                style={place ?? { top: 0, left: 0, opacity: 0 }}
+                role="dialog"
+                aria-label={label ?? t('common:datePicker.choose')}
+                onKeyDown={onPopoverKeyDown}
+                data-date-popover
+              >
+                <div className={styles.head}>
+                  <button type="button" className={styles.nav} onClick={() => setFocusKey((key) => shiftMonth(key, -1))} aria-label={t('common:datePicker.previous')}>
+                    <Icon as={ChevronLeft} size={16} />
                   </button>
-                )}
-              </div>
-            </div>,
+                  <p className={styles.month} aria-live="polite">
+                    {monthLabel}
+                  </p>
+                  <button type="button" className={styles.nav} onClick={() => setFocusKey((key) => shiftMonth(key, 1))} aria-label={t('common:datePicker.next')}>
+                    <Icon as={ChevronRight} size={16} />
+                  </button>
+                </div>
+                <div className={styles.weekdays} aria-hidden="true">
+                  {weekdays.map((day) => (
+                    <span key={day}>{day}</span>
+                  ))}
+                </div>
+                <div ref={gridRef} className={styles.grid} role="grid" onKeyDown={onGridKeyDown}>
+                  {days.map((key) => {
+                    const outside = key.slice(0, 7) !== focusKey.slice(0, 7)
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        role="gridcell"
+                        tabIndex={key === focusKey ? 0 : -1}
+                        className={cx(styles.day, outside && styles.outside, key === today && styles.today, key === value && styles.selected)}
+                        aria-selected={key === value}
+                        aria-label={format.date(key)}
+                        disabled={blocked(key)}
+                        onClick={() => pick(key)}
+                        onFocus={() => setFocusKey(key)}
+                        data-day={key}
+                      >
+                        {Number(key.slice(8))}
+                      </button>
+                    )
+                  })}
+                </div>
+                <div className={styles.foot}>
+                  <button type="button" className={styles.link} disabled={blocked(today)} onClick={() => pick(today)}>
+                    {t('common:datePicker.today')}
+                  </button>
+                  {value && (
+                    <button
+                      type="button"
+                      className={styles.link}
+                      onClick={() => {
+                        onChange('')
+                        close()
+                      }}
+                    >
+                      {t('common:datePicker.clear')}
+                    </button>
+                  )}
+                </div>
+              </div>,
               document.body,
             )}
         </div>
