@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { ArrowRight, ArrowUpRight, Bookmark, BriefcaseBusiness, Eye, Search, ShieldCheck, SlidersHorizontal, Sun } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Bookmark, BriefcaseBusiness, Eye, Search, ShieldCheck, SlidersHorizontal } from 'lucide-react'
+import { MoonIcon, SunIcon, SunriseIcon } from '@/components/layout/ShellIcons.jsx'
 import { useGetMeQuery } from '@/app/api.js'
 import { Button, Icon, SkeletonRegion } from '@/components/ui'
 import EmptyState from '@/components/common/EmptyState.jsx'
@@ -28,6 +29,8 @@ const SAVED_PAGE = 9
 const EMPTY_ICONS = { recent: Search, saved: Bookmark }
 
 const partOfDay = (hour) => (hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening')
+// Owner 2026-12-04: the greeting's icon follows the time of day too (it was always a sun).
+const DAY_ICONS = { morning: SunriseIcon, afternoon: SunIcon, evening: MoonIcon }
 
 /** Profile views over the last 30 days against the 30 before (M-184), as "↑ 12%"; nothing when there is no base. */
 function viewsDelta(views, format) {
@@ -80,7 +83,7 @@ export default function OverviewPage() {
       <section className={styles.hero}>
         <div>
           <p className={styles.greeting}>
-            {t(`findJobs:overview.${partOfDay(now.getHours())}`, { name: firstName })} <Icon as={Sun} size={13} />
+            {t(`findJobs:overview.${dayPart}`, { name: firstName })} <Icon as={DAY_ICONS[dayPart]} size={15} data-day-icon={dayPart} />
           </p>
           <h1 className={styles.title}>
             {t('findJobs:overview.title')}

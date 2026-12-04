@@ -34,6 +34,15 @@ export function LocationIcon(props) {
   )
 }
 
+/** Half a sun over the horizon: the morning greeting on the Overview. */
+export function SunriseIcon(props) {
+  return (
+    <ShellIcon {...props}>
+      <path d="M3 17.5h18M7.5 17.5a4.5 4.5 0 0 1 9 0M12 6.6v2.3M4.9 10.4l1.6 1.6M19.1 10.4l-1.6 1.6M8.5 21h7" />
+    </ShellIcon>
+  )
+}
+
 /** Four rays and four dots. */
 export function SunIcon(props) {
   return (
