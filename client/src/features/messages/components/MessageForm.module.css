@@ -50,3 +50,17 @@
 .compact textarea[name] {
   min-height: 0;
 }
+
+/* 2026-12-03: a phone's thread composer is one line tall until the text needs more (field-sizing where supported;
+   elsewhere it scrolls inside or grows by drag), so the messages keep the screen. */
+@media (max-width: 767px) {
+  .compact textarea[name] {
+    min-height: 44px;
+    max-height: 140px;
+    field-sizing: content;
+  }
+
+  .form:has(.compact) {
+    gap: 8px;
+  }
+}

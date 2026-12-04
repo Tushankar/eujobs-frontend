@@ -144,4 +144,29 @@
   .item {
     scroll-snap-align: start;
   }
+
+  /* 2026-12-03: on a phone the full replies (six lines) pushed the messages off screen; a card shows three lines and
+     the pick puts the whole reply into the composer to read and edit. */
+  .root {
+    gap: 6px;
+    padding-bottom: 10px;
+  }
+
+  .reply {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+  }
+
+  .bone {
+    min-height: 0;
+    gap: 6px;
+    padding: 10px;
+  }
+
+  .bone > :nth-child(n + 4) {
+    display: none;
+  }
 }

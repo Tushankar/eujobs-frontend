@@ -201,7 +201,7 @@ export default function ThreadPage() {
         <Panel padding={0} className={styles.thread}>
           <header className={cx(styles.header, styles.headerRow)}>
             <Counterpart conversation={data.conversation} role={me.role} size={44} />
-            {isHiring(me.role) && !data.conversation.closed && !sidePanel && <RecruiterThreadActions applications={data.cards?.activeApplications} />}
+            {isHiring(me.role) && !data.conversation.closed && !sidePanel && <RecruiterThreadActions applications={data.cards?.activeApplications} className={styles.headerActions} />}
           </header>
           <div ref={scroller} className={styles.scroll} onScroll={measure}>
             {data.hasEarlier && (
