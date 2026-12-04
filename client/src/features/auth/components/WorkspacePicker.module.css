@@ -83,11 +83,23 @@ button.choiceActive:hover {
     padding-top: 14px;
   }
 
+  /* 2026-12-04: the icon sits beside the name, so the sign-in with its tiles still fits a short laptop window. */
   .choice {
+    flex-direction: row;
     padding: 8px;
   }
 
   .helper {
     padding: 6px 0 8px;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 619px) {
+  .picker {
+    padding-bottom: 12px;
+  }
+
+  .helper {
+    display: none;
   }
 }
