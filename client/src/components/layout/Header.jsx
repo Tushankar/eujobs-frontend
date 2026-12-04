@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { matchPath, useLocation, useMatches } from 'react-router-dom'
-import { Check, Globe, Menu, MapPin, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react'
+import { Check, Menu, MapPin, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react'
 import { Dropdown, Icon, IconButton } from '@/components/ui'
 import { workspacePath } from '@/app/workspaces.js'
 import { LANGUAGES, languageName } from '@/i18n/index.js'
@@ -9,6 +9,7 @@ import { useCountrySearch, usePickerOptions } from '@/lib/countries.js'
 import { usePreferences, useFormat } from '@/lib/preferences.js'
 import NotificationBell from '@/features/notifications/components/NotificationBell.jsx'
 import GlobalSearch from './GlobalSearch.jsx'
+import LanguageIcon from './LanguageIcon.jsx'
 import ProfileMenu from './ProfileMenu.jsx'
 import ThemeToggle from './ThemeToggle.jsx'
 import { useDocumentTitle } from './useDocumentTitle.js'
@@ -120,7 +121,7 @@ function LanguageDropdown() {
       className={styles.hideBelowWide}
       trigger={(props) => (
         <button type="button" className={styles.pill} aria-label={t('shell:language.label')} {...props}>
-          <Icon as={Globe} size={16} />
+          <Icon as={LanguageIcon} size={18} />
           {languageName(language)}
         </button>
       )}
