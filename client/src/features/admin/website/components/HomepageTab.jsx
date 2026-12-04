@@ -7,13 +7,13 @@ import {
   ChevronRight,
   Database,
   ExternalLink,
-  Globe,
   Monitor,
   RotateCcw,
   Save,
   Smartphone,
   Sparkles,
 } from 'lucide-react'
+import { LanguageIcon } from '@/components/layout/ShellIcons.jsx'
 import { useGetConfigQuery } from '@/app/api.js'
 import PillBadge from '@/components/common/PillBadge.jsx'
 import { Button, Dropdown, Icon, Skeleton, SkeletonRegion, TextareaField, TextField } from '@/components/ui'
@@ -59,7 +59,7 @@ function LanguageSelector({ language, options, onPick }) {
       panelClassName={styles.langPanel}
       trigger={(props) => (
         <button type="button" className={styles.langTrigger} aria-label={t('website:admin.homepage.language')} {...props}>
-          <Icon as={Globe} size={15} className={styles.langGlobe} />
+          <Icon as={LanguageIcon} size={18} className={styles.langGlobe} />
           <span className={styles.langName}>{current.uiName}</span>
           <span className={styles.langCode}>{language === 'en' ? t('website:admin.homepage.masterTag') : language.toUpperCase()}</span>
           <Icon as={ChevronDown} size={14} className={styles.langChevron} />

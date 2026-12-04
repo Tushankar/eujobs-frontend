@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, ChevronDown, Globe, LoaderCircle } from 'lucide-react'
+import { Check, ChevronDown, LoaderCircle } from 'lucide-react'
+import { LanguageIcon } from '@/components/layout/ShellIcons.jsx'
 import { useTranslation } from 'react-i18next'
 import { useGetConfigQuery } from '@/app/api.js'
 import { Icon } from '@/components/ui'
@@ -117,7 +118,7 @@ export default function PublicLanguagePicker({ compact = false, className }) {
           setOpen((prev) => !prev)
         }}
       >
-        <Icon as={busy ? LoaderCircle : Globe} size={15} className={cx(styles.globe, busy && styles.spinner)} />
+        <Icon as={busy ? LoaderCircle : LanguageIcon} size={busy ? 15 : 18} className={cx(styles.globe, busy && styles.spinner)} />
         <span className={styles.label}>{compact ? language.toUpperCase() : current.nativeName}</span>
         <span className="sr-only" aria-live="polite">
           {busy ? t('shell:language.translating') : ''}

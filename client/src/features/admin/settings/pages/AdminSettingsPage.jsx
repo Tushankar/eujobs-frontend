@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Globe, KeyRound, Mail, UserRound } from 'lucide-react'
+import { KeyRound, Mail, UserRound } from 'lucide-react'
+import { LanguageIcon } from '@/components/layout/ShellIcons.jsx'
 import { Avatar, Button, Panel, SelectField, TextField } from '@/components/ui'
 import EmailText from '@/components/common/EmailText.jsx'
 import NoticeBanner from '@/components/common/NoticeBanner.jsx'
@@ -98,7 +99,7 @@ export default function AdminSettingsPage() {
 
               <SettingRow id="email" icon={Mail} label={t('auth:fields.email')} value={<><EmailText email={me.email} /><span className={styles.hint}>{t('account:admin.emailNote')}</span></>} />
 
-              <SettingRow id="language" icon={Globe} label={t('account:admin.language')} value={languageName(language)} open={open === 'language'} onToggle={() => toggle('language')}>
+              <SettingRow id="language" icon={LanguageIcon} label={t('account:admin.language')} value={languageName(language)} open={open === 'language'} onToggle={() => toggle('language')}>
                 <div className={styles.form}>
                   <SelectField
                     label={<span className="sr-only">{t('account:admin.language')}</span>}
