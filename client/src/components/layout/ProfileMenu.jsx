@@ -13,7 +13,7 @@ import {
   CircleHelp,
   Compass,
   CreditCard,
-  Earth,
+  Globe,
   GraduationCap,
   LogOut,
   MapPin,
@@ -229,7 +229,7 @@ export default function ProfileMenu({ workspace }) {
             )}
 
             <button type="button" className={styles.row} aria-expanded={open === 'language'} onClick={() => toggle('language')}>
-              <Icon as={Earth} size={16} />
+              <Icon as={Globe} size={16} />
               <span className={styles.rowLabel}>{t('shell:language.label')}</span>
               <span className={styles.rowValue}>{languageName(language)}</span>
               <Icon as={ChevronDown} size={14} className={cx(open === 'language' && styles.flipped)} />

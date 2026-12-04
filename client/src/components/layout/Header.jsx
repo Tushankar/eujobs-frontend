@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { matchPath, useLocation, useMatches } from 'react-router-dom'
-import { Check, Earth, Menu, MapPin, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react'
+import { Check, Globe, Menu, MapPin, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react'
 import { Dropdown, Icon, IconButton } from '@/components/ui'
 import { workspacePath } from '@/app/workspaces.js'
 import { LANGUAGES, languageName } from '@/i18n/index.js'
@@ -120,7 +120,7 @@ function LanguageDropdown() {
       className={styles.hideBelowWide}
       trigger={(props) => (
         <button type="button" className={styles.pill} aria-label={t('shell:language.label')} {...props}>
-          <Icon as={Earth} size={15} />
+          <Icon as={Globe} size={16} />
           {languageName(language)}
         </button>
       )}
