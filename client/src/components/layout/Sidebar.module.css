@@ -28,7 +28,7 @@
 
 .brand {
   display: block;
-  padding: 26px 20px;
+  padding: 22px 20px 16px;
 }
 
 .brandFull {
@@ -47,7 +47,7 @@
 
 /* Owner 2026-12-04: a quiet heading above each group of menu items (it was one "Workspace" heading above the menu). */
 .sectionLabel {
-  padding: 12px 12px 4px;
+  padding: 10px 12px 2px;
   font-family: var(--font-display);
   font-size: 11px;
   font-weight: 700;
@@ -61,7 +61,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 2px; /* Owner 2026-12-04: tighter menu, 36px rows 2px apart (was 40px rows 4px apart). */
+  gap: 1px; /* Owner 2026-12-04: compact menu like Shopify's, 32px rows 1px apart (was 40px rows 4px apart). */
 }
 
 /* One highlight behind the active item that glides between items (useNavIndicator). */
@@ -70,7 +70,7 @@
   top: 0;
   right: 0;
   left: 0;
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg);
   background: var(--nav-active-bg);
   visibility: hidden;
   opacity: 0;
@@ -80,12 +80,12 @@
 .link {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 36px;
-  padding: 8px 12px;
-  border-radius: var(--radius-xl);
+  gap: 10px;
+  min-height: 32px;
+  padding: 6px 12px;
+  border-radius: var(--radius-lg);
   font-family: var(--font-display);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 20px;
   letter-spacing: -0.2px;
@@ -184,7 +184,7 @@
   display: flex;
   flex: none;
   flex-direction: column;
-  padding: 16px 20px 0;
+  padding: 12px 20px 0;
 }
 
 .promo {
@@ -320,12 +320,13 @@
 .utility {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-top: 2px;
-  padding: 8px 12px;
-  border-radius: var(--radius-xl);
+  gap: 10px;
+  min-height: 32px;
+  margin-top: 1px;
+  padding: 6px 12px;
+  border-radius: var(--radius-lg);
   font-family: var(--font-display);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 20px;
   letter-spacing: -0.2px;
@@ -345,9 +346,9 @@
   font-weight: 700;
 }
 
-/* With the footer's 16px top padding: 24px between the promo card and Settings. Kept after .utility to win over it. */
+/* With the footer's 12px top padding: 24px between the promo card and Settings. */
 .utility.utilityAfterPromo {
-  margin-top: 8px;
+  margin-top: 12px;
 }
 
 .utilityLabel {
@@ -478,7 +479,7 @@
   .collapsed .link {
     justify-content: center;
     gap: 0;
-    padding: 8px 0;
+    padding: 6px 0;
   }
 
   .collapsed .linkLabel,
@@ -488,7 +489,7 @@
 
   .collapsed .badge.badgeAlert {
     position: absolute;
-    top: 5px;
+    top: 3px;
     right: 9px;
     width: 7px;
     height: 7px;
@@ -509,7 +510,7 @@
   .collapsed .utility {
     justify-content: center;
     gap: 0;
-    padding: 8px 0;
+    padding: 6px 0;
   }
 
   .collapsed .utilityLabel,

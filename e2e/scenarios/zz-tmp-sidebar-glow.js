@@ -1,3 +1,4 @@
+import { approvedAgency } from '../lib/agencies.js'
 import { onboardedCandidate } from '../lib/candidates.js'
 import { signInWithForm } from '../lib/flows.js'
 import { TEST_PASSWORD } from '../lib/testApi.js'
@@ -26,11 +27,13 @@ export default {
           sidebarScrolls: sidebar.scrollHeight - sidebar.clientHeight,
         }
       })
-    for (const [role, signInPath, email, password] of [
-      ['free', '/sign-in', free.email, TEST_PASSWORD],
+    const agency = await approvedAgency('Glow')
+    for (const [role, signInPath, email, password, groups] of [
+      ['free', '/sign-in', free.email, TEST_PASSWORD, 'Overview, Messages | JOBS: Find jobs, Applications, Agencies, Job alerts | PROFILE: My profile, CV & versions, Verification | GROW: AI insights, Learning'],
       ['candidate', '/sign-in', ctx.seedCredentials.email('emma'), ctx.seedCredentials.password],
-      ['recruiter', '/recruiter/sign-in', ctx.seedCredentials.email('sarah'), ctx.seedCredentials.password],
-      ['admin', '/admin/sign-in', ctx.seedCredentials.email(), ctx.seedCredentials.password],
+      ['recruiter', '/recruiter/sign-in', ctx.seedCredentials.email('sarah'), ctx.seedCredentials.password, 'Overview, Messages | HIRING: Jobs, Applications, Hiring pipeline | TALENT: Find candidates, Shortlists | COMPANY: Company, Recruiter learning'],
+      ['agency', '/agencies/login', agency.email, TEST_PASSWORD, 'Overview, Messages | HIRING: Jobs, Applications, Hiring pipeline | TALENT: Talent, Find candidates, Shortlists | BUSINESS: Clients, Placements, Agency page, Recruiter learning'],
+      ['admin', '/admin/sign-in', ctx.seedCredentials.email(), ctx.seedCredentials.password, 'Dashboard | PEOPLE: Candidates, Recruiters, Agencies, Access management | HIRING: Jobs, Applications, Recruitment, Moderation | PLATFORM: Courses, Payments, AI & matching, Website | INSIGHTS: Analytics, Reports, Audit logs'],
     ]) {
       const handle = await ctx.newPage()
       const { page } = handle
@@ -49,14 +52,33 @@ export default {
         ctx.check(background === 'none', `${role} ${theme}: the sidebar has no glow (${background.slice(0, 60)})`)
         const at = await measure(page)
         ctx.check(at.brandTop === 0 && at.footerBottom === at.height && at.sidebarScrolls === 0, `${role} ${theme}: the footer sits on the bottom edge (${JSON.stringify(at)})`)
-        if (role === 'free') ctx.check(at.settingsTop - at.promoBottom === 24, `free ${theme}: 24px between the upgrade card and Settings (${JSON.stringify(at)})`)
+        if (groups) {
+          // The menu as read on screen: headings in capitals, each followed by its items.
+          const menu = await page.$eval('#workspace-sidebar nav', (nav) =>
+            [...nav.children]
+              .filter((child) => child.matches('p, a'))
+              .map((child) => (child.matches('p') ? ` | ${child.innerText.trim()}: ` : `${child.querySelector('span').textContent.trim()}, `))
+              .join('')
+              .replace(/, ( ||$)/g, '$1'),
+          )
+          ctx.check(menu === groups, `${role} ${theme}: the menu groups (${menu})`)
+          const rows = await page.$eval('#workspace-sidebar nav a', (links) => links.map((link) => Math.round(link.getBoundingClientRect().height)))
+          ctx.check(rows.every((height) => height === 32), `${role} ${theme}: 32px menu rows (${rows.join(', ')})`)
+        }
+        if (role === 'free') {
+          await page.$eval('#workspace-sidebar', (sidebar) => sidebar.children[1].scrollTo(0, 9999))
+          const low = await measure(page)
+          ctx.check(low.settingsTop - low.promoBottom === 24, `free ${theme}: 24px between the upgrade card and Settings (${JSON.stringify(low)})`)
+          await (await page.$('#workspace-sidebar')).screenshot({ path: `${ctx.runDir}/free-${theme}-${ctx.viewport}-sidebar-scrolled.png` })
+          await page.$eval('#workspace-sidebar', (sidebar) => sidebar.children[1].scrollTo(0, 0))
+        }
         await handle.checkOverflow()
         await ctx.screenshot(page, `${role}-${theme}`)
         await (await page.$('#workspace-sidebar')).screenshot({ path: `${ctx.runDir}/${role}-${theme}-${ctx.viewport}-sidebar.png` })
       }
 
       // A short window: the menu scrolls, the logo and the footer block do not move.
-      const short = ctx.viewport === 'D' ? { width: 1093, height: 520 } : { width: 375, height: 520 }
+      const short = ctx.viewport === 'D' ? { width: 1093, height: 420 } : { width: 375, height: 420 }
       await page.setViewport(short)
       await page.reload({ waitUntil: 'networkidle0' })
       await settle()
